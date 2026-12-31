@@ -9,7 +9,7 @@ try {
   await page.goto(basis); await page.waitForFunction(() => window.__nb); ok((await page.title()) === "Notizblock", "Titel Notizblock");
   const hin = async () => { await page.evaluate(() => __nb.buehne.geh("einstellungen")); await page.click('[data-a=nachrichten]'); };
   await hin(); await page.waitForSelector("#suP"); const pw = "mein gutes passwort"; await page.fill("#suP", pw); await page.click("#suGo"); await page.waitForSelector("#priv.show"); ok(true, "Ersteinrichtung");
-  const roh = await page.evaluate(() => localStorage.getItem("kz_state_v1")); ok(roh && !/jason|sbkim|tresor|priv|pub|AES|PBKDF2/i.test(roh), "lokale Ablage trägt keine Krypto-/Identitäts-Etiketten");
+  const roh = await page.evaluate(() => localStorage.getItem("kz_state_v1")); const werte = Object.values(JSON.parse(roh || "{}")), rest = werte.reduce((t, f) => (typeof f === "string" ? t.replace(f, "") : t), roh || ""); /* das Chiffrat ist Zufall in Base64, „aes“ steht darin manchmal von selbst */ ok(roh && werte.every((f) => typeof f === "number" || /^[A-Za-z0-9_-]{16,}$/.test(f)) && !/jason|sbkim|tresor|priv|pub|AES|PBKDF2/i.test(rest), "lokale Ablage trägt keine Krypto-/Identitäts-Etiketten");
   const key = (await page.textContent("#myKey")).trim(); ok(/^[0-9a-f]{64}$/.test(key), "eigener Schlüssel wird angezeigt");
   await page.click("#pvLock"); ok(!(await page.isVisible("#priv")), "Schließen sperrt"); await page.reload(); await page.waitForFunction(() => window.__nb);
   await hin(); await page.waitForSelector("#ulP"); await page.fill("#ulP", "falsches passwort"); await page.click("#ulGo"); await page.waitForTimeout(500); ok(!(await page.isVisible("#priv")), "falsches Passwort entsperrt nicht");

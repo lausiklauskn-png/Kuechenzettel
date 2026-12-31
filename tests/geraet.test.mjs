@@ -2,7 +2,7 @@
  * Lauf: node tests/geraet.test.mjs · GEGEN=1…5 */
 import { starten } from "./_browser.mjs";
 const GEGEN = process.env.GEGEN || ""; let gut = 0, rot = 0; const ok = (b, t, x = "") => { if (b) gut++; else { rot++; console.error("  ✗ " + t, x); } };
-const STELLEN = { 5: ["app/app.mjs", "if (history.state && history.state.z !== S.ansicht)", "if (false)"], 1: ["app/kalender-geraet.mjs", "if (k && k.h === h && k.r === r) continue;", ""], 2: ["app/kalender-geraet.mjs", "return hier.find((e) => kennungAus(e) === s || e.uid === uid(n)) ||", "return null; return"], 3: ["app/kalender-geraet.mjs", "dortNeu = f !== alt;", "dortNeu = false;"], 4: ["app/abgleich-teile.mjs", "!x.weg && !x.geraet", "!x.weg"] };
+const STELLEN = { 5: ["app/app.mjs", "if (history.state && history.state.z !== S.ansicht)", "if (false)"], 1: ["app/kalender-geraet.mjs", "if (k && k.h === h && k.r === r) continue;", ""], 2: ["app/kalender-geraet.mjs", "return hier.find((e) => kennungAus(e) === s || (!kennungAus(e) && e.uid === uid(n))) ||", "return null; return"], 3: ["app/kalender-geraet.mjs", "dortNeu = f !== alt;", "dortNeu = false;"], 4: ["app/abgleich-teile.mjs", "!x.weg && !x.geraet", "!x.weg"] };
 const { browser, basis, ende } = await starten(); const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block" });
 if (GEGEN) { const [d, a, b] = STELLEN[GEGEN]; await c.route("**/" + d, async (r) => { const x = await r.fetch(), t = await x.text(); if (!t.includes(a)) { console.error("Toter Anker " + GEGEN); process.exit(3); } r.fulfill({ response: x, body: t.replace(a, b) }); }); }
 await c.addInitScript(() => {
