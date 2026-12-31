@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname } from "node:path";
-import { chromium } from "./_browser.mjs";
+import { chromium, schalter } from "./_browser.mjs";
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), "..");
 let gruen = 0, rot = 0;
@@ -115,7 +115,7 @@ const browser = await pw.chromium.launch({ executablePath: exe, args: ["--no-san
 console.log("── Teil 2 · im Browser");
 try {
   for (const breite of [1280, 360, 320]) {
-    const ctx = await browser.newContext({ viewport: { width: breite, height: 800 } });
+    const ctx = await browser.newContext({ viewport: { width: breite, height: 800 } }); await schalter(ctx, { internet: true, knoten: true });
     const page = await ctx.newPage();
     await page.addInitScript(() => { const W = window.WebSocket; window.__wsZahl = 0;
       window.WebSocket = function (...a) { window.__wsZahl++; return new W(...a); }; window.WebSocket.prototype = W.prototype; });

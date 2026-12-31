@@ -57,7 +57,7 @@ export async function aufraeumen(eintraege) { const m = await merker(), da = new
 
 /** Die nächsten Einträge allein nach Bedeutung. Nach lib/bedeutung-rang.ts der Familienakte (`naechste`): der Mittelwert des eigenen Bestands wird abgezogen, dann liegt Fremdes um 0;
  *  was deutlich schwächer ist als der beste Treffer, bleibt weg. Unter drei Stücken gibt es keinen Mittelwert, da gilt der rohe Wert. */
-export function naechste(frage, zeilen, { max = 8, min = 0.12, anteil = 0.6, roh = 0.8 } = {}) {
+export function naechste(frage, zeilen, { max = 8, min = 0.16, anteil = 0.6, roh = 0.8 } = {}) {
   if (!zeilen.length) return []; const d = frage.length, mitte = new Float32Array(d), genug = zeilen.length >= 3; if (genug) for (const z of zeilen) for (let i = 0; i < d; i++) mitte[i] += z.v[i] / zeilen.length;
   const f = frage.map((x, i) => x - mitte[i]), nf = f.reduce((s, x) => s + x * x, 0), je = new Map(); for (const z of zeilen) { let p = 0, n = 0; for (let i = 0; i < d; i++) { const x = z.v[i] - mitte[i]; p += x * f[i]; n += x * x; } const c = n > 0 && nf > 0 ? p / Math.sqrt(n * nf) : 0; if (c > (je.get(z.id) ?? -2)) je.set(z.id, c); }
   const alle = [...je].map(([id, naehe]) => ({ id, naehe })).sort((a, b) => b.naehe - a.naehe), grenze = Math.max(genug ? min : roh, (alle[0]?.naehe || 0) * anteil); return alle.filter((t) => t.naehe >= grenze).slice(0, max);

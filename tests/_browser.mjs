@@ -12,4 +12,6 @@ export async function dateien() {
     if (!f.startsWith(WURZEL) || !existsSync(f) || /node_modules|\.git\//.test(f) || readdirSyncSicher(f)) { a.writeHead(404); return a.end(); } a.writeHead(200, { "content-type": TYP[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); a.end(readFileSync(f)); });
   await new Promise((r) => s.listen(0, "127.0.0.1", r)); return { basis: `http://127.0.0.1:${s.address().port}/`, ende: () => s.close() };
 }
-export async function starten() { const pw = await import("playwright-core"); const b = await (pw.chromium || pw.default.chromium).launch({ executablePath: chromium(), args: ["--no-sandbox"] }); return { browser: b, ...await dateien() }; }
+/** Schalter der App, bevor sie lädt. netz: das Internet der App ist an (ab Werk ist es aus); knoten: Mycel und Siegel laufen */
+export const schalter = (c, o) => c.addInitScript((o) => { for (const [k, an] of Object.entries(o)) if (localStorage.getItem("nb_" + k) === null) localStorage.setItem("nb_" + k, an ? "an" : "aus"); }, o);
+export async function starten({ netz = true } = {}) { const pw = await import("playwright-core"); const b = await (pw.chromium || pw.default.chromium).launch({ executablePath: chromium(), args: ["--no-sandbox"] }), neu = b.newContext.bind(b); if (netz) b.newContext = async (o) => { const c = await neu(o); await schalter(c, { internet: true }); return c; }; return { browser: b, ...await dateien() }; }

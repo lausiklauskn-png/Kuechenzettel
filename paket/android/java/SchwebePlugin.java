@@ -5,6 +5,7 @@ package de.familyprojekt.notizblock;
 // Anders als dort: er kommt von selbst, sobald man den Notizblock verlässt (wenn eingeschaltet), hat eine Kamera, und ✕ schließt nur ihn.
 // Aus fremden Apps wird nichts gelesen und kein Bild gemacht.
 //  · darf  {ueber}   · erlauben {info}  öffnet die Einstellung „Über anderen Apps anzeigen“   · an {an, zu, klein, sprechen, foto, gut, hinweis, titel}
+//  · apps · oeffnen {paket, hinweis}   die App eines Ladens, der Knopf darüber   · nachHinten
 //  · sage {text, an, rueck}   · Ereignisse "mikro", "kamera", "zurueck", "gut", "zu"
 // Der Dienst (Art „microphone“) beginnt, solange die App noch vorn ist; nur dann lässt Android das Mikrofon danach weiter zu. Er endet mit ✕, beim Zurückkommen und nach einer Stunde ohne Tipp.
 
@@ -19,6 +20,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -46,12 +48,15 @@ import androidx.activity.result.ActivityResult;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.HashSet;
+import java.util.Set;
 
 @CapacitorPlugin(name = "Schweben")
 public class SchwebePlugin extends Plugin {
@@ -62,7 +67,7 @@ public class SchwebePlugin extends Plugin {
     static String zu = "", klein = "", sprechen = "", foto = "", gut = "", hinweis = "", titel = "";
     /** Die App hat selbst etwas geöffnet (Kamera, Teilen, Dateiauswahl): dann kommt der Knopf nicht. */
     static long selbst = 0;
-    private static boolean verlassen = false;
+    private static boolean verlassen = false, einmal = false;
     private View melder;
 
     static boolean laeuft() { return dienst != null; }
@@ -93,6 +98,24 @@ public class SchwebePlugin extends Plugin {
         call.resolve(new JSObject().put("an", an && darfUeber()));
     }
 
+    /** {apps:[{paket, name}]}: was sich auf dem Gerät öffnen lässt. Bleibt auf dem Gerät. */
+    @PluginMethod
+    public void apps(PluginCall call) {
+        PackageManager p = getContext().getPackageManager(); JSArray l = new JSArray(); Set<String> da = new HashSet<>();
+        for (ResolveInfo r : p.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            String paket = r.activityInfo.packageName; if (paket.equals(getContext().getPackageName()) || !da.add(paket)) continue;
+            l.put(new JSObject().put("paket", paket).put("name", String.valueOf(r.loadLabel(p))));
+        }
+        call.resolve(new JSObject().put("apps", l));
+    }
+
+    /** Die App eines Ladens öffnen {paket, hinweis}; der Knopf steht diesmal darüber, auch wenn er sonst aus ist. */
+    @PluginMethod
+    public void oeffnen(PluginCall call) {
+        Intent i = getContext().getPackageManager().getLaunchIntentForPackage(call.getString("paket", "")); if (i == null) { call.reject("APP_FEHLT"); return; }
+        hinweis = call.getString("hinweis", hinweis); getActivity().runOnUiThread(() -> { selbst = 0; einmal = true; try { getActivity().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); call.resolve(); } catch (Exception e) { einmal = false; call.reject("APP_FEHLT"); } });
+    }
+
     /** „Sprechen“ in der Leiste: zurück zu dem, was davor offen war, der Knopf bleibt darüber stehen. */
     @PluginMethod
     public void nachHinten(PluginCall call) { getActivity().runOnUiThread(() -> { selbst = 0; getActivity().moveTaskToBack(true); call.resolve(); }); }
@@ -100,7 +123,7 @@ public class SchwebePlugin extends Plugin {
     /** Die App geht nach hinten: der Dienst beginnt jetzt, zu sehen ist der Knopf erst, wenn sie wirklich weg ist (nicht bei einem Fenster von Android darüber). */
     @Override protected void handleOnPause() {
         super.handleOnPause(); verlassen = false; Activity a = getActivity();
-        if (a == null || a.isFinishing() || !wahl().getBoolean("an", false) || !darfUeber() || System.currentTimeMillis() - selbst < 3000) return;
+        if (a == null || a.isFinishing() || !(einmal || wahl().getBoolean("an", false)) || !darfUeber() || System.currentTimeMillis() - selbst < 3000) return;
         if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
         try { ContextCompat.startForegroundService(getContext(), new Intent(getContext(), Dienst.class)); } catch (Exception e) { /* dann ohne Knopf */ }
     }
@@ -137,7 +160,7 @@ public class SchwebePlugin extends Plugin {
     }
 
     /** Wieder in der eigenen App: die Leiste hat hier nichts zu suchen. */
-    @Override protected void handleOnResume() { super.handleOnResume(); verlassen = false; beenden(); }
+    @Override protected void handleOnResume() { super.handleOnResume(); verlassen = einmal = false; beenden(); }
     @Override protected void handleOnDestroy() { beenden(); if (aktuell == this) aktuell = null; super.handleOnDestroy(); }
 
     public static class Dienst extends Service {

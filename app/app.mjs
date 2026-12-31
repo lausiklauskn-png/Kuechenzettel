@@ -15,7 +15,8 @@ import { verarbeite, hoerAuf, sprechFenster } from './sprechen.mjs';
 import { leisteZiehen } from './einstellungen.mjs';
 import { zugAb, geordnet, ordnungZiehen } from './ziehen.mjs';
 import { internetAn, uebernehmen, zurueckgekommen } from './internet.mjs';
-import { suchDeuter, vorbereiten } from './suche.mjs';
+import { befehlDeuter } from './befehle.mjs';
+import { suchDeuter, vorbereiten, suchFeld, frageWeg } from './suche.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
 import { kopf, laeuten } from './kopf.mjs';
 import { schwebenAn } from './schweben.mjs';
@@ -25,17 +26,18 @@ import { abgleichen as kalenderAbgleichen, amGeraet } from './kalender-geraet.mj
 
 WERKZEUGE.sprechen = { zeichen: 'mikro', name: 'Sprechen', farben: ['#e08a3c', '#a3520f'] };
 WERKZEUGE.tresor = { zeichen: 'schild', name: 'Tresor', farben: ['#3c5a8a', '#1d3557'], ton: ['#a9cff2', '#c9e2f7', '#dcedf5', '#0b3154', '#2f6ea8', '#e4eef7'] };
-DEUTER.unshift(suchDeuter); DEUTER.push(einkaufDeuter, notizDeuter);
+DEUTER.unshift(suchDeuter, befehlDeuter); DEUTER.push(einkaufDeuter, notizDeuter);
 
-ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1><form class="suche" data-form="schnell">${ic('stift')}<input name="q" placeholder="Schreiben oder sprechen" aria-label="Festhalten" autocomplete="off" enterkeyhint="done"><button type="button" class="suchknopf" data-a="festhalten" aria-label="Sprechen">${ic('mikro')}</button><button class="knopf">Notieren</button></form>
+/* Ein Feld für beides: was man schreibt oder spricht, wird gesucht, während man tippt, und mit „Notieren“ festgehalten. */
+ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1>${suchFeld()}<div id="startrest" ${S.frage ? 'hidden' : ''}>
  <div class="schrank"><div class="vier" data-ordnung="start">${geordnet('start', KACHELN.map((f) => f()), (k) => k.ziel).map((k) => `<button type="button" data-o="${k.ziel}" data-a="geh" data-ziel="${k.ziel}"><strong>${k.titel}</strong><small>${esc(k.unter)}</small><b>${esc(k.zahl)}</b></button>`).join('')}</div></div>
- <div class="abschnitt"><h2>Letzte Zettel</h2><div class="wand" data-ordnung="notizen">${da().slice(0, 4).map(zettel).join('') || '<p class="leer">Noch leer. Schreib oben etwas hinein, zum Beispiel „Erinnere mich morgen um 9 Uhr, Jens anzurufen“.</p>'}</div></div>`;
-FORMULAR.schnell = async (f) => { const t = f.q.value.trim(); if (!t) return schreiben(null); const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); };
+ <div class="abschnitt"><h2>Letzte Zettel</h2><div class="wand" data-ordnung="notizen">${da().slice(0, 4).map(zettel).join('') || '<p class="leer">Noch leer. Schreib oben etwas hinein, zum Beispiel „Erinnere mich morgen um 9 Uhr, Jens anzurufen“.</p>'}</div></div></div>`;
+FORMULAR.schnell = async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); };
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
 buehne.zeig = () => { if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
 buehne.geh = (z) => { if (z === 'sprechen') { zu(); (TUN.sprechleiste || TUN.festhalten)(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; buehne.zeig(); scrollTo(0, 0); };
-TUN.zu = zu; TUN.geh = (e) => buehne.geh(e.dataset.ziel);
+TUN.zu = zu; TUN.geh = (e) => { if (e.dataset.ziel === 'start') frageWeg(); buehne.geh(e.dataset.ziel); };
 addEventListener('popstate', (e) => { zu(); hoerAuf(); S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
 
 /* ---------- Tippen ---------- */

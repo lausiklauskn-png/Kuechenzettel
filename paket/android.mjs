@@ -22,6 +22,7 @@ tausch(join(H, "AndroidManifest.xml"), ['android:allowBackup="true"', 'android:a
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>`]);
 /* Das Mikrofon über anderen Apps: ein Dienst, den nur die App selbst starten kann */
 tausch(join(H, "AndroidManifest.xml"), [/^([ \t]*)<\/application>/m, '        <service android:name=".SchwebePlugin$$Dienst" android:exported="false" android:foregroundServiceType="microphone" />\n$1</application>']);

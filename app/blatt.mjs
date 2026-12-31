@@ -58,6 +58,9 @@ async function umbrechen(id) {
 /** Text unter das Vorhandene; was nicht mehr passt, läuft auf neue Blätter. */
 async function textEin(t) { const y = frei(); if (y > 85) neuesBlatt(); const s = textDazu(t, y > 85 ? 6 : y); gesichert(aktuell()); await umbrechen(s.id); return s; }
 
+/** Ein neues Blatt mit diesem Text (Befehl am Mikrofon). */
+export const aufNeuesBlatt = (t) => { neuesBlatt(); return textEin(t); };
+
 /* ---------- Bilder und Dateien ---------- */
 export async function bildAblegen(c, mehr = {}) { const { alsJpeg } = await import('./scan.mjs'), id = neueId(); await dateiRein(id, { blob: await alsJpeg(c), name: 'Bild.jpg', neu: Date.now() }); return { bild: id, v: c.height / c.width, ...mehr }; }
 function bildDazu(d, { x = 7, y, b = 60 } = {}) {   /* passt es nicht mehr unter das Vorhandene, wird es kleiner; bleibt zu wenig Platz, kommt es auf ein neues Blatt */

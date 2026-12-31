@@ -4,12 +4,11 @@ import { Z, S, WERKZEUGE, TUN, buehne, merke } from './lage.mjs';
 import { da, titel, artZeichen } from './notizen.mjs';
 import { tonFuer } from './einstellungen.mjs';
 import { netzKnopf } from './internet.mjs';
-import { suchLampe } from './suche.mjs';
 import { geordnet } from './ziehen.mjs';
 /** Die Knöpfe oben. Kommt mit einer neuen Fassung ein Werkzeug dazu, steht es von selbst hinten; herausgenommene bleiben draußen. */
 export function leiste() { const alle = Object.keys(WERKZEUGE), l = Z.wahl.leiste; if (!l) return alle; return [...l.filter((x) => alle.includes(x)), ...alle.filter((x) => !l.includes(x) && !Z.wahl.gezeigt?.[x])]; }
 export const faellig = () => { const d = new Date(), h = iso(d), u = d.toTimeString().slice(0, 5); return da().filter((n) => n.tag && !n.ok && (n.art === 'Erinnerung' ? n.tag < h || (n.tag === h && (n.zeit || '00:00') <= u) : n.tag === h)).sort((a, b) => (a.tag + a.zeit).localeCompare(b.tag + b.zeit)); };
-const BEREICHE = [['start', 'start', 'Start'], ['suche', 'lupe', 'Suchen'], ['notizen', 'notiz', 'Alle Zettel'], ['papierkorb', 'muell', 'Papierkorb'], ['einstellungen', 'rad', 'Einstellungen']];
+const BEREICHE = [['start', 'start', 'Start'], ['notizen', 'notiz', 'Alle Zettel'], ['papierkorb', 'muell', 'Papierkorb'], ['einstellungen', 'rad', 'Einstellungen']];
 export function kopf() {
   const ton = tonFuer(S.ansicht); ['--k1', '--k2', '--k3', '--schrift', '--akz', '--fl'].forEach((n, i) => document.body.style.setProperty(n, ton[i]));
   $('#werkleiste').innerHTML = leiste().map((a) => { const w = WERKZEUGE[a]; return `<button type="button" class="werk" data-werk="${a}" data-a="geh" data-ziel="${a}" aria-label="${w.name}" title="${w.name}" aria-pressed="${S.ansicht === a}" style="--a:${w.farben[0]};--b:${w.farben[1]}"><span class="werk-kreis">${ic(w.zeichen)}</span><span class="werk-wort">${w.name}</span></button>`; }).join('');
@@ -17,7 +16,7 @@ export function kopf() {
   const f = faellig(), g = $('#glockenknopf'); g.dataset.stand = f.length ? 'rot' : 'grau'; g.innerHTML = ic('glocke') + (f.length ? `<span class="gzahl">${f.length}</span>` : ''); g.setAttribute('aria-label', f.length ? `${f.length} fällig` : 'Erinnerungen, nichts fällig');
   document.body.classList.toggle('nav-zu', !Z.wahl.nav); const k = geordnet('nav', BEREICHE, (b) => b[0]).map(([z, i, t]) => `<button type="button" data-o="${z}" data-a="geh" data-ziel="${z}" ${S.ansicht === z ? 'aria-current="page"' : ''} title="${t}">${ic(i)}<span>${t}</span></button>`).join('');
   $('#nav').innerHTML = `<button type="button" class="navklapp" data-a="nav" aria-label="${Z.wahl.nav ? 'Leiste einklappen' : 'Leiste aufklappen'}">${ic(Z.wahl.nav ? 'zurueck' : 'weiter')}</button>${k}`; $('#sgk').innerHTML = k;
-  netzKnopf(); suchLampe(); $('#mikfrei').hidden = !Z.wahl.mikfrei;
+  netzKnopf(); $('#mikfrei').hidden = !Z.wahl.mikfrei;
 }
 TUN.nav = () => { Z.wahl.nav = !Z.wahl.nav; merke('wahl'); kopf(); };
 TUN.glocke = () => { const l = faellig(); $('#fensterort').innerHTML = ''; $('#menueort').innerHTML = `<div class="menuefl"><div role="dialog" aria-label="Erinnerungen"><div class="fkopf"><h2>${l.length ? 'Jetzt dran' : 'Nichts fällig'}</h2><button type="button" class="rund k" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>${l.length ? `<div class="liste">${l.map((n) => `<div class="zeile"><input type="checkbox" class="haken" data-ok="${n.id}" aria-label="Erledigt"><button type="button" class="mitte" data-a="zettel" data-id="${n.id}"><strong>${esc(titel(n))}</strong><small>${n.art} · ${wann(n)}</small></button>${ic(artZeichen(n.art))}</div>`).join('')}</div>` : ''}<div class="reihe"><button type="button" class="knopf hell" data-a="geh" data-ziel="kalender">Zum Kalender</button></div></div></div>`; };

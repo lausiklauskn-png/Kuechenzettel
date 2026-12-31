@@ -2,6 +2,7 @@
 import { $, $$, esc, ic, fenster, toast, zu } from './basis.mjs';
 import { mikrofon, android } from './geraet.mjs';
 import { brauchtInternet, internetAn } from './internet.mjs';
+import { wartetNoch } from './folge.mjs';
 import { Z, S, TUN, DEUTER, buehne, merke } from './lage.mjs';
 import { diktiere, diktatAus, diktatMoeglich, SPRECH_SPRACHEN, spracheBruecke, browserErkennung } from '../kern/oberflaeche/diktat.mjs';
 
@@ -33,7 +34,7 @@ export const kannHoeren = () => (internetAn() || android()) && ((Z.wahl.sprechWe
 /* ---------- Zwei Mikrofone ----------
  * Das allgemeine (schwebend und in der Leiste) nimmt alles: Erinnerung, Termin, Notiz, Tagebuch, Ausgabe; fällt ein Laden, kommt es auf dessen Einkaufszettel.
  * Das der Werkzeuge gehört zur offenen Seite: auf dem Einkaufszettel nur Sachen für den Laden, der dransteht. */
-const HILFE = { blatt: [['', 'Was du sagst, kommt als Text auf das offene Blatt.']], '': [['Erinnerung', '„Erinnere mich morgen um 9 Uhr, Jens anzurufen“'], ['Termin', '„Termin am Freitag um 14 Uhr Zahnarzt“'], ['Notiz', '„Schlüssel liegt bei Maria“'], ['Einkauf', '„Bei Rossmann Shampoo und Zahnpasta kaufen“'], ['Ausgabe', '„12,50 Euro beim Bäcker ausgegeben“'], ['Tagebuch', '„Tagebuch: heute am See gewesen“'], ['Suchen', '„Suche nach dem Bohrer“']],
+const HILFE = { blatt: [['', 'Was du sagst, kommt als Text auf das offene Blatt.']], '': [['Erinnerung', '„Erinnere mich morgen um 9 Uhr, Jens anzurufen“'], ['Termin', '„Termin am Freitag um 14 Uhr Zahnarzt“'], ['Notiz', '„Schlüssel liegt bei Maria“'], ['Einkauf', '„Bei Rossmann Shampoo und drei Duschgel kaufen“'], ['Neuer Zettel', '„Neuer Notizzettel: Maße für das Regal“'], ['Dazuschreiben', '„Schreib drauf: 120 Zentimeter breit“'], ['Neuer Laden', '„Neue Einkaufsliste für Edeka“'], ['Ausgabe', '„12,50 Euro beim Bäcker ausgegeben“'], ['Tagebuch', '„Tagebuch: heute am See gewesen“'], ['Suchen', '„Suche nach dem Bohrer“']],
   einkauf: [['Sachen', '„Shampoo, zwei Zahnbürsten und Küchenrolle“'], ['Laden wechseln', '„Bei Edeka“'], ['Anderswohin', '„Zwei Liter Saft in den Supermarkt“'], ['Abhaken', '„Hake Tomaten ab“']] };
 /** Beispiele eines Werkzeugs, für das Fragezeichen. */
 export const saetzeFuer = (ansicht, saetze) => { HILFE[ansicht] = saetze.map((s) => ['', `„${s}“`]); };
@@ -50,11 +51,11 @@ export async function verarbeite(text, ansicht = S.ansicht) { const t = text.tri
 async function sok() {
   const f = $('#stext'); if (!f?.value.trim()) return; hoerAuf(); const t = f.value; f.value = ''; const a = await verarbeite(t, art); buehne.zeig();
   const e = $('#serg'); if (!e) { if (a?.trim()) toast(a); return; } e.textContent = a || 'Das habe ich nicht verstanden.'; $('#stext').focus({ preventScroll: true });
-  if (art === 'einkauf') { $('.fenster h2').textContent = `Für ${S.laden}`; if (kannHoeren() && nachgesprochen) hoeren($('#stext'), $('[data-a=smik]'), sok); }
+  if (art === 'einkauf') $('.fenster h2').textContent = `Für ${S.laden}`; if (art === 'einkauf' || wartetNoch()) { if (kannHoeren() && nachgesprochen) hoeren($('#stext'), $('[data-a=smik]'), sok); }
 }
 let nachgesprochen = false;   /* beim Einkaufen geht es nach dem Laden mit den Sachen weiter, solange gesprochen wurde */
 TUN.sprechen = (e) => { nachgesprochen = true; sprechFenster({ laden: e?.dataset.laden, fuer: S.ansicht }); };
-TUN.festhalten = () => { nachgesprochen = false; sprechFenster(); };
+TUN.festhalten = () => { nachgesprochen = true; sprechFenster(); };
 TUN.smik = (e) => { nachgesprochen = true; hoeren($('#stext'), e, sok); };
 TUN.sok = () => { nachgesprochen = !!sitzung?.laeuft(); sok(); };
 /* Kamera: allgemein wird es ein Zettel mit Foto; im Einkauf wird gelesen, was auf dem fotografierten Zettel steht. */

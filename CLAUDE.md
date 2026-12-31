@@ -6,7 +6,7 @@ Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Et
 Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 
 **SBKIM-Knoten seit 2026-10-15**: Schublade `kuechenzettel` (bleibt so), 13 Module byte-1:1 aus Sage in `modules/`, Klebstoff
-`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17).
+`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17). **Ab Werk aus und unsichtbar** (Klaus 2026-12-31); einschalten unter „···“ oder Einstellungen.
 
 ## Aufbau
 
@@ -18,6 +18,10 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/notizen.mjs`, `kalender.mjs`, `einkauf.mjs`, `sprechen.mjs` … | je Werkzeug eine Datei |
 | `app/nachrichten.mjs` | verschlüsselte Nachrichten, unter Einstellungen; derselbe Schlüssel wie früher (`kz_state_v1`) |
 | `app/geld.mjs`, `rechner.mjs`, `rezepte.mjs`, `bibliothek.mjs` | Portemonnaie, Rechner, Aus Rezept einkaufen, gemeinsame Bibliothek (**liest nur**, eine Probe zählt die Schreibzugriffe) |
+| `assets/tor.js`, `app/internet.mjs` | Internet-Schalter (ab Werk aus): sperrt per CSP, bevor etwas geladen ist; umschalten heißt neu laden. `nb_internet`, `nb_knoten` im localStorage |
+| `app/ziehen.mjs`, `einkauf-ziehen.mjs` | Ziehen und Ablegen überall: `data-o` in einem Kasten mit `data-ordnung`; Zettel und Blätter tragen ihren Platz in `o` |
+| `app/suche.mjs`, `bedeutung.mjs`, `bedeutung-arbeiter.mjs` | das Eingabefeld der Startseite: suchen über alle Bereiche, Funken-Zeichen = Suche nach Bedeutung (e5-small, gepinnt, im Vorrat `notizblock-bedeutung-1`) |
+| `app/befehle.mjs`, `folge.mjs`, `schweben.mjs` | feste Befehle am allgemeinen Mikrofon, Nachfragen, das Mikrofon über anderen Apps (`paket/android/java/SchwebePlugin.java`) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
 | `app/geraet.mjs`, `kalender-geraet.mjs`, `paket/` | was die Android- und Windows-App mehr kann; Hüllen und Bau: [`docs/APK-UND-WINDOWS.md`](docs/APK-UND-WINDOWS.md). Das Android-Projekt entsteht bei jedem Bau neu, geändert wird `paket/android.mjs` |
@@ -33,6 +37,7 @@ npm install playwright-core   # einmal
 npm test                      # Drift-Guard, comm-core, reine Rechnung, Vorrat vollständig
 npm run test:browser          # App, Nachrichten und Knoten im echten Browser, nebeneinander
 node tests/akte-echt.mjs <private-akte>   # Abgleich gegen die echte Private Akte und den Kern des Rezeptbuchs
+node tests/bedeutung-echt.mjs <ordner>    # Suche nach Bedeutung mit dem echten Sprachmodell (Ordner mit den sechs Dateien)
 npm run gegenprobe            # nimmt jede Zusicherung einzeln weg
 npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 ```
@@ -48,6 +53,8 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 - **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
 - **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.
 - **Abgleich:** Stand und Merker immer zusammen mit `sichereAlle` schreiben. Formate (`notizblock-abgleich-1`, `kueche-abgleich-1`, `private-akte-abgleich-1`) nie ändern, sonst findet kein verbundenes Gerät sein Fach. Neue Felder an Zettel, Blatt oder Buchung reisen von selbst mit; was nur hier gilt, gehört in `HIER` (`abgleich-teile.mjs`).
+- **Zwei Mikrofone, nicht mischen:** `TUN.festhalten` (schwebend, „Sprechen“ oben) nimmt alles und sortiert selbst; `TUN.sprechen` gehört zur offenen Seite, auf dem Einkaufszettel nur zum Laden.
+- **Alles, was ins Internet will,** fragt vorher `brauchtInternet(…)`; sonst sieht der Mensch nur einen unerklärten Fehler.
 - **Neue Dateien im Speicher** meldet, wer sie benutzt, in `dateienBenutzt` an; sonst räumt `aufraeumen` sie nach einem Tag weg.
 - `package.json` und `app/fassung.mjs` nennen dieselbe Fassung.
 - **`comm-core/` ist eine byte-1:1-Kopie** — der Drift-Guard (`tools/drift-guard.mjs`,
