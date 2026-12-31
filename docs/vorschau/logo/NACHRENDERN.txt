@@ -1,0 +1,4 @@
+npm i three            (playwright muss vorhanden sein)
+node render.mjs a,b,c roh-%.png 2048     # roh, transparent
+python3 fertig.py                         # schneidet zu, schreibt final/ und prüft
+Gewählt: Idee a (szene.js → ideeA).
