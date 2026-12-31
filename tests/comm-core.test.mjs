@@ -82,7 +82,9 @@ async function run() {
   ok(A.isUnlocked(), "A ist nach enroll entsperrt");
   // Store-Eintrag ist ein namenloser Chiffrat-Klumpen — KEIN Krypto-Etikett.
   const raw = JSON.stringify(storeA._m.get("kf_state_v1"));
-  ok(!/jason-tresor|sbkim|PBKDF2|AES|tresor|priv|pub/i.test(raw), "verschlüsselte Ablage trägt keine Klartext-Krypto-/Identitäts-Etiketten");
+  // Das Chiffrat selbst ist Zufall in Base64: darin steht ab und zu „aes“ oder „pub“. Darum: jedes Feld ist nichts als Base64 oder eine Zahl, und in allem Übrigen steht kein Etikett.
+  const felder = Object.values(typeof JSON.parse(raw) === "string" ? JSON.parse(JSON.parse(raw)) : JSON.parse(raw)), nurZufall = felder.every((f) => typeof f === "number" || /^[A-Za-z0-9+/]{16,}={0,2}$/.test(f)), ohneChiffrat = felder.reduce((t, f) => (typeof f === "string" ? t.replace(f, "") : t), raw);
+  ok(nurZufall && !/jason-tresor|sbkim|PBKDF2|AES|tresor|priv|pub/i.test(ohneChiffrat), "verschlüsselte Ablage trägt keine Klartext-Krypto-/Identitäts-Etiketten");
   ok(Object.keys(JSON.parse(raw)).sort().join("") === "cis", "Ablage hat nur neutrale Felder {s,i,c}");
 
   // Sperren + falsches Wort scheitert, richtiges Wort öffnet.
