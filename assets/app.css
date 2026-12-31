@@ -187,3 +187,5 @@ body::before{opacity:.16!important}
 .warn{color:#a3271f}p.warn{font-weight:600}.grosszahl{font-size:46px;font-weight:700;letter-spacing:.18em;text-align:center;margin:14px 0;color:var(--navy);font-variant-numeric:tabular-nums}.ziffernfeld{font-size:24px;letter-spacing:.2em}
 /* Als installiertes Paket (APK, Windows) gibt es nichts mehr zu installieren */
 .paket [data-install-knopf]{display:none!important}
+/* Der Griff der Seitenleiste bekommt seinen eigenen Rand, er liegt nie über einem Knopf */
+@media(max-width:999px){main{padding-right:26px}body:has(.sg.links) main{padding-right:16px;padding-left:26px}}

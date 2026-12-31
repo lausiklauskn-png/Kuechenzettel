@@ -1,54 +1,86 @@
 name: Android-App signiert
 
-# Die APK mit dem festen Schlüssel des Notizblocks: jede neue lässt sich über die vorige installieren, die Zettel bleiben. Nur von Hand und nur von main.
-# Braucht zwei Geheimnisse in der Umgebung „android-production“, die nur Klaus anlegt (docs/APK-UND-WINDOWS.md):
-#   NOTIZBLOCK_KEYSTORE   der Schlüsselspeicher (.p12) als Base64      NOTIZBLOCK_KEYSTORE_PASS   sein Kennwort
-# Veröffentlicht wird nur mit „ja“: dann entsteht ein GitHub-Release v<Fassung>.
+# Die APK mit der festen eigenen Signatur (Muster: Private Akte, android-signiert.yml): jede neue installiert sich über die vorige, die Zettel bleiben.
+#  - von Hand, nur von main, Umgebung android-production, Freigabe NOTIZBLOCK_SIGNING_UNLOCK (docs/SIGNIERUNG.md). Veröffentlicht wird nur mit „ja“.
+#  - bei PRs, die das Signieren berühren: derselbe Weg mit einer Wegwerf-Identität, nur als Probe, kein Download.
 on:
   workflow_dispatch:
     inputs:
       veroeffentlichen:
-        description: 'Als GitHub-Release veröffentlichen?'
+        description: 'Als GitHub-Release veröffentlichen? Nur auf Klaus Wort: ja'
         type: choice
         default: nein
         options: [nein, ja]
+  pull_request:
+    paths: ['tools/signing/**', 'paket/android.mjs', 'paket/android/**', '.github/workflows/android-signiert.yml']
 permissions:
   contents: read
+concurrency:
+  group: android-signiert-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  signieren:
-    if: github.ref == 'refs/heads/main'
+  bauen:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm test && node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs
+      - run: node paket/android.mjs
+      - name: Bauen, ohne Schlüssel
+        working-directory: paket/aus/android/android
+        run: ./gradlew --no-daemon --max-workers=2 assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: unsignierte-apk, path: paket/aus/android/android/app/build/outputs/apk/release/app-release-unsigned.apk, if-no-files-found: error, retention-days: 1 }
+  probe:
+    if: github.event_name == 'pull_request'
+    needs: bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: unsignierte-apk, path: roh }
+      - name: Mit einer Wegwerf-Identität signieren und prüfen
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          b=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"
+          rm -f signing/android-release.enc.json signing/android-certificate.json; mkdir -p signing ausgabe   # nur in dieser Arbeitskopie: die Probe nimmt nie die echte Identität
+          export NOTIZBLOCK_SIGNING_UNLOCK=$(openssl rand -hex 32)
+          node tools/signing/cli.mjs init; node tools/signing/cli.mjs check
+          v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
+  signieren:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     environment: android-production
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Liegt der Schlüssel bereit?
-        env:
-          SPEICHER: ${{ secrets.NOTIZBLOCK_KEYSTORE }}
-          KENNWORT: ${{ secrets.NOTIZBLOCK_KEYSTORE_PASS }}
-        run: test -n "$SPEICHER" && test -n "$KENNWORT" || { echo "::error::Die Geheimnisse NOTIZBLOCK_KEYSTORE und NOTIZBLOCK_KEYSTORE_PASS fehlen in der Umgebung android-production."; exit 1; }
-      - uses: actions/setup-node@v4
-        with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
-      - run: npm test
-      - run: node paket/android.mjs
-      - name: Bauen, ohne den Schlüssel
-        working-directory: paket/aus/android/android
-        run: ./gradlew --no-daemon --max-workers=2 assembleRelease
-      - name: Signieren und prüfen
+      - uses: actions/download-artifact@v4
+        with: { name: unsignierte-apk, path: roh }
+      - name: Mit der festen Identität signieren und prüfen
         env:
-          SPEICHER: ${{ secrets.NOTIZBLOCK_KEYSTORE }}
-          KENNWORT: ${{ secrets.NOTIZBLOCK_KEYSTORE_PASS }}
+          NOTIZBLOCK_SIGNING_UNLOCK: ${{ secrets.NOTIZBLOCK_SIGNING_UNLOCK }}
+          TMPDIR: ${{ runner.temp }}
         run: |
-          set -euo pipefail; umask 077
-          v=$(node -p "require('./package.json').version"); b=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); roh=paket/aus/android/android/app/build/outputs/apk/release/app-release-unsigned.apk
-          mkdir -p ausgabe; printf '%s' "$SPEICHER" | base64 -d > "$RUNNER_TEMP/k.p12"; trap 'rm -f "$RUNNER_TEMP/k.p12"' EXIT
-          "$b/zipalign" -f -p 4 "$roh" "$RUNNER_TEMP/a.apk"
-          "$b/apksigner" sign --ks "$RUNNER_TEMP/k.p12" --ks-type PKCS12 --ks-pass env:KENNWORT --out "ausgabe/Notizblock-$v.apk" "$RUNNER_TEMP/a.apk"
-          "$b/apksigner" verify --print-certs "ausgabe/Notizblock-$v.apk" | grep 'SHA-256'; rm -f ausgabe/*.idsig; (cd ausgabe && sha256sum *.apk > SHA256SUMS)
+          set -euo pipefail
+          for f in signing/android-release.enc.json signing/android-certificate.json; do test -f "$f" || { echo "::error::Fehlt: $f. Erst die Schritte in docs/SIGNIERUNG.md."; exit 1; }; done
+          b=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"; mkdir -p ausgabe
+          node tools/signing/cli.mjs check
+          v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
       - uses: actions/upload-artifact@v4
         with: { name: notizblock-android-signiert, path: ausgabe/, if-no-files-found: error, retention-days: 30 }
       - name: Veröffentlichen
@@ -56,5 +88,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          v=$(node -p "require('./package.json').version"); gh release create "v$v" ausgabe/*.apk ausgabe/SHA256SUMS --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."
+          v=$(node -p "require('./package.json').version"); gh release create "v$v" ausgabe/* --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."

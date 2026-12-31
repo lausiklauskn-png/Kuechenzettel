@@ -8,19 +8,9 @@ Beide Apps enthalten dieselbe Seite wie die PWA. Gebaut wird auf GitHub, unter �
 | `Android-App signiert` | APK mit festem Schlüssel, Updates behalten die Zettel. Nur von Hand, nur von `main` |
 | `Windows-App` | Installer ohne Signatur. Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“) |
 
-## Der feste Schlüssel (nur Klaus)
+## Der feste Schlüssel
 
-Einmal anlegen, zum Beispiel in Termux (`pkg install openjdk-17`). Das Kennwort denkst du dir aus:
-
-```bash
-keytool -genkeypair -storetype PKCS12 -keystore notizblock.p12 -alias notizblock -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Notizblock"
-base64 -w0 notizblock.p12
-```
-
-Dann auf GitHub im Repo: Settings, Environments, `android-production` anlegen, zwei Secrets eintragen: `NOTIZBLOCK_KEYSTORE` (die lange Zeile)
-und `NOTIZBLOCK_KEYSTORE_PASS` (das Kennwort).
-
-**Die Datei `notizblock.p12` und das Kennwort gut aufheben.** Gehen sie verloren, lässt sich keine installierte App mehr erneuern. Beides gehört nie ins Repo.
+Einmal einrichten, Schritt für Schritt: [`SIGNIERUNG.md`](SIGNIERUNG.md).
 
 ## Was fest bleibt
 
