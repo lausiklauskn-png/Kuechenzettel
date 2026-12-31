@@ -1,0 +1,78 @@
+{
+ "A": {
+  "toene": [
+   "#1a52cc",
+   "#2877e4",
+   "#2f93e0",
+   "#27a6c0"
+  ],
+  "randfarbe": "14,44,140",
+  "rand": 0.7,
+  "hoffarbe": "#ffffff",
+  "hof": 0.75,
+  "hofweite": 0.022,
+  "hofmal": 2,
+  "kontur": 1,
+  "konturweite": 0.005,
+  "schatten": 0.4,
+  "schattenfarbe": "#0c2a7a",
+  "zsaett": 1.15,
+  "zhell": 1.0,
+  "ruecken": [
+   "#0e2c8c",
+   "#1a52c4"
+  ],
+  "hinten": [
+   "#10319a",
+   "#178f88"
+  ],
+  "band": [
+   "#ee5f0e",
+   "#f9951f"
+  ],
+  "schnittlinien": "rgba(70,100,150,.6)",
+  "schnitt": "#e9eef6",
+  "zweiss": 0.42,
+  "randeckig": true,
+  "randbreite": 0.24,
+  "deckelspiegel": 0.55
+ },
+ "B": {
+  "toene": [
+   "#0f2f8e",
+   "#1642b8",
+   "#1b5cc4",
+   "#17789c"
+  ],
+  "randfarbe": "6,22,84",
+  "rand": 0.75,
+  "hoffarbe": "#ffffff",
+  "hof": 0.75,
+  "hofweite": 0.022,
+  "hofmal": 2,
+  "kontur": 1,
+  "konturweite": 0.005,
+  "schatten": 0.5,
+  "schattenfarbe": "#071a5a",
+  "zsaett": 1.15,
+  "zhell": 1.0,
+  "ruecken": [
+   "#0a2070",
+   "#1440a8"
+  ],
+  "hinten": [
+   "#0c2684",
+   "#127a78"
+  ],
+  "band": [
+   "#ee5f0e",
+   "#f9951f"
+  ],
+  "schnittlinien": "rgba(60,90,140,.65)",
+  "schnitt": "#e4eaf4",
+  "zweiss": 0.36,
+  "randeckig": true,
+  "randbreite": 0.24,
+  "deckelspiegel": 0.55
+ }
+}

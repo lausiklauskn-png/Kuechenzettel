@@ -8,6 +8,7 @@ import { skaliere } from '../kern/modell/mengen.mjs';
 import { kurz } from '../kern/modell/einkauf-teile.mjs';
 import { da } from './notizen.mjs';
 import { WEITERE, jeKennung } from './sicherung.mjs';
+import { internetAn, brauchtInternet } from './internet.mjs';
 Z.gemerkt = [];
 WEITERE.gemerkt = { zusammen: jeKennung };
 const QUELLEN = [['rezeptbuch', 'Rezeptbuch'], ['mixarium', 'Mixarium'], ['bibliothek', 'Gemeinsame Bibliothek'], ['gemerkt', 'Gemerkt']], RB_ADRESSE = 'https://lausiklauskn-png.github.io/Mein-Rezeptbuch/neu/index.html';
@@ -29,6 +30,7 @@ async function fuellen() {
   const liste_ = (l) => { liste = l; const w = (S.rzSuche || '').toLocaleLowerCase('de'); const h = l.map((r, i) => (!w || r.name.toLocaleLowerCase('de').includes(w) ? zeile(r, i) : '')).join(''); zeig(`${l.length > 8 ? `<input class="feld" id="rzsuche" type="search" placeholder="Rezept suchen" aria-label="Rezept suchen" value="${esc(S.rzSuche || '')}">` : ''}<div class="liste" id="rztreffer">${h || '<p class="leer">Dazu gibt es kein Rezept.</p>'}</div>`); };
   if (quelle === 'rezeptbuch' || quelle === 'mixarium') { const l = await ausNachbar(quelle); if (l?.length) return liste_(sortiert(l)); zeig(`<p>${NAMEN[quelle]} ${l ? 'hat hier noch keine Rezepte' : 'ist in diesem Browser nicht zu finden'}.</p><div class="reihe"><button type="button" class="knopf hell" data-a="rzdatei">Datei aus ${NAMEN[quelle]} öffnen</button></div>`); return; }
   if (quelle === 'gemerkt') { liste_(eigene()); $('#rzliste')?.insertAdjacentHTML('beforeend', `<form data-form="rzweb" class="reihe"><input class="feld waechst" name="t" inputmode="url" placeholder="Adresse eines Rezepts aus dem Internet" aria-label="Adresse"><button class="knopf">Merken</button></form>`); if (!liste.length) $('#rztreffer').innerHTML = '<p class="leer">Noch nichts gemerkt.</p>'; return; }
+  if (!internetAn()) return zeig('<p>Die gemeinsame Bibliothek liegt auf dem Server. Das Internet ist für die App ausgeschaltet.</p><div class="reihe"><button type="button" class="knopf hell" data-a="internet">Einschalten</button></div>');
   const B = await import('./bibliothek.mjs'), l = await B.lage();
   if (!l) return zeig(`<form data-form="rzcode"><p>Freunde teilen Rezeptbücher in Mein Rezeptbuch unter „Gemeinsame Bücher“. Gib hier den Code oder den Link ein.</p><div class="reihe"><input class="feld waechst" name="t" placeholder="Code oder Link" aria-label="Code oder Link" autocomplete="off" autocapitalize="off"><button class="knopf">Verbinden</button></div><p class="klein" role="status"></p></form>`);
   zeig('<p class="leer">Wird geholt …</p>'); try {
@@ -76,7 +78,7 @@ TUN.rzposten = (e) => { const p = Z.einkauf.posten.find((x) => x.uid === e.datas
 /* ---------- Aus dem Internet ---------- */
 const merken = (r, adresse) => { const x = { id: neueId(), neu: Date.now(), geaendert: Date.now(), ...kurzRezept(r), servings: r.servings || 4, steps: r.steps || [], source: adresse || r.source || '' }; Z.gemerkt.unshift(x); merke('gemerkt'); quelle = 'gemerkt'; buch = null; oeffnen(x); toast(`„${x.name}“ ist gemerkt.`); };
 FORMULAR.rzweb = async (f) => {
-  const W = await import('../kern/import/web.mjs'), a = W.webAdresse(f.t.value); if (!a) { f.t.focus(); return toast('Das ist keine Web-Adresse.'); } f.querySelector('.knopf').disabled = true;
+  if (!brauchtInternet('Ein Rezept von einer Seite zu holen')) return; const W = await import('../kern/import/web.mjs'), a = W.webAdresse(f.t.value); if (!a) { f.t.focus(); return toast('Das ist keine Web-Adresse.'); } f.querySelector('.knopf').disabled = true;
   try { const r = W.rezeptAusHtml(await W.holeSeite(a), a); if (r?.ings?.length) return merken(r, a); throw new Error('Auf dieser Seite stehen keine lesbaren Rezeptdaten.'); }
   catch (e) { if (f.isConnected) einfuegen(a, e.gesperrt ? 'Der Browser darf diese Seite nicht selbst lesen.' : e.message); }
 };
@@ -84,5 +86,5 @@ const einfuegen = (a, satz) => fenster('Rezept einfügen', `<p>${esc(satz)} So g
 FORMULAR.rztext = async (f) => { const W = await import('../kern/import/web.mjs'), a = f.dataset.adresse, x = W.ausEingefuegtem(f.t.value, a), r = x.rezept || W.ohneKi(x.text, a); if (!r?.ings?.length) return toast('Darin habe ich keine Zutaten gefunden.'); merken(r, a); };
 
 /* ---------- Auf dem Einkaufszettel ---------- */
-(NACH.einkaufKnoepfe ||= []).push(() => `<button type="button" class="chip" data-a="rezepte">${ic('rezept')}Aus Rezept</button>`);
+(NACH.einkaufKnoepfe ||= []).push(() => ({ a: 'rezepte', i: 'rezept', t: 'Aus Rezept' }));
 (NACH.einkaufOben ||= []).push(() => { const l = (Z.einkauf.posten || []).filter((p) => p.kurz); return l.length ? `<div class="rzreihe">${l.map((p) => `<button type="button" class="rzk" data-a="rzposten" data-uid="${esc(p.uid)}"><span class="tupfer" style="--a:${p.sorte ? '#d0458f' : '#e08a3c'};--b:${p.sorte ? '#8a2a60' : '#a3520f'}">${ic(p.sorte ? 'glas' : 'rezept')}</span><span><strong>${esc(p.kurz.name)}</strong><small>${p.portionen} ${p.sorte ? 'Gläser' : 'Portionen'}${NAMEN[p.q] ? ' · ' + NAMEN[p.q] : ''}</small></span></button>`).join('')}</div>` : ''; });

@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { WURZEL, fassung, web } from "./web.mjs";
 const HIER = join(WURZEL, "paket/android"), AUS = join(WURZEL, "paket/aus/android"), ID = "de.familyprojekt.notizblock", P = join(AUS, "android"), H = join(P, "app/src/main"), V = fassung(), [a, b, c] = V.split(".").map(Number), NUMMER = a * 10000 + b * 100 + c;
 const tausch = (f, ...paare) => { let t = readFileSync(f, "utf8"); for (const [von, zu] of paare) { if (!(von instanceof RegExp ? von.test(t) : t.includes(von))) throw new Error(`Stelle nicht gefunden in ${f}: ${von}`); t = t.replace(von, zu); } writeFileSync(f, t); };
@@ -16,13 +17,26 @@ lauf("npm", ["ci", "--no-audit", "--no-fund"]); lauf("npx", ["--no-install", "ca
 const J = join(H, "java/de/familyprojekt"); for (const f of readdirSync(join(HIER, "java"))) if (f.endsWith(".java")) copyFileSync(join(HIER, "java", f), join(J, "notizblock", f)); cpSync(join(HIER, "java/fenster"), join(J, "fenster"), { recursive: true });
 /* Rechte: jedes wird erst gefragt, wenn man die Sache benutzt */
 tausch(join(H, "AndroidManifest.xml"), ['android:allowBackup="true"', 'android:allowBackup="false"\n        android:fullBackupContent="false"\n        android:usesCleartextTraffic="false"'], ["navigation|density", "navigation|density|fontScale|fontWeightAdjustment|layoutDirection|colorMode|touchscreen|grammaticalGender|mcc|mnc"], ['android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"'],
-  ['<uses-permission android:name="android.permission.INTERNET" />', `${["INTERNET", "ACCESS_NETWORK_STATE", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "READ_CALENDAR", "WRITE_CALENDAR"].map((x) => `<uses-permission android:name="android.permission.${x}" />`).join("\n    ")}
+  ['<uses-permission android:name="android.permission.INTERNET" />', `${["INTERNET", "ACCESS_NETWORK_STATE", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "READ_CALENDAR", "WRITE_CALENDAR", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE", "REQUEST_INSTALL_PACKAGES"].map((x) => `<uses-permission android:name="android.permission.${x}" />`).join("\n    ")}
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>`]);
+/* „Teilen“ und „Öffnen mit“: Dateien fürs Notizblatt, Text für einen Zettel (EingangPlugin). Der erste </intent-filter> gehört zum Startsymbol. */
+{ const typen = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/*", "text/*", "application/json", "application/xhtml+xml"], d = (l) => l.map((t) => `<data android:mimeType="${t}" />`).join(""), f = (aktion, l, mehr = "") => `            <intent-filter><action android:name="android.intent.action.${aktion}" /><category android:name="android.intent.category.DEFAULT" />${mehr}${d(l)}</intent-filter>\n`;
+  tausch(join(H, "AndroidManifest.xml"), [/(<category android:name="android.intent.category.LAUNCHER" \/>\s*<\/intent-filter>\s*\n)/, "$1" + f("SEND", typen) + f("SEND_MULTIPLE", ["image/*", "application/pdf"]) + f("VIEW", typen.map((t) => t), '<data android:scheme="content" />')]); }
+/* Update-Fähnchen: der Baustein aus dem Datei-Organizer (byte-gleich, geprüft gegen HERKUNFT.json), das Ziel als Angaben im Manifest */
+const U = join(HIER, "java-update"), pin = JSON.parse(readFileSync(join(U, "HERKUNFT.json"), "utf8")).dateien, ziel = JSON.parse(readFileSync(join(HIER, "update-ziel.json"), "utf8")), uz = join(J, "dateiorganizer"); mkdirSync(uz, { recursive: true });
+for (const [f, soll] of Object.entries(pin)) { const b = readFileSync(join(U, f)); if (createHash("sha256").update(b).digest("hex") !== soll) throw new Error("Von Hand geändert: " + f); writeFileSync(join(uz, f), b); }
+if (ziel.basis !== `https://family-projekt.de/updates/${ziel.app}/` || !/^[a-z0-9-]{1,40}$/.test(ziel.app) || !/^[A-Za-z0-9-]{1,60}$/.test(ziel.datei) || !/^([A-Za-z0-9+/]{59}=)?$/.test(ziel.schluessel)) throw new Error("update-ziel.json ist nicht brauchbar");
+tausch(join(H, "AndroidManifest.xml"), [/^([ \t]*)<\/application>/m, ["basis", "schluessel", "app", "datei"].map((k) => `        <meta-data android:name="de.familyprojekt.update.${k}" android:value="${ziel[k]}" />\n`).join("") + "$1</application>"]);
+tausch(join(P, "app/build.gradle"), [/^dependencies \{[ \t]*$/m, '$&\n    implementation "net.i2p.crypto:eddsa:0.3.0"']);
+tausch(join(H, "res/xml/file_paths.xml"), ["</paths>", '    <cache-path name="update" path="update/" />\n</paths>']);
+/* Das Mikrofon über anderen Apps: ein Dienst, den nur die App selbst starten kann */
+tausch(join(H, "AndroidManifest.xml"), [/^([ \t]*)<\/application>/m, '        <service android:name=".SchwebePlugin$$Dienst" android:exported="false" android:foregroundServiceType="microphone" />\n$1</application>']);
 tausch(join(P, "app/build.gradle"), [/versionCode \d+/, `versionCode ${NUMMER}`], [/versionName "[^"]*"/, `versionName "${V}"`], ["    buildTypes {", "    buildTypes {\n        debug {\n            applicationIdSuffix \".debug\"\n            versionNameSuffix \"-debug\"\n        }"]);
 /* Zeichen (von Klaus freigegeben) und helle Leisten */
 const L = join(WURZEL, "docs/vorschau/logo"), R = join(H, "res"); for (const d of readdirSync(join(L, "pro"))) if (d.startsWith("mipmap-")) cpSync(join(L, "pro", d), join(R, d), { recursive: true });

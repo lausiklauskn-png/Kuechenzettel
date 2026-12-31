@@ -1,6 +1,6 @@
 # Vergleichsbogen Vorbild / neu, basic und pro, 40 / 120 / 512
-from PIL import Image, ImageDraw
-V='/home/user/lausiklauskn-png/private-akte/'; Z='final/'
+import sys; from PIL import Image, ImageDraw
+V='/home/user/lausiklauskn-png/private-akte/'; Z=(sys.argv[1] if len(sys.argv)>1 else 'final').rstrip('/')+'/'   # python3 bogen.py A
 b=Image.new('RGB',(1560,1090),(222,238,240)); d=ImageDraw.Draw(b)
 def setz(f,s,x,y):
     im=Image.open(f).convert('RGBA').resize((s,s),Image.LANCZOS); b.paste(im,(x,y),im)
@@ -17,4 +17,4 @@ b.paste(Image.open(Z+'favicon-32.png').resize((128,128),Image.NEAREST),(460,830)
 b.paste(Image.open(Z+'icon-maskable-512.png').resize((240,240),Image.LANCZOS),(970,570))
 im=Image.open(Z+'pro/mipmap-xxxhdpi/ic_launcher_foreground.png').convert('RGBA'); bg=Image.open(Z+'pro/mipmap-xxxhdpi/ic_launcher_background.png').convert('RGBA'); bg.alpha_composite(im); b.paste(bg.resize((240,240)),(1230,570))
 setz(Z+'pro/mipmap-xxxhdpi/ic_launcher_round.png',192,970,830); setz(V+'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png',192,1230,830); d.text((1230,1030),'(Vorbild rund)',fill=(20,40,70))
-b.save('bogen-final.png'); b.save(Z+'bogen-final.png')
+b.save(Z+'bogen-final.png')

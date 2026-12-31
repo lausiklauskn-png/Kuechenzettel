@@ -29,6 +29,8 @@ export function sichereAlle(o) {
     return new Promise((gut, schlecht) => { const t = db.transaction('stand', 'readwrite'), s = t.objectStore('stand'); for (const [k, w] of l) w === undefined ? s.delete(k) : s.put(w, k); t.oncomplete = gut; t.onerror = t.onabort = () => schlecht(t.error || new Error('Speicher')); }); };
   const p = kette.then(tun); kette = p.catch(() => {}); return p.then(() => { for (const [k] of l) kanal?.postMessage(k); });
 }
+/** Wartet, bis alles bisher Geschriebene liegt. */
+export const ruhe = () => kette;
 const fremde = []; if (kanal) kanal.onmessage = (e) => { for (const f of fremde) f(e.data); };
 /** Ein anderes Fenster hat diesen Bereich geschrieben. */
 export const beiFremd = (f) => { fremde.push(f); };

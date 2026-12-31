@@ -23,6 +23,9 @@
 (function () {
   "use strict";
 
+  /* Ab Werk aus (Klaus 2026-12-31): der Knoten läuft und steht oben nur, wenn er in den Einstellungen eingeschaltet ist (assets/tor.js). */
+  if (!document.documentElement.classList.contains("knoten-an")) { window.KZ_KNOTEN_AUS = true; return; }
+
   var NETZ = {
     dbSuffix: "kuechenzettel",
     nodeName: "Notizblock",

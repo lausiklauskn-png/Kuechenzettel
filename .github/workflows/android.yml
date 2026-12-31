@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'paket/**', '.github/workflows/android.yml']
+    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'docs/vorschau/logo/**', 'paket/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,6 +37,8 @@ jobs:
       - name: Bauen
         working-directory: paket/aus/android/android
         run: ./gradlew --no-daemon --max-workers=2 assembleDebug
+      - name: Findet eine installierte 1.0.0 die 1.0.1?
+        run: node tests/update-android.mjs "$(find ~/.gradle/caches -name 'eddsa-0.3.0.jar' | head -1)"
       - name: APK prüfen und benennen
         run: |
           set -euo pipefail

@@ -1,7 +1,7 @@
 /* Portemonnaie. Gerechnet wird mit dem Haushaltsbuch der Privaten Akte (kern/haushalt/…): Fächer, Monatsblick, Regelmäßiges. Cent mit Vorzeichen: + rein, − raus.
  * Z.geld = { buchungen: [{ id, wo, am, cent, titel, fach?, regel?, bon?, geaendert, weg? }], regeln, weg: [„Kennung:JJJJ-MM“], gelernt: { laden: fach } } */
 import { $, esc, ic, iso, neueId, fenster, zu, toast } from './basis.mjs';
-import { Z, S, WERKZEUGE, ANSICHT, TUN, FORMULAR, KACHELN, DEUTER, NACH, buehne, merke } from './lage.mjs';
+import { LEISTE, Z, S, WERKZEUGE, ANSICHT, TUN, FORMULAR, KACHELN, DEUTER, NACH, buehne, merke } from './lage.mjs';
 import { FAECHER_START, SONSTIGES, fachZiel, monatVon, monatPlus, erzeugen, erwartet, jeMonat, monatsBlick, regelAb } from '../kern/haushalt/rechnen.mjs';
 import { fachFuer, ladenSchluessel } from '../kern/haushalt/regeln.mjs';
 import { geldSatz, centAus } from './geld-satz.mjs';
@@ -21,6 +21,7 @@ const tagKurz = (t) => `${+t.slice(8)}.${+t.slice(5, 7)}.`, TAKT = [[1, 'monatli
 export function buchen(b) { const jetzt = Date.now(), x = { id: neueId(), wo: 'bar', am: heute(), titel: '', gegen: '', stand: '', angelegt: new Date().toISOString(), geaendert: jetzt, ...b }; Z.geld.buchungen.unshift(x); merke('geld'); return x; }
 const zurueck = (x) => { x.weg = x.geaendert = Date.now(); merke('geld'); buehne.zeig(); };
 
+LEISTE.geld = () => [[{ a: 'eintragen', i: 'plus', t: 'Eintragen' }, { a: 'bon', i: 'kamera', t: 'Bon fotografieren' }, { a: 'sprechen', i: 'mikro', t: 'Sprechen' }], [{ a: 'regelneu', i: 'zurueck', t: 'Regelmäßig eintragen' }]];
 ANSICHT.geld = () => {
   const m = monat(), l = alle(), b = monatsBlick(l, faecher(), m, fachVon), im = l.filter((x) => monatVon(x.am) === m), sicht = S.geldSicht || 'Übersicht', f = Object.entries(b.faecher).filter(([, x]) => x.cent > 0).sort((x, y) => y[1].cent - x[1].cent), hoch = Math.max(1, ...f.map(([, x]) => x.cent)), noch = erwartet(regeln(), echte(), new Set(Z.geld.weg), heute(), m);
   const inhalt = sicht === 'Übersicht' ? (f.map(([id, x]) => `<button type="button" class="pmz" data-a="geldfach" data-k="${id}"><span>${esc(fachName(id))}</span><b>${euro(x.cent)}</b><i><u style="width:${(x.cent / hoch) * 100}%"></u></i></button>`).join('') || '<p class="leer">In diesem Monat ist noch nichts ausgegeben.</p>')
@@ -69,4 +70,4 @@ saetzeFuer('geld', ['12,50 Euro bei Rossmann ausgegeben', 'Gestern 30 Euro getan
 DEUTER.push((t, ansicht) => { if (!/(?:\d|\p{L})\s*(?:€|euro|cent)(?!\p{L})/iu.test(t) || (ansicht !== 'geld' && (ansicht === 'einkauf' || !/ausgegeben|bezahlt|gezahlt|gekostet|kostet|eingenommen|bekommen|erhalten|verdient|getankt|portemonnaie/iu.test(t) || /^\s*(?:erinner|(?:neuer\s+)?termin(?:\s|:)|notiz(?:\s|:)|tagebuch|einkauf)/i.test(t)))) return ''; const d = geldSatz(t.replace(/^\s*(?:ins\s+)?portemonnaie\s*[:,]?\s*/i, '')); if (!d) return ''; const x = buchen(d); S.ansicht = 'geld'; S.geldMonat = monatVon(d.am); return `${d.cent > 0 ? 'Eingenommen' : 'Ausgegeben'}: ${euro(Math.abs(d.cent))} · ${d.titel}${d.cent < 0 ? ` (${fachName(fachVon(x))})` : ''}`; });
 KACHELN.push(() => { const b = monatsBlick(alle(), faecher(), monatVon(heute()), fachVon); return { ziel: 'geld', titel: 'Portemonnaie', unter: 'übrig in diesem Monat', zahl: euro(b.uebrig) }; });
 WEITERE.geld = { zusammen: (h, d) => ({ ...h, buchungen: jeKennung(h.buchungen, d?.buchungen), regeln: jeKennung(h.regeln, d?.regeln), weg: [...new Set([...h.weg, ...(d?.weg || [])])], gelernt: { ...(d?.gelernt || {}), ...h.gelernt } }) };
-export { SONSTIGES };
+export { SONSTIGES, fachVon, fachName };

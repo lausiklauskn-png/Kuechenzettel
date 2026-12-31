@@ -1,0 +1,7 @@
+{
+ "hinweis": "Wohin die Android-App nach Updates fragt. schluessel = öffentlicher Ed25519-Schlüssel (SPKI, Base64), eigener für den Notizblock, von Klaus am 31.12.2026 in Termux erzeugt (docs/UPDATES.md). Leer heißt: Updates sind noch nicht eingerichtet. datei = Name der APK vor „-X.Y.Z.apk“.",
+ "basis": "https://family-projekt.de/updates/notizblock/",
+ "app": "notizblock",
+ "datei": "Notizblock",
+ "schluessel": "MCowBQYDK2VwAyEA0rOGSiwCWE+xeMyt6IijBHC4Hbl6qw5J6FTBCx5/Qa4="
+}

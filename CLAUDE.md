@@ -6,7 +6,7 @@ Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Et
 Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 
 **SBKIM-Knoten seit 2026-10-15**: Schublade `kuechenzettel` (bleibt so), 13 Module byte-1:1 aus Sage in `modules/`, Klebstoff
-`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17).
+`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17). **Ab Werk aus und unsichtbar** (Klaus 2026-12-31); einschalten in den Einstellungen.
 
 ## Aufbau
 
@@ -18,10 +18,20 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/notizen.mjs`, `kalender.mjs`, `einkauf.mjs`, `sprechen.mjs` … | je Werkzeug eine Datei |
 | `app/nachrichten.mjs` | verschlüsselte Nachrichten, unter Einstellungen; derselbe Schlüssel wie früher (`kz_state_v1`) |
 | `app/geld.mjs`, `rechner.mjs`, `rezepte.mjs`, `bibliothek.mjs` | Portemonnaie, Rechner, Aus Rezept einkaufen, gemeinsame Bibliothek (**liest nur**, eine Probe zählt die Schreibzugriffe) |
+| `assets/tor.js`, `app/internet.mjs` | Internet-Schalter (ab Werk aus): sperrt per CSP, bevor etwas geladen ist; umschalten heißt neu laden. `nb_internet`, `nb_knoten` im localStorage |
+| `app/ziehen.mjs`, `einkauf-ziehen.mjs` | Ziehen und Ablegen überall: `data-o` in einem Kasten mit `data-ordnung`; Zettel und Blätter tragen ihren Platz in `o`. Mit Schwung hinausgeworfen heißt gelöscht (`WERFEN`), gemessen an der Zeit der Eingabe |
+| `app/notizen-ordnen.mjs` | Zettel sortieren (von Hand, Datum, A–Z), auswählen, Rahmen aufziehen, alle auf einmal löschen. Klaus will es klein: keine dicken Knöpfe, keine weiteren Funktionen |
+| `app/suche.mjs`, `bedeutung.mjs`, `bedeutung-arbeiter.mjs` | das Eingabefeld der Startseite: suchen über alle Bereiche, Funken-Zeichen = Suche nach Bedeutung (e5-small, gepinnt, im Vorrat `notizblock-bedeutung-1`) |
+| `app/befehle.mjs`, `folge.mjs`, `schweben.mjs` | feste Befehle am allgemeinen Mikrofon, Nachfragen, das Mikrofon über anderen Apps (`paket/android/java/SchwebePlugin.java`) |
+| `app/groesse.mjs`, `assets/tor.js` | A··A: Größe der ganzen App (`nb_schrift`; Android und Handy über `viewport`, Windows über den Zoom des Fensters, PC-Browser nur die Schrift) und Ansicht des Notizblatts |
+| `app/seitenleiste.mjs` | die bewegliche Werkzeugleiste am Rand; ein Werkzeug trägt seine Knöpfe in `LEISTE` ein. Bilder: `docs/vorschau/leisten/` (`node tools/leisten-bilder.mjs <ordner>`) |
+| `app/einlesen.mjs`, `eingang.mjs` | Art einer Datei an den ersten Bytes, Webseiten als Text; was andere Android-Apps teilen |
+| `app/update.mjs`, `paket/android/java-update/`, `update-ziel.json` | Fassung und Update-Fähnchen im Kopf; Android-Baustein byte-gleich aus dem Datei-Organizer. ⛔ nie hier ändern. Windows: `paket/windows/src-tauri/src/update.rs`, derselbe Schlüssel. Einrichten: [`docs/UPDATES.md`](docs/UPDATES.md) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
+| `app/markieren.mjs` | Marker, Unterstreichen, Malen, Radieren, Kopieren, Notizen auf dem Notizblatt (`b.mk`). Rechnung und PDF-Anmerkungen aus `vendor/markieren/` (Workflow PDF Pro). Bilder: `docs/vorschau/markieren/` (`node tools/markieren-bilder.mjs <ordner>`) |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
 | `app/geraet.mjs`, `kalender-geraet.mjs`, `paket/` | was die Android- und Windows-App mehr kann; Hüllen und Bau: [`docs/APK-UND-WINDOWS.md`](docs/APK-UND-WINDOWS.md). Das Android-Projekt entsteht bei jedem Bau neu, geändert wird `paket/android.mjs` |
-| `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf>`. ⛔ nie hier ändern |
+| `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF und Workflow-PDF-Pro, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf> <workflow-pdf-pro>`. ⛔ nie hier ändern |
 | `kern/` | Küchen-Kern aus Mein-Rezeptbuch (byte-gleich) und Haushaltsbuch der Privaten Akte (`haushalt/`, nur ohne Typen). ⛔ nie hier ändern, neu ziehen mit `node tools/kern-holen.mjs <rezeptbuch> <private-akte>`; Prüfsummen in `kern/HERKUNFT.json` |
 | `assets/akte.css`, `app/zeichen-akte.mjs` | aus der Privaten Akte, erzeugt mit `node tools/akte-stil.mjs <pfad>`. ⛔ nie von Hand; nach neuen Klassen neu erzeugen |
 | `assets/app.css` | nur was die Private Akte nicht hat |
@@ -33,6 +43,7 @@ npm install playwright-core   # einmal
 npm test                      # Drift-Guard, comm-core, reine Rechnung, Vorrat vollständig
 npm run test:browser          # App, Nachrichten und Knoten im echten Browser, nebeneinander
 node tests/akte-echt.mjs <private-akte>   # Abgleich gegen die echte Private Akte und den Kern des Rezeptbuchs
+node tests/bedeutung-echt.mjs <ordner>    # Suche nach Bedeutung mit dem echten Sprachmodell (Ordner mit den sechs Dateien)
 npm run gegenprobe            # nimmt jede Zusicherung einzeln weg
 npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 ```
@@ -43,11 +54,21 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   herüber (`app/umzug.mjs`).
 - **Nichts Erfundenes:** ein Termin ohne gesagten Tag bekommt keinen, die App fragt. Was noch nicht gebaut ist, hat keinen Knopf.
 - **Vorrat = eine Fassung** (Abweichung von NETZWEIT § 3b „Seiten Netz-zuerst“, mit Grund): `app/` und `kern/` holen sich gegenseitig ohne `?v=`,
-  Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu die Meldung „Eine neue Fassung ist da“ und „App neu laden“ in den
+  Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu das Update-Fähnchen neben der Fassung und „Updates“ in den
   Einstellungen (statt ⟳ in der Kopfleiste). Neue Dateien trägt `node tools/vorrat.mjs` in `sw.js` ein; `tests/rechnen.test.mjs` merkt es.
 - **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
 - **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.
+- **Markierungen:** wer `s.t` eines Stücks ändert, ruft `M.textNeu` (die Marke hängt an den Zeichen); wer ein Stück entfernt, `M.mitStueck`. Die Fläche `.mkf` unter dem Finger nie neu anlegen, sonst reißt der Zug ab.
+- **Schriftgrößen in `rem`** (`node tools/rem.mjs` stellt um, `npm test` merkt es). Die Android-App vergrößert nicht selbst (`setTextZoom(100)`), sondern sagt der Seite die Systemschrift; sonst verrutscht der Umbruch auf dem Notizblatt. Der Kalender hängt nur an A··A (`--aa`): Klaus will ihn so groß wie in der Privaten Akte. Alles muss bei 145 % und A··A 150 % passen (`tests/schrift.test.mjs`, `groesse.test.mjs`).
+- **Nichts darf die Oberfläche länger als eine halbe Sekunde anhalten:** langer Text wird je Blatt gemessen (`aufteilen`), gespeichert erst, wenn alles fertig ist. Was nach einem `await` etwas anlegt, bekommt `einmal(…)`.
+- **Werkzeuge gehören in die Leiste am Rand,** nie als Kasten über den Inhalt (Klaus 2026-12-31). Nur mit Zeichen verdeckt sie nichts: `main` rückt ein (`body[data-sg]`).
+- **Der Kalender ist abgenommen** (Klaus 2026-12-31: „Der Kalender ist gut so“): Aufbau und Maße nicht ändern.
+- **`SchwebePlugin`** ist abgenommen („perfekt so, so soll es sein“): Aussehen und Verhalten nicht ändern.
+- **Das allgemeine Mikrofon gibt es einmal:** frei schwebend oder in die Leiste gezogen (`mikLage`). Antippen legt die App nie in den Hintergrund.
 - **Abgleich:** Stand und Merker immer zusammen mit `sichereAlle` schreiben. Formate (`notizblock-abgleich-1`, `kueche-abgleich-1`, `private-akte-abgleich-1`) nie ändern, sonst findet kein verbundenes Gerät sein Fach. Neue Felder an Zettel, Blatt oder Buchung reisen von selbst mit; was nur hier gilt, gehört in `HIER` (`abgleich-teile.mjs`).
+- **Zwei Mikrofone, nicht mischen:** `TUN.festhalten` (schwebend, „Sprechen“ oben) nimmt alles und sortiert selbst; `TUN.sprechen` gehört zur offenen Seite, auf dem Einkaufszettel nur zum Laden.
+- **Alles, was ins Internet will,** fragt vorher `brauchtInternet(…)`; sonst sieht der Mensch nur einen unerklärten Fehler.
+- **Einstellungen und „Alle Knöpfe“ bleiben schlicht** wie in der Privaten Akte (Klaus 2026-12-31: „Diese einfache Darstellung reicht“): je Zeile Zeichen, Name, Stand rechts; keine Erklärsätze. Eine neue Zeile kommt über `ZEILEN`.
 - **Neue Dateien im Speicher** meldet, wer sie benutzt, in `dateienBenutzt` an; sonst räumt `aufraeumen` sie nach einem Tag weg.
 - `package.json` und `app/fassung.mjs` nennen dieselbe Fassung.
 - **`comm-core/` ist eine byte-1:1-Kopie** — der Drift-Guard (`tools/drift-guard.mjs`,
@@ -61,6 +82,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   `modules/noble-secp256k1.js` ist dieselbe Datei wie `comm-core/vendor/…` (sha
   `8f3879ca`); 05b holt sie per relativem Import neben sich.
 - **`window.SBKIM_DB_SUFFIX` steht im `<head>`** vor jedem Skript; nie ändern.
+- **Zeichen:** die Apps für Android und Windows tragen das Pro-Zeichen (Farbring), der Browser das weiße; getauscht wird nur beim Bau (`proZeichen` in `paket/web.mjs`), eine geänderte Stelle in `index.html` bricht den Bau ab.
 - Am Handy ist die Kopfleiste knapp; gemessen bei 320, 360 und 1280 px (`tests/knoten.test.mjs`, B10).
 
 ## ⬇ Installieren-Knopf (2026-10-18)

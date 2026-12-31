@@ -1,12 +1,20 @@
 name: Windows-App
 
 # Der Notizblock für Windows: Tauri 2 / WebView2 (Muster: Private Akte, windows.yml). Baut den Installer, installiert ihn, startet ihn, entfernt ihn wieder. Ohne Signatur.
+# Veröffentlicht wird nur von Hand auf Klaus' Wort, von main, mit `veroeffentlichen = ja`: eigenes GitHub-Release windows-v<Fassung> (Muster: Workflow PDF Pro) und Update-Server
+# (docs/UPDATES.md). Eine ausgegebene Fassung wird nie ersetzt. Die Geheimnisse sind dieselben wie bei Android (Umgebung android-production).
 on:
   push:
     branches: [main]
   pull_request:
-    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'paket/**', '.github/workflows/windows.yml']
+    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'docs/vorschau/logo/**', 'paket/**', '.github/workflows/windows.yml']
   workflow_dispatch:
+    inputs:
+      veroeffentlichen:
+        description: 'Veröffentlichen (Release und Update-Server)? Nur auf Klaus Wort: ja. nur-update-server: holt nur das Hochladen nach'
+        type: choice
+        default: nein
+        options: [nein, ja, nur-update-server]
 permissions:
   contents: read
 concurrency:
@@ -14,6 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   windows:
+    if: inputs.veroeffentlichen != 'nur-update-server'
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -26,6 +35,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: 'paket/windows/src-tauri -> target', cache-on-failure: true }
       - run: node paket/web.mjs
+      - name: Rust-Proben (Update von 1.0.0 auf 1.0.1 über einen Server auf diesem Rechner)
+        working-directory: paket/windows/src-tauri
+        run: cargo test --release
       - name: Installer bauen
         working-directory: paket/windows
         run: npm run tauri -- build --bundles nsis
@@ -36,7 +48,54 @@ jobs:
         run: |
           set -euo pipefail
           v=$(node -p "require('./package.json').version"); mkdir -p ausgabe
-          cp paket/windows/src-tauri/target/release/bundle/nsis/*-setup.exe "ausgabe/Notizblock-Windows-$v-setup.exe"; (cd ausgabe && sha256sum *.exe > SHA256SUMS); ls -l ausgabe
+          cp paket/windows/src-tauri/target/release/bundle/nsis/*-setup.exe "ausgabe/Notizblock-Windows-$v-x64-setup.exe"; (cd ausgabe && sha256sum *.exe > SHA256SUMS); ls -l ausgabe
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: notizblock-windows, path: ausgabe/, if-no-files-found: error, retention-days: 30 }
+  veroeffentlichen:
+    needs: windows
+    if: ${{ !cancelled() && !failure() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.veroeffentlichen == 'ja' || inputs.veroeffentlichen == 'nur-update-server') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: android-production
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - if: inputs.veroeffentlichen == 'ja'
+        uses: actions/download-artifact@v4
+        with: { name: notizblock-windows, path: roh }
+      - name: Setup bereitlegen
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version"); f="Notizblock-Windows-$v-x64-setup.exe"; echo "V=$v" >> "$GITHUB_ENV"; echo "F=$f" >> "$GITHUB_ENV"; mkdir -p ausgabe
+          if [ "$ART" = ja ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/windows-v$v" > /dev/null; then echo "::error::windows-v$v gibt es schon. Eine ausgegebene Fassung wird nie ersetzt."; exit 1; fi
+            (cd roh && sha256sum -c SHA256SUMS); cp "roh/$f" ausgabe/; (cd ausgabe && sha256sum "$f" > "$f.sha256")
+          else gh release download "windows-v$v" -R "$GITHUB_REPOSITORY" -D ausgabe -p "$f" -p "$f.sha256"; (cd ausgabe && sha256sum -c "$f.sha256"); fi
+        env:
+          ART: ${{ inputs.veroeffentlichen }}
+      - name: Update-Datei unterschreiben und gegen den Schlüssel in der App prüfen
+        run: bash paket/android/update-server.sh vorbereiten windows
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+      - name: Am Update-Server anmelden, ohne etwas zu ändern
+        run: bash paket/android/update-server.sh anmelden windows
+        env:
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+      - name: Release anlegen und von außen nachprüfen
+        if: inputs.veroeffentlichen == 'ja'
+        run: |
+          set -euo pipefail
+          gh release create "windows-v$V" "ausgabe/$F" "ausgabe/$F.sha256" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Notizblock $V für Windows" \
+            --notes "Installieren über die vorhandene App, die Zettel bleiben. Das Setup hat kein Windows-Zertifikat: Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“)."
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/windows-v$V/$F" | cmp - "ausgabe/$F"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/windows-v$V/$F"
+      - name: Auf den Update-Server
+        run: bash paket/android/update-server.sh hochladen windows
+        env:
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}

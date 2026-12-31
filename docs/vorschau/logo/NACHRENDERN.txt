@@ -1,6 +1,9 @@
 npm i three            (playwright muss vorhanden sein)
-node render.mjs a roh-A.png 2048 '{}'     # roh, transparent
-python3 fertig.py roh-A.png final         # Nachbearbeitung, alle Dateien nach final/ und final/pro/, Prüfung
-python3 bogen.py                          # Vergleichsbogen mit Vorbild
-Haltung in szene.js: kipp 12, dreh 19, hoehe 9. Zeichen: pa-motiv.png, Kasten exakt mittig auf dem Deckel, logobreite 0.8, Band rechts (bandx 0.92).
+Kontrast-Überarbeitung (Klaus: „Notizblock-Icon benötigt mehr Kontrast“, „Das Buch selber ist zu hell“): Deckel dunkler und satter, Schleife aufgehellt mit hellem Schein.
+Stellgrößen beider Fassungen stehen in opt.json (A = Deckel mittelblau, B = Deckel deutlich dunkler). Ohne Optionen ('{}') rendert szene.js unverändert den Stand davor.
+Klaus hat am 31.12.2026 Fassung A gewählt; alle Dateien hier sind A. Danach nach icons/, assets/bilder/ (logo.webp = logo-basic-120-rund.webp, wasserzeichen.webp = logo-1024 auf 560) und paket/windows/src-tauri/icons/icon.ico (= pro/icon.ico) kopieren.
+node render.mjs a roh-A.png 2048 "$(python3 -c "import json;print(json.dumps(json.load(open('opt.json'))['A']))")"
+python3 fertig.py roh-A.png A     # Nachbearbeitung, alle Dateien nach A/ und A/pro/, Prüfung
+python3 bogen.py A                # Bogen mit Vorbild → A/bogen-final.png
+Haltung in szene.js unverändert: kipp 12, dreh 19, hoehe 9. Zeichen: pa-motiv.png, Kasten exakt mittig auf dem Deckel, logobreite 0.8, Band rechts (bandx 0.92).
 Regel Pro-Symbol: private-akte CLAUDE.md „App-Symbol ohne weißen Rand“ (19.11.2026), tools/native/symbol-pro.py

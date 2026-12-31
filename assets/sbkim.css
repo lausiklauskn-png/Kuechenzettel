@@ -1,6 +1,7 @@
 /* ── SBKIM-Knoten: Lampen, Siegel, Mycel-Blase in der Kopfzeile ─────────────
    Bauart Sende-Prüfer / Workflow-Needs / In-and-Out-Book, KEIN Modul 17
    (Sammel-Brief 2026-10-15, Schritt 4b). Farben passend zur grünen Kopfzeile. */
+html:not(.knoten-an) .netzleiste{display:none}
 .netzleiste{position:relative;display:flex;align-items:center;gap:6px;flex:none}
 .hd .lampen{width:auto;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid rgba(255,255,255,.35);
   border-radius:999px;background:rgba(255,255,255,.15);color:#e6f4f2;font:inherit;font-size:.72rem;cursor:pointer}

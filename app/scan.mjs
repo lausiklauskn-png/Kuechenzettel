@@ -26,9 +26,10 @@ async function leser() {
   return arbeiter;
 }
 /** Der Text eines Bilds, Zeile für Zeile. Was unsicher gelesen ist, fehlt. Nach zwei Minuten ohne Arbeit gibt der Leser den Speicher frei. */
-export async function textLesen(c) {
+/** worte: hierhin kommen dazu die Wörter mit Rahmen, [Text, x, y, Breite, Höhe] in % des Bilds (zum Markieren) */
+export async function textLesen(c, worte = null) {
   clearTimeout(uhr); const kurz = Math.min(c.width, c.height); let q = c; if (kurz < 1000) { const f = Math.min(2.5, 1200 / kurz); q = leinwand(c.width * f, c.height * f); const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, q.width, q.height); }
   const w = await leser(), r = await w.recognize(q, {}, { blocks: true, text: false }), zeilen = [];
-  (r.data.blocks || []).forEach((b, i) => (b.paragraphs || []).forEach((p, j) => { if ((i || j) && zeilen.length && zeilen.at(-1)) zeilen.push(''); for (const l of p.lines || []) { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t && l.confidence >= 30 && /[\p{L}\p{N}]/u.test(t)) zeilen.push(t); } }));
+  (r.data.blocks || []).forEach((b, i) => (b.paragraphs || []).forEach((p, j) => { if ((i || j) && zeilen.length && zeilen.at(-1)) zeilen.push(''); for (const l of p.lines || []) { const t = String(l.text || '').replace(/\s+/g, ' ').trim(); if (t && l.confidence >= 30 && /[\p{L}\p{N}]/u.test(t)) { zeilen.push(t); if (worte) for (const o of l.words || []) { const s = String(o.text || '').trim(), k = o.bbox; if (s && k && o.confidence >= 20) worte.push([s, k.x0 / q.width * 100, k.y0 / q.height * 100, (k.x1 - k.x0) / q.width * 100, (k.y1 - k.y0) / q.height * 100].map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))); } } } }));
   uhr = setTimeout(() => { const a = arbeiter; arbeiter = null; a?.then((x) => x.terminate()).catch(() => {}); }, 120000); return zeilen.join('\n').trim();
 }

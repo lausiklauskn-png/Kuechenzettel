@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       veroeffentlichen:
-        description: 'Als GitHub-Release veröffentlichen? Nur auf Klaus Wort: ja'
+        description: 'Veröffentlichen (Release und Update-Server)? Nur auf Klaus Wort: ja. nur-update-server: holt nur das Hochladen nach'
         type: choice
         default: nein
-        options: [nein, ja]
+        options: [nein, ja, nur-update-server]
   pull_request:
     paths: ['tools/signing/**', 'paket/android.mjs', 'paket/android/**', '.github/workflows/android-signiert.yml']
 permissions:
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   bauen:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && inputs.veroeffentlichen != 'nur-update-server')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -59,7 +59,7 @@ jobs:
           node tools/signing/cli.mjs init; node tools/signing/cli.mjs check
           v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
   signieren:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.veroeffentlichen != 'nur-update-server'
     needs: bauen
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -68,6 +68,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/download-artifact@v4
@@ -85,9 +87,41 @@ jobs:
           v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
       - uses: actions/upload-artifact@v4
         with: { name: notizblock-android-signiert, path: ausgabe/, if-no-files-found: error, retention-days: 30 }
+      - name: Update-Datei unterschreiben, gegen die App prüfen, am Server anmelden (alles vor dem Release)
+        if: inputs.veroeffentlichen == 'ja'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: bash paket/android/update-server.sh vorbereiten && bash paket/android/update-server.sh anmelden
       - name: Veröffentlichen
         if: inputs.veroeffentlichen == 'ja'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(node -p "require('./package.json').version"); gh release create "v$v" ausgabe/* --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."
+      - name: Auf den Update-Server laden und von außen nachlesen
+        if: inputs.veroeffentlichen == 'ja'
+        env:
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: bash paket/android/update-server.sh hochladen
+  # Scheiterte nur das Hochladen: baut und signiert nichts, nimmt die APK aus dem vorhandenen Release dieser Fassung.
+  nur-update-server:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.veroeffentlichen == 'nur-update-server'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: APK aus dem Release holen und nachrechnen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version"); gh release download "v$v" -D ausgabe -p "Notizblock-$v.apk" -p "Notizblock-$v.apk.sha256"; cd ausgabe && sha256sum -c "Notizblock-$v.apk.sha256"
+      - name: Unterschreiben, prüfen, anmelden, hochladen
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: for s in vorbereiten anmelden hochladen; do bash paket/android/update-server.sh "$s"; done
