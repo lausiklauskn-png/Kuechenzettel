@@ -27,7 +27,8 @@ ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1><form 
  <div class="abschnitt"><h2>Letzte Zettel</h2><div class="wand">${da().slice(0, 4).map(zettel).join('') || '<p class="leer">Noch leer. Schreib oben etwas hinein, zum Beispiel „Erinnere mich morgen um 9 Uhr, Jens anzurufen“.</p>'}</div></div>`;
 FORMULAR.schnell = async (f) => { const t = f.q.value.trim(); if (!t) return schreiben(null); const a = await verarbeite(t); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); };
 
-buehne.zeig = () => { kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
+/* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
+buehne.zeig = () => { if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
 buehne.geh = (z) => { if (z === 'sprechen') { TUN.sprechen(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; buehne.zeig(); scrollTo(0, 0); };
 TUN.zu = zu; TUN.geh = (e) => buehne.geh(e.dataset.ziel);
 addEventListener('popstate', (e) => { zu(); hoerAuf(); S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
