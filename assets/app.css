@@ -221,11 +221,14 @@ body::before{opacity:.16!important}
 .durchsichtig .nfeld textarea{background:rgba(255,253,235,.72)}.durchsichtig .fkopf h2{margin-right:auto}.fkopf .rund.k[data-a=shilfe]{font-weight:700;font-size:16px;margin-right:6px}
 .hilfe dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:13px}.hilfe dt{font-weight:600;color:var(--navy);grid-column:1}.hilfe dd{margin:0;grid-column:2;color:var(--muted)}
 .nbilder .lesen{display:flex;align-items:center;gap:5px;font-size:12px;position:static!important;width:auto!important;height:auto!important;background:none!important;color:var(--akz);box-shadow:none!important}.nbilder .lesen .icon{width:15px;height:15px}
-@media(min-width:700px) and (max-width:899.98px){.kopf .name{display:none}.kopf .kopfknoepfe{gap:2px}.werkleiste{gap:6px!important}}
-@media(max-width:429.98px){html.knoten-an .kopf .name{display:none}}
+@media(min-width:700px) and (max-width:899.98px){.kopf .name{flex:none;margin:0}.kopf .name .fahne{grid-column:1/-1}.kopf .kopfknoepfe{gap:2px}.werkleiste{gap:6px!important}}
+@media(max-width:429.98px){html.knoten-an .kopf .name strong{display:none}html.knoten-an .kopf .name .fahne{grid-column:1/-1}}
 /* ---- schlicht wie die Private Akte: Liste mit Stand, große Kacheln ---- */
 .elis{padding:4px 14px}.eli{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 2px;border-top:1px solid var(--line);text-align:left}.eli:first-child{border-top:0}.eli:hover{background:color-mix(in srgb,var(--fl) 60%,transparent)}
 .eli>.icon{flex:none;width:20px;height:20px;color:var(--akz)}.eli>.icon:last-child{width:15px;height:15px;color:var(--muted)}.eli-t{flex:0 1 auto;font-size:15px;color:var(--navy)}.eli-s{margin-left:auto;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--muted)}
 .eli-s[data-stand=gruen]{color:#1f7a4d}.eli-s[data-stand=rot]{color:#b3261e;font-weight:600}.eli[role=switch] .eli-s{margin-right:27px}
 .menuefl>#mehrmenue{top:calc(var(--oben,108px) + 6px);max-height:calc(100dvh - var(--oben,108px) - 14px)}#mehrmenue .fkopf{margin-bottom:6px;align-items:center}#mehrmenue .fkopf h2{font-size:13.5px;font-weight:400;color:var(--muted)}.mraster .werk,.mraster .werk-kreis{width:46px;height:46px}.mraster .werk-kreis .icon{width:22px;height:22px}.mraster button{padding:9px 2px;font-size:12.5px}.mraster .aus{color:var(--muted)}
 @media(max-width:699.98px){.menuefl>#mehrmenue{left:4px;right:4px;bottom:4px;width:auto;max-height:none}}
+.fassung.fahne{background:#c62828;color:#fff;border-color:#c62828;font-weight:700}.fassung[hidden]{display:none}.kopf .name .fassung{position:relative}.kopf .name .fassung::after{content:"";position:absolute;inset:-9px -4px}
+@media(max-width:379.98px),(min-width:700px) and (max-width:1199.98px){.kopf .name .fahne{grid-column:1/-1}}@media(min-width:900px) and (max-width:1199.98px){.kopf .name{flex:none}.kopf .werkleiste{gap:7px!important}.kopf .kopfknoepfe{gap:3px}}
+@media(max-width:359.98px){html.knoten-an .kopf:has(#update-fahne:not([hidden])) .netzleiste{display:none}}

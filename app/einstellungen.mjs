@@ -4,9 +4,10 @@ import { wegName } from './sprechen.mjs';
 import { sichern, dateiEinlesen } from './sicherung.mjs';
 import { kopf, leiste } from './kopf.mjs';
 import { geist, neben, marken, geordnet, setzen } from './ziehen.mjs';
-import { internetAn, knotenAn, brauchtInternet } from './internet.mjs';
+import { internetAn, knotenAn, brauchtInternet, festhalten } from './internet.mjs';
 import { bedStand } from './suche.mjs';
 import { FASSUNG } from './fassung.mjs';
+import { updateDa } from './update.mjs';
 import { plugin } from './geraet.mjs';
 /** Weitere Zeilen der Werkzeuge: () => { k, z: Zeichen, t: Name, st: Stand, art: '' | 'gruen' | 'rot', a: Handlung, an?: true/false bei einem Schalter } oder nichts */
 export const ZEILEN = [];
@@ -21,7 +22,7 @@ function liste() {
     { k: 'sprechwahl', z: 'mikro', t: 'Spracherkennung', a: 'sprechwahl', st: wegName() }, wahl('mikfrei', 'mikro', 'Schwebendes Mikrofon'), ...ZEILEN.map((f) => f()).filter(Boolean),
     plugin('FamilienakteKalender') && { k: 'kalender', z: 'kalender', t: 'Kalender des Geräts', a: 'kalgeraet', st: kal ? `${kal.name} ✓` : 'aus', art: kal ? 'gruen' : '' }, wahl('melden', 'glocke', 'Erinnerungen melden'),
     { k: 'suche', z: 'lupe', t: 'Suche nach Bedeutung', a: 'bedwahl', st: bed, art: /✓/.test(bed) ? 'gruen' : /nicht/.test(bed) ? 'rot' : '' }, { k: 'farbe', z: 'palette', t: 'Farbe', a: 'farbe', st: Z.wahl.farbe ? farbName(Z.wahl.farbe) : Object.keys(Z.wahl.farben || {}).length ? 'eigene' : 'ab Werk' }, { k: 'mehr', z: 'mehr', t: 'Knöpfe der Leiste', a: 'mehr', st: Z.wahl.leiste ? 'eigene' : 'ab Werk' },
-    schalter('knoten', 'knoten', 'Mycel und Siegel', knotenAn(), 'knoten'), { k: 'nachrichten', z: 'brief', t: 'Verschlüsselte Nachrichten', a: 'nachrichten', st: '' }, { k: 'neuladen', z: 'neu', t: 'App neu laden', a: 'neuladen', st: FASSUNG }, { k: 'recht', z: 'karte', t: 'Impressum & Datenschutz', a: 'recht', st: '' }].filter(Boolean);
+    schalter('knoten', 'knoten', 'Mycel und Siegel', knotenAn(), 'knoten'), { k: 'nachrichten', z: 'brief', t: 'Verschlüsselte Nachrichten', a: 'nachrichten', st: '' }, { k: 'fassung', z: 'neu', t: 'Updates', a: 'fassung', st: updateDa() ? `${updateDa()} da?` : FASSUNG, art: updateDa() ? 'rot' : '' }, { k: 'recht', z: 'karte', t: 'Impressum & Datenschutz', a: 'recht', st: '' }].filter(Boolean);
 }
 const eineZeile = (x) => `<button type="button" class="eli" data-o="${x.k}" data-a="${x.a}" ${x.d ? `data-k="${x.d}"` : ''} ${x.an === undefined ? '' : `role="switch" aria-checked="${x.an}"`}>${ic(x.z)}<span class="eli-t">${esc(x.t)}</span><span class="eli-s" data-stand="${x.art || ''}">${esc(x.st)}</span>${x.an === undefined ? ic('weiter') : ''}</button>`;
 ANSICHT.einstellungen = () => `<div class="wkopf"><h1>Einstellungen</h1></div><div class="karte elis" data-ordnung="einst">${geordnet('einst', liste(), (x) => x.k).map(eineZeile).join('')}</div>`;
@@ -61,4 +62,4 @@ TUN.sichern = () => sichern(); TUN.einlesen = () => $('#sicherungsdatei').click(
 $('#sicherungsdatei').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) dateiEinlesen(f); });
 TUN.nachrichten = async () => { if (!brauchtInternet('Nachrichten zu schicken')) return; try { (await import('./nachrichten.mjs')).openMessages(); } catch (f) { console.error(f); toast('Die Nachrichten ließen sich nicht öffnen.'); } };
 TUN.recht = async () => (await import('./recht.mjs')).zeigen();
-TUN.neuladen = async () => { if (!brauchtInternet('Den neuesten Stand zu holen')) return; try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) if (r.scope === new URL('./', location.href).href) await r.unregister(); for (const k of await caches.keys()) if (k.startsWith('kuechenzettel-')) await caches.delete(k); } catch (f) { console.warn(f); } location.replace(location.pathname + '?frisch=' + Date.now()); };
+TUN.neuladen = async () => { if (!brauchtInternet('Den neuesten Stand zu holen') || !await festhalten()) return; try { for (const r of await navigator.serviceWorker?.getRegistrations() || []) if (r.scope === new URL('./', location.href).href) await r.unregister(); for (const k of await caches.keys()) if (k.startsWith('kuechenzettel-')) await caches.delete(k); } catch (f) { console.warn(f); } location.replace(location.pathname + '?frisch=' + Date.now()); };

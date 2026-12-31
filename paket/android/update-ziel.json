@@ -1,0 +1,7 @@
+{
+ "hinweis": "Wohin die Android-App nach Updates fragt. schluessel = öffentlicher Ed25519-Schlüssel (SPKI, Base64), eigener für den Notizblock, trägt Klaus ein (docs/UPDATES.md). Leer heißt: Updates sind noch nicht eingerichtet. datei = Name der APK vor „-X.Y.Z.apk“.",
+ "basis": "https://family-projekt.de/updates/notizblock/",
+ "app": "notizblock",
+ "datei": "Notizblock",
+ "schluessel": ""
+}

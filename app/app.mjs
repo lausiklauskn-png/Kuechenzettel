@@ -14,11 +14,12 @@ import './rechner.mjs';
 import { verarbeite, hoerAuf, sprechFenster } from './sprechen.mjs';
 import { leisteZiehen } from './einstellungen.mjs';
 import { zugAb, geordnet, ordnungZiehen } from './ziehen.mjs';
-import { internetAn, uebernehmen, zurueckgekommen } from './internet.mjs';
+import { internetAn, uebernehmen, zurueckgekommen, felderZurueck } from './internet.mjs';
 import { befehlDeuter } from './befehle.mjs';
 import { suchDeuter, vorbereiten, suchFeld, frageWeg } from './suche.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
 import { kopf, laeuten } from './kopf.mjs';
+import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
 import { umziehen } from './umzug.mjs';
 import { alsPaket } from './geraet.mjs';
@@ -63,16 +64,16 @@ TUN.griff = () => { $('#sgk').hidden = !$('#sgk').hidden; };
 const BEREICHE = Object.keys(Z);
 export async function bereichLesen(b) { const w = await lies('stand', b); if (w === undefined) return; Z[b] = b === 'wahl' ? { ...Z.wahl, ...w } : w; }
 const dauerhaft = await oeffnen(); for (const b of BEREICHE) await bereichLesen(b);
-const umgezogen = await umziehen(), her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } if (her.entwurf) entwurf(her.entwurf); mikStellen(); griffStellen(); history.replaceState({ z: S.ansicht }, '');
+const umgezogen = await umziehen(), her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.entwurf) entwurf(her.entwurf); mikStellen(); griffStellen(); history.replaceState({ z: S.ansicht }, '');
 beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fensterOffen() && !$('#main :is(input,textarea,[contenteditable]):focus')) buehne.zeig(); });
 if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.'); else if (umgezogen) toast(`${umgezogen} Zettel aus dem Küchenzettel liegen jetzt bei den Notizen.`);
 setTimeout(vorbereiten, 5000); setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
 abgleichAnfangen().catch((f) => console.warn(f)); laeuten(toast); setInterval(() => laeuten(toast), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { laeuten(toast); if (!fensterOffen()) kopf(); } });
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()) {
-  const lief = !!navigator.serviceWorker.controller; if (internetAn() || !lief) navigator.serviceWorker.register('./sw.js').catch((f) => console.warn(f));
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (lief) toast('Eine neue Fassung ist da.', 'Jetzt laden', () => location.reload()); });
+  const lief = !!navigator.serviceWorker.controller; if (internetAn() || !lief) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch((f) => console.warn(f));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (lief) vorratNeu(); });
 }
-document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn();
+document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten();
 if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
 window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.ansicht === 'start') return false; history.back(); return true; };

@@ -22,6 +22,7 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/ziehen.mjs`, `einkauf-ziehen.mjs` | Ziehen und Ablegen überall: `data-o` in einem Kasten mit `data-ordnung`; Zettel und Blätter tragen ihren Platz in `o` |
 | `app/suche.mjs`, `bedeutung.mjs`, `bedeutung-arbeiter.mjs` | das Eingabefeld der Startseite: suchen über alle Bereiche, Funken-Zeichen = Suche nach Bedeutung (e5-small, gepinnt, im Vorrat `notizblock-bedeutung-1`) |
 | `app/befehle.mjs`, `folge.mjs`, `schweben.mjs` | feste Befehle am allgemeinen Mikrofon, Nachfragen, das Mikrofon über anderen Apps (`paket/android/java/SchwebePlugin.java`) |
+| `app/update.mjs`, `paket/android/java-update/`, `update-ziel.json` | Fassung und Update-Fähnchen im Kopf; Android-Baustein byte-gleich aus dem Datei-Organizer. ⛔ nie hier ändern. Einrichten: [`docs/UPDATES.md`](docs/UPDATES.md) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
 | `app/geraet.mjs`, `kalender-geraet.mjs`, `paket/` | was die Android- und Windows-App mehr kann; Hüllen und Bau: [`docs/APK-UND-WINDOWS.md`](docs/APK-UND-WINDOWS.md). Das Android-Projekt entsteht bei jedem Bau neu, geändert wird `paket/android.mjs` |
@@ -48,7 +49,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   herüber (`app/umzug.mjs`).
 - **Nichts Erfundenes:** ein Termin ohne gesagten Tag bekommt keinen, die App fragt. Was noch nicht gebaut ist, hat keinen Knopf.
 - **Vorrat = eine Fassung** (Abweichung von NETZWEIT § 3b „Seiten Netz-zuerst“, mit Grund): `app/` und `kern/` holen sich gegenseitig ohne `?v=`,
-  Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu die Meldung „Eine neue Fassung ist da“ und „App neu laden“ in den
+  Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu das Update-Fähnchen neben der Fassung und „Updates“ in den
   Einstellungen (statt ⟳ in der Kopfleiste). Neue Dateien trägt `node tools/vorrat.mjs` in `sw.js` ein; `tests/rechnen.test.mjs` merkt es.
 - **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
 - **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.

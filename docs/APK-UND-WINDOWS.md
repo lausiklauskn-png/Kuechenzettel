@@ -12,6 +12,8 @@ Beide Apps enthalten dieselbe Seite wie die PWA. Gebaut wird auf GitHub, unter �
 
 Einmal einrichten, Schritt für Schritt: [`SIGNIERUNG.md`](SIGNIERUNG.md).
 
+Updates der Android-App: [`UPDATES.md`](UPDATES.md).
+
 ## Was fest bleibt
 
 - Kennung `de.familyprojekt.notizblock` (Android und Windows) und die Adresse `https://tauri.localhost` bzw. `https://localhost`: an ihnen hängt der Speicher.

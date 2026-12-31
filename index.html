@@ -67,6 +67,7 @@
 <link rel="modulepreload" href="./app/suche.mjs">
 <link rel="modulepreload" href="./app/tresor.mjs">
 <link rel="modulepreload" href="./app/umzug.mjs">
+<link rel="modulepreload" href="./app/update.mjs">
 <link rel="modulepreload" href="./app/zeichen-akte.mjs">
 <link rel="modulepreload" href="./app/ziehen.mjs">
 <link rel="modulepreload" href="./kern/abgleich/gleich.mjs">
@@ -95,7 +96,7 @@
 <div class="app">
  <header class="kopf hd" id="kopf">
   <button type="button" class="logoknopf" data-a="geh" data-ziel="start" aria-label="Zur Startseite"><img class="logo" src="./assets/bilder/logo.webp" alt="" width="40" height="40"></button>
-  <span class="name"><strong>Notizblock</strong></span>
+  <span class="name"><strong>Notizblock</strong><button type="button" class="fassung" id="fassung" data-a="fassung" aria-label="Fassung: antippen, um nach einer neuen zu sehen" title="Antippen: nach einer neuen Fassung sehen"></button><button type="button" class="fassung fahne" id="update-fahne" data-a="updateladen" role="status" hidden></button></span>
   <div class="werkleiste" id="werkleiste" role="toolbar" aria-label="Werkzeuge"></div>
   <div class="kopfknoepfe" id="kopfknoepfe">
     <div class="netzleiste" id="netzleiste" data-offen="0">

@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(FamilienakteKalenderPlugin.class);
         registerPlugin(GeraetPlugin.class);
         registerPlugin(SchwebePlugin.class);
+        registerPlugin(de.familyprojekt.dateiorganizer.DoUpdatesPlugin.class);
         super.onCreate(state);
         FensterRaender.anInhalt(this);
         TastenStreifen.anwenden(this);

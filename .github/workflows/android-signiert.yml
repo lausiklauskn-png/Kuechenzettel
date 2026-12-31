@@ -68,6 +68,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/download-artifact@v4
@@ -91,3 +93,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(node -p "require('./package.json').version"); gh release create "v$v" ausgabe/* --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."
+      - name: Update-Datei bauen, unterschreiben, gegen den Schlüssel in der App prüfen, hochladen und von außen nachlesen
+        if: inputs.veroeffentlichen == 'ja'
+        env:
+          SIGNIERSCHLUESSEL: ${{ secrets.UPDATE_SIGNING_KEY }}
+          HOCHLADESCHLUESSEL: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: |
+          set -euo pipefail
+          feld() { node -p "require('./paket/android/update-ziel.json').$1"; }; PUB=$(feld schluessel); APP=$(feld app); DATEI=$(feld datei); V=$(node -p "require('./package.json').version")
+          if [ -z "$PUB" ]; then echo "::warning::Updates sind noch nicht eingerichtet (docs/UPDATES.md), der Update-Server wird übersprungen"; exit 0; fi
+          test -n "$SIGNIERSCHLUESSEL" || { echo "::error::Geheimnis UPDATE_SIGNING_KEY fehlt (Umgebung android-production)"; exit 1; }
+          test -n "$HOCHLADESCHLUESSEL" || { echo "::error::Geheimnis UPDATE_UPLOAD_KEY fehlt (Umgebung android-production)"; exit 1; }
+          umask 077; trap 'rm -f "$RUNNER_TEMP/sig.pem" ~/.ssh/upload' EXIT; mkdir -p hoch ~/.ssh; cp "ausgabe/$DATEI-$V.apk" hoch/; chmod 644 hoch/*
+          node paket/android/update-feed.mjs "hoch/$DATEI-$V.apk" hoch/aktuell-android.json
+          printf '%s\n' "$SIGNIERSCHLUESSEL" > "$RUNNER_TEMP/sig.pem"; openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/sig.pem" -in hoch/aktuell-android.json -out "$RUNNER_TEMP/sig.bin"; { base64 -w0 "$RUNNER_TEMP/sig.bin"; echo; } > hoch/aktuell-android.json.sig
+          printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "$PUB" > "$RUNNER_TEMP/pub.pem"; openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/pub.pem" -in hoch/aktuell-android.json -sigfile "$RUNNER_TEMP/sig.bin"
+          printf '%s\n' "$HOCHLADESCHLUESSEL" > ~/.ssh/upload; echo '167.233.204.72 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIhzSmN0kY2Vk2oem2u6dH8rq04A8UXVZyay2WWRjOmR' > ~/.ssh/known_hosts; chmod 644 hoch/*
+          rsync -rt --chmod=F644 --delete-after --delay-updates --include='aktuell-android.json' --include='aktuell-android.json.sig' --include="$DATEI-*.apk" --exclude='*' -e "ssh -i ~/.ssh/upload -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" hoch/ "root@167.233.204.72:$APP/"
+          B="https://family-projekt.de/updates/$APP"; curl -fsS "$B/aktuell-android.json" | cmp - hoch/aktuell-android.json; curl -fsS "$B/aktuell-android.json.sig" | cmp - hoch/aktuell-android.json.sig
+          curl -fsS "$B/$DATEI-$V.apk" | sha256sum | grep -q "$(sha256sum "hoch/$DATEI-$V.apk" | cut -d' ' -f1)"; echo "Auf dem Update-Server: $B/$DATEI-$V.apk"
