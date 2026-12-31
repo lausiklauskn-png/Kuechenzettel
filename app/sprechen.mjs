@@ -66,7 +66,7 @@ $('#zettelfoto').addEventListener('change', async (ev) => { const d = ev.target.
 export async function fotoText(blob) { const M = await import('./scan.mjs'); return (await M.textLesen(await M.lesen(blob))).replace(/^[\s•·*–—-]+/gm, '').trim(); }
 
 /* ---------- Einstellung ---------- */
-export const wegName = () => (Z.wahl.sprechWeg === 'geraet' && Z.wahl.stufe ? 'auf dem Gerät' : spracheBruecke() ? 'Spracheingabe von Android' : 'über den Browser');
+export const wegName = () => (Z.wahl.sprechWeg === 'geraet' && Z.wahl.stufe ? 'auf dem Gerät' : spracheBruecke() ? 'Android' : 'Browser');
 TUN.sprechwahl = async () => {
   const m = await import('../kern/oberflaeche/spracherkennung.mjs'), da = {}; for (const s of m.STUFEN_FOLGE) da[s] = await m.stufeDa(s).catch(() => false);
   const browser = spracheBruecke() ? ['Spracheingabe von Android', 'Der Dienst deines Geräts, meist Google'] : ['Spracherkennung des Browsers', browserErkennung() ? 'Chrome schickt den Ton zum Erkennen an Google' : 'Gibt es in diesem Browser nicht'];

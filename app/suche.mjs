@@ -40,12 +40,12 @@ export function nachWoertern(frage, l) {
 
 /* ---------- Bedeutung ---------- */
 const bed = { da: null, phase: '', byte: 0, von: 0, bis: 0, fehler: '', zu: '', treffer: [], nein: false, halt: null, nr: 0 }, mb = (n) => Math.round(n / 1e6);
-export const bedStand = () => (bed.phase === 'laden' ? `lädt … ${mb(bed.byte)} von ${B.MB} MB` : !bed.da ? 'aus, es zählen die Wörter' : bed.phase === 'lesen' ? `an, liest gerade ${bed.von + 1} von ${bed.bis}` : bed.fehler ? 'geht gerade nicht' : 'an, bleibt auf diesem Gerät');
+export const bedStand = () => (bed.phase === 'laden' ? `lädt … ${mb(bed.byte)} von ${B.MB} MB` : !bed.da || !an() ? 'aus' : bed.phase === 'lesen' ? `liest ${bed.von + 1} von ${bed.bis}` : bed.fehler ? 'geht gerade nicht' : 'an ✓');
 /** Die Lampe im Eingabefeld: grau = aus, blinkt = lädt oder liest, leuchtet = an */
 const lampe = () => (bed.phase ? 'laedt' : bed.fehler ? 'fehler' : bed.da && an() ? 'an' : 'aus'), an = () => Z.wahl.sinn !== false;
 const lampenWort = () => (bed.phase === 'laden' ? `Das Sprachmodell ${bedStand()}` : bed.phase ? 'Die Suche nach Bedeutung arbeitet' : !bed.da ? `Suche nach Bedeutung: aus. Antippen lädt sie einmal (${B.MB} MB)` : an() ? 'Suche nach Bedeutung: an. Antippen schaltet sie aus' : 'Suche nach Bedeutung: aus. Antippen schaltet sie ein');
 function suchLampe() { const k = $('#sinnlampe'); if (!k) return; k.dataset.lampe = lampe(); k.setAttribute('aria-pressed', !!bed.da && an()); k.title = lampenWort(); k.setAttribute('aria-label', k.title); }
-const melden = () => { suchLampe(); treffer(); const e = $('#bedort'); if (e) e.innerHTML = bedFenster(); };
+const melden = () => { suchLampe(); treffer(); const e = $('#bedort'); if (e) e.innerHTML = bedFenster(); const z = $('.eli[data-o=suche] .eli-s'); if (z) { z.textContent = bedStand(); z.dataset.stand = /✓/.test(bedStand()) ? 'gruen' : ''; } };
 TUN.sinn = () => { if (bed.phase === 'laden') return TUN.bedwahl(); if (!bed.da) return TUN.bedja(); Z.wahl.sinn = !an(); merke('wahl'); bed.nr++; bed.phase = ''; bed.zu = ''; bed.treffer = []; melden(); toast(an() ? 'Es wird auch nach Bedeutung gesucht.' : 'Es zählen nur die Wörter.'); if (an()) { if (S.frage) nachBedeutung(S.frage); bald(1500); } };
 let uhr = 0; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(() => vorrechnen().catch((f) => console.warn(f)), ms); };
 /** Beim Start: ist das Modell da, wird im Hintergrund gelesen, was neu ist. */

@@ -6,7 +6,7 @@ Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Et
 Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 
 **SBKIM-Knoten seit 2026-10-15**: Schublade `kuechenzettel` (bleibt so), 13 Module byte-1:1 aus Sage in `modules/`, Klebstoff
-`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17). **Ab Werk aus und unsichtbar** (Klaus 2026-12-31); einschalten unter „···“ oder Einstellungen.
+`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17). **Ab Werk aus und unsichtbar** (Klaus 2026-12-31); einschalten in den Einstellungen.
 
 ## Aufbau
 
@@ -55,6 +55,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 - **Abgleich:** Stand und Merker immer zusammen mit `sichereAlle` schreiben. Formate (`notizblock-abgleich-1`, `kueche-abgleich-1`, `private-akte-abgleich-1`) nie ändern, sonst findet kein verbundenes Gerät sein Fach. Neue Felder an Zettel, Blatt oder Buchung reisen von selbst mit; was nur hier gilt, gehört in `HIER` (`abgleich-teile.mjs`).
 - **Zwei Mikrofone, nicht mischen:** `TUN.festhalten` (schwebend, „Sprechen“ oben) nimmt alles und sortiert selbst; `TUN.sprechen` gehört zur offenen Seite, auf dem Einkaufszettel nur zum Laden.
 - **Alles, was ins Internet will,** fragt vorher `brauchtInternet(…)`; sonst sieht der Mensch nur einen unerklärten Fehler.
+- **Einstellungen und „Alle Knöpfe“ bleiben schlicht** wie in der Privaten Akte (Klaus 2026-12-31: „Diese einfache Darstellung reicht“): je Zeile Zeichen, Name, Stand rechts; keine Erklärsätze. Eine neue Zeile kommt über `ZEILEN`.
 - **Neue Dateien im Speicher** meldet, wer sie benutzt, in `dateienBenutzt` an; sonst räumt `aufraeumen` sie nach einem Tag weg.
 - `package.json` und `app/fassung.mjs` nennen dieselbe Fassung.
 - **`comm-core/` ist eine byte-1:1-Kopie** — der Drift-Guard (`tools/drift-guard.mjs`,

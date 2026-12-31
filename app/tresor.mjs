@@ -25,7 +25,7 @@ ANSICHT.tresor = () => {
   ])}`;
 };
 NACH.tresor = () => { if (!S.abgl) lies('stand', 'abgl:an').then((x) => { if (x) hol().then(() => { if (S.ansicht === 'tresor') buehne.zeig(); }); }); };
-ZEILEN.push((z) => z('Tresor und Abgleich', S.abgl?.eigen || S.abgl?.akte || S.abgl?.liste ? 'an' : 'aus, alles bleibt hier', 'zutresor')); TUN.zutresor = () => buehne.geh('tresor');
+ZEILEN.push(() => { const l = [S.abgl?.eigen, S.abgl?.akte, S.abgl?.liste].filter(Boolean), f = l.some((x) => x.fehler); return { k: 'tresor', z: 'schild', t: 'Tresor & Abgleich', a: 'zutresor', st: f ? 'gestört?' : l.length ? 'verbunden ✓' : 'aus', art: f ? 'rot' : l.length ? 'gruen' : '' }; }); TUN.zutresor = () => buehne.geh('tresor');
 TUN.abgljetzt = async () => { if (!netzDa()) return; const M = await hol(); await M.jetzt(); const s = await M.lage(), f = [s.eigen, s.akte, s.liste].find((x) => x?.fehler); toast(f ? f.fehler : 'Alles ist auf demselben Stand.'); };
 TUN.teil = async (e) => { const k = e.dataset.k; Z.wahl.abgleich = { ...an(), [k]: !an()[k] }; await merke('wahl'); buehne.zeig(); (await hol()).bereichGeaendert(k).catch((x) => console.warn(x)); };
 

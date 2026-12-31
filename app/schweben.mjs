@@ -38,7 +38,7 @@ TUN.schweben = async () => {
 const schwebenEin = async () => { Z.wahl.schweben = true; await merke('wahl'); await schwebenAn(); TUN.zu(); buehne.zeig(); toast('Eingeschaltet. Sobald du den Notizblock verlässt, steht der runde Knopf da.', 'Jetzt ausprobieren', () => P().nachHinten()); };
 TUN.schwebdarf = async () => { if ((await P().erlauben({})).ueber || await erlaubt()) return schwebenEin(); fenster('Noch nicht erlaubt', '<p>Ist der Schalter bei Android grau? Dann öffne die App-Info, tippe oben rechts auf die drei Punkte und dort auf „Eingeschränkte Einstellungen zulassen“. Danach geht es.</p><div class="reihe"><button type="button" class="knopf" data-a="schwebinfo">App-Info öffnen</button><button type="button" class="knopf hell" data-a="schwebdarf">Noch einmal</button></div>'); };
 TUN.schwebinfo = () => P().erlauben({ info: true });
-ZEILEN.push(() => (P() ? `<button type="button" class="sz" role="switch" aria-checked="${!!Z.wahl.schweben}" data-a="schweben"><span><strong>Mikrofon über anderen Apps</strong><small>Ein runder Knopf bleibt stehen, wenn du den Notizblock verlässt</small></span><span class="sch"></span></button>` : ''));
+ZEILEN.push(() => P() && { k: 'schweben', z: 'mikro', t: 'Mikrofon über anderen Apps', a: 'schweben', an: !!Z.wahl.schweben, st: Z.wahl.schweben ? 'an ✓' : 'aus', art: Z.wahl.schweben ? 'gruen' : '' });
 
 /* ---------- Die App eines Ladens: sie geht auf, das Mikrofon steht darüber und schreibt nur auf dessen Zettel (wie in Mein Rezeptbuch) ---------- */
 let apps = null; const klein = (s) => s.toLocaleLowerCase('de').replace(/[^\p{L}\d]/gu, '');
