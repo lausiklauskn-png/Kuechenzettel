@@ -18,7 +18,7 @@ import { internetAn, uebernehmen, zurueckgekommen, felderZurueck } from './inter
 import { befehlDeuter } from './befehle.mjs';
 import { suchDeuter, vorbereiten, suchFeld, frageWeg } from './suche.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
-import { kopf, laeuten } from './kopf.mjs';
+import { kopf, laeuten, leistePassen } from './kopf.mjs';
 import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
 import { umziehen } from './umzug.mjs';
@@ -37,9 +37,9 @@ FORMULAR.schnell = async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t)
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
 buehne.zeig = () => { if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
-buehne.geh = (z) => { if (z === 'sprechen') { zu(); (TUN.sprechleiste || TUN.festhalten)(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; buehne.zeig(); scrollTo(0, 0); };
+buehne.geh = (z) => { if (z === 'sprechen') { zu(); (TUN.sprechleiste || TUN.festhalten)(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
 TUN.zu = zu; TUN.geh = (e) => { if (e.dataset.ziel === 'start') frageWeg(); buehne.geh(e.dataset.ziel); };
-addEventListener('popstate', (e) => { zu(); hoerAuf(); S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
+addEventListener('popstate', (e) => { zu(); hoerAuf(); S.kvoll = false; S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
 
 /* ---------- Tippen ---------- */
 document.addEventListener('click', (ev) => { if (ev.target.classList.contains('schleier') || ev.target.classList.contains('menuefl')) return zu(); const e = ev.target.closest('[data-a]'); if (e && TUN[e.dataset.a]) TUN[e.dataset.a](e, ev); });
@@ -59,7 +59,7 @@ document.addEventListener('pointerdown', (ev) => {
 });
 addEventListener('resize', () => { mikStellen(); griffStellen(); });
 /* Die Seitenleiste beginnt genau unter der Kopfleiste. Deren Höhe hängt an der Schriftgröße des Geräts und am Update-Fähnchen, darum gemessen und nicht fest. */
-new ResizeObserver(([e]) => document.documentElement.style.setProperty('--kopfh', e.target.getBoundingClientRect().height + 'px')).observe($('#kopf'));
+const kopfMass = new ResizeObserver(() => { leistePassen(); document.documentElement.style.setProperty('--kopfh', $('#kopf').getBoundingClientRect().height + 'px'); }); kopfMass.observe($('#kopf')); kopfMass.observe($('#werkleiste'));
 TUN.griff = () => { $('#sgk').hidden = !$('#sgk').hidden; };
 
 /* ---------- Start ---------- */
@@ -78,5 +78,5 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()
 document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten();
 if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
-window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.ansicht === 'start') return false; history.back(); return true; };
+window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (S.ansicht === 'start') return false; history.back(); return true; };
 window.__nb = { Z, S, buehne, verarbeite, sprechFenster };
