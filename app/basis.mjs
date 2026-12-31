@@ -26,7 +26,8 @@ const P = { ...AKTE,
   hakenweg: '<path d="m3 7 2.500 2.500L10 5M3 16l2.500 2.500L10 14M14 6h7M14.500 13.500l6 6M20.500 13.500l-6 6"/>',
   diskette: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>', teilen: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.600 13.500 6.800 4M15.400 6.500l-6.800 4"/>',
   blattweg: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9.500 12.500l5 5M14.500 12.500l-5 5"/>' };
-Object.assign(P, {   /* Markieren */
+Object.assign(P, {   /* Zettel ordnen, Markieren */
+  sortieren: '<path d="M7 5v14M4 16l3 3 3-3M13 6h8M13 11h6M13 16h4"/>', auswaehlen: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
   marker: '<path d="m9 14-3 3v2h4l2-2M9 14l3 3 8.500-8.500-3-3ZM14 9l3 3M3 22h18"/>', unter: '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>', malen: '<path d="M4 17c3-9 6-11 7.500-9.500S8 15 10 16.500 15 11 17 12s0 5 3 5"/>',
   radierer: '<path d="m7 20-4-4L14 5l6 6-9 9ZM8.500 10.500l6 6M7 20h14"/>', kopie: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
   rueck: '<path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/>', vor: '<path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/>', besen: '<path d="m14 10 6-7M10 8l7 5.500-2 3.500-9-6.500ZM6 10.500 3 20c4 1.500 8 1 10-1.500l2-1.500M8 20l2-3.500"/>' });

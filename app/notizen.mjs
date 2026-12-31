@@ -6,7 +6,8 @@ import { datei, dateiRein, dateiWeg, adresse } from './speicher.mjs';
 import { hoeren, hoerAuf, fotoText } from './sprechen.mjs';
 import { plugin } from './geraet.mjs';
 import { inKalender } from './kalender-tuer.mjs';
-import { ABLEGEN, einreihen, platz } from './ziehen.mjs';
+import { ABLEGEN, WERFEN, einreihen, platz } from './ziehen.mjs';
+import { sortiert, leiste } from './notizen-ordnen.mjs';
 import { MITNEHMEN } from './internet.mjs';
 
 WERKZEUGE.notizen = { zeichen: 'notiz', name: 'Notizen', farben: ['#1aa59d', '#0b5a66'], ton: ['#a8dde0', '#c8ebec', '#e0f3f0', '#0b3154', '#0b6f7a', '#e2f1f1'] };
@@ -17,7 +18,8 @@ export const artZeichen = (a) => ARTEN[a] || 'notiz';
 export const dateienBenutzt = [() => Z.notizen.flatMap((n) => n.bilder || [])];
 /** Neues steht oben; was von Hand verschoben ist, trägt seinen Platz in `o`. */
 export const da = () => Z.notizen.filter((n) => !n.weg).sort((a, b) => platz(b) - platz(a));
-ABLEGEN.notizen = (k, reihe) => { einreihen(Z.notizen, k, reihe, true); merke('notizen'); };
+ABLEGEN.notizen = (k, reihe) => { if (S.ansicht === 'notizen' && Z.wahl.nsort) { toast('Die Zettel sind sortiert. Zum Verschieben stell „Sortieren“ auf „Von Hand“.'); return false; } einreihen(Z.notizen, k, reihe, true); merke('notizen'); };
+WERFEN.notizen = (k) => { const n = Z.notizen.find((x) => x.id === k); if (S.nwahl?.has(k)) TUN.nwahlweg(); else if (n) wegwerfen(n); };
 export const titel = (n) => n.t.split('\n')[0] || (n.bilder?.length ? 'Foto' : n.art);
 const farbeFuer = (n) => (n.art === 'Tagebuch' ? 'pfirsich' : n.tag ? 'flieder' : REIHE[Z.notizen.length % 4]);
 /** Neuer Zettel vorn, oder ein vorhandener geändert. Gibt den Zettel zurück. */
@@ -25,17 +27,18 @@ export function ablegen(n) {
   const jetzt = Date.now(), alt = n.id && Z.notizen.find((x) => x.id === n.id); if (alt) { if (alt.tag !== n.tag || alt.zeit !== n.zeit) delete alt.gemeldet; Object.assign(alt, n, { geaendert: jetzt }); merke('notizen'); return alt; }
   const x = { id: neueId(), art: 'Notiz', t: '', tag: '', zeit: '', bilder: [], neu: jetzt, geaendert: jetzt, ...n }; x.f ||= farbeFuer(x); Z.notizen.unshift(x); merke('notizen'); return x;
 }
-export function wegwerfen(n) { n.weg = n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); toast('Liegt im Papierkorb.', 'Rückgängig', () => { delete n.weg; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); }); }
+export function wegwerfen(...l) { for (const n of l) n.weg = n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); toast(l.length > 1 ? `${l.length} Zettel liegen im Papierkorb.` : 'Liegt im Papierkorb.', 'Rückgängig', () => { for (const n of l) { delete n.weg; n.geaendert = Date.now(); } merke('notizen'); buehne.zeig(); }); }
 export function erledigen(n, ja = !n.ok) { n.ok = ja; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); }
 
-export const zettel = (n) => { const [a, ...r] = n.t.split('\n'); return `<button type="button" class="zettel ${n.ok ? 'ok' : ''}" style="--z:${FARBEN[n.f] || FARBEN.gelb}" data-o="${n.id}" data-a="zettel" data-id="${n.id}">${n.bilder?.[0] ? `<img data-bild="${n.bilder[0]}" alt="">` : ''}<strong>${esc(a || titel(n))}</strong>${r.length ? `<p>${esc(r.join('\n'))}</p>` : ''}<small>${ic(artZeichen(n.art))}<span>${n.ok ? 'Erledigt' : n.art}${n.tag ? ` · ${wann(n)}` : ''}</span></small></button>`; };
+export const zettel = (n) => { const [a, ...r] = n.t.split('\n'); return `<button type="button" class="zettel ${n.ok ? 'ok' : ''}" style="--z:${FARBEN[n.f] || FARBEN.gelb}" data-o="${n.id}" ${S.nwahl && S.ansicht === 'notizen' ? `data-a="nwahlzettel" aria-pressed="${S.nwahl.has(n.id)}"` : 'data-a="zettel"'} data-id="${n.id}">${n.bilder?.[0] ? `<img data-bild="${n.bilder[0]}" alt="">` : ''}<strong>${esc(a || titel(n))}</strong>${r.length ? `<p>${esc(r.join('\n'))}</p>` : ''}<small>${ic(artZeichen(n.art))}<span>${n.ok ? 'Erledigt' : n.art}${n.tag ? ` · ${wann(n)}` : ''}</span></small></button>`; };
 /** Bilder kommen aus dem Speicher nach, sobald die Seite steht. */
 NACH.bilder = (w) => { for (const b of $$('img[data-bild]:not([src])', w)) adresse(b.dataset.bild).then((u) => { if (u) b.src = u; else b.remove(); }); };
 
-LEISTE.notizen = () => [[{ a: 'neu', i: 'plus', t: 'Neue Notiz' }, { a: 'neu', d: { art: 'Erinnerung' }, i: 'glocke', t: 'Neue Erinnerung' }, { a: 'neu', d: { art: 'Termin' }, i: 'kalender', t: 'Neuer Termin' }, { a: 'neu', d: { art: 'Tagebuch' }, i: 'buch', t: 'Tagebuch' }], [{ a: 'festhalten', i: 'mikro', t: 'Sprechen' }]];
+LEISTE.notizen = () => leiste([[{ a: 'neu', i: 'plus', t: 'Neue Notiz' }, { a: 'neu', d: { art: 'Erinnerung' }, i: 'glocke', t: 'Neue Erinnerung' }, { a: 'neu', d: { art: 'Termin' }, i: 'kalender', t: 'Neuer Termin' }, { a: 'neu', d: { art: 'Tagebuch' }, i: 'buch', t: 'Tagebuch' }], [{ a: 'festhalten', i: 'mikro', t: 'Sprechen' }]]);
+/** Die Zettel, die gerade zu sehen sind: Art, Suche, Sortierung */
+export const gezeigt = () => { const w = (S.suche || '').toLocaleLowerCase('de'); return sortiert(da().filter((n) => (S.filter === 'alle' || n.art === S.filter) && (!w || n.t.toLocaleLowerCase('de').includes(w)))); };
 ANSICHT.notizen = () => {
-  const F = [['alle', 'Alle'], ['Notiz', 'Notizen'], ['Erinnerung', 'Erinnerungen'], ['Termin', 'Termine'], ['Tagebuch', 'Tagebuch']], w = (S.suche || '').toLocaleLowerCase('de');
-  const l = da().filter((n) => (S.filter === 'alle' || n.art === S.filter) && (!w || n.t.toLocaleLowerCase('de').includes(w)));
+  const F = [['alle', 'Alle'], ['Notiz', 'Notizen'], ['Erinnerung', 'Erinnerungen'], ['Termin', 'Termine'], ['Tagebuch', 'Tagebuch']], w = S.suche || '', l = gezeigt();
   return `<div class="wkopf"><h1>Notizen</h1><button type="button" class="knopf" data-a="neu">${ic('plus')}Notiz</button></div>
   <div class="chips filter">${F.map(([k, t]) => `<button type="button" class="chip" data-a="filter" data-k="${k}" aria-pressed="${S.filter === k}">${t}</button>`).join('')}<input class="feld" id="nsuche" type="search" placeholder="Suchen" aria-label="Zettel suchen" value="${esc(S.suche || '')}"></div>
   <div class="wand" data-ordnung="notizen">${l.map(zettel).join('') || `<p class="leer">${w ? 'Dazu gibt es keinen Zettel. <button type="button" class="wort" data-a="ueberallsuchen">Überall suchen</button>' : 'Hier liegt noch kein Zettel.'}</p>`}</div>`;

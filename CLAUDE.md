@@ -19,7 +19,8 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/nachrichten.mjs` | verschlüsselte Nachrichten, unter Einstellungen; derselbe Schlüssel wie früher (`kz_state_v1`) |
 | `app/geld.mjs`, `rechner.mjs`, `rezepte.mjs`, `bibliothek.mjs` | Portemonnaie, Rechner, Aus Rezept einkaufen, gemeinsame Bibliothek (**liest nur**, eine Probe zählt die Schreibzugriffe) |
 | `assets/tor.js`, `app/internet.mjs` | Internet-Schalter (ab Werk aus): sperrt per CSP, bevor etwas geladen ist; umschalten heißt neu laden. `nb_internet`, `nb_knoten` im localStorage |
-| `app/ziehen.mjs`, `einkauf-ziehen.mjs` | Ziehen und Ablegen überall: `data-o` in einem Kasten mit `data-ordnung`; Zettel und Blätter tragen ihren Platz in `o` |
+| `app/ziehen.mjs`, `einkauf-ziehen.mjs` | Ziehen und Ablegen überall: `data-o` in einem Kasten mit `data-ordnung`; Zettel und Blätter tragen ihren Platz in `o`. Mit Schwung hinausgeworfen heißt gelöscht (`WERFEN`), gemessen an der Zeit der Eingabe |
+| `app/notizen-ordnen.mjs` | Zettel sortieren (von Hand, Datum, A–Z), auswählen, Rahmen aufziehen, alle auf einmal löschen. Klaus will es klein: keine dicken Knöpfe, keine weiteren Funktionen |
 | `app/suche.mjs`, `bedeutung.mjs`, `bedeutung-arbeiter.mjs` | das Eingabefeld der Startseite: suchen über alle Bereiche, Funken-Zeichen = Suche nach Bedeutung (e5-small, gepinnt, im Vorrat `notizblock-bedeutung-1`) |
 | `app/befehle.mjs`, `folge.mjs`, `schweben.mjs` | feste Befehle am allgemeinen Mikrofon, Nachfragen, das Mikrofon über anderen Apps (`paket/android/java/SchwebePlugin.java`) |
 | `app/groesse.mjs`, `assets/tor.js` | A··A: Größe der ganzen App (`nb_schrift`; Android und Handy über `viewport`, Windows über den Zoom des Fensters, PC-Browser nur die Schrift) und Ansicht des Notizblatts |

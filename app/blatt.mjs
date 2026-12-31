@@ -7,7 +7,7 @@ import { adresse, datei, dateiRein, dateiListe, dateiWeg } from './speicher.mjs'
 import { android, drucken } from './geraet.mjs';
 import { WEITERE, jeKennung } from './sicherung.mjs';
 import { dateienBenutzt } from './notizen.mjs';
-import { ABLEGEN, einreihen, platz } from './ziehen.mjs';
+import { ABLEGEN, WERFEN, einreihen, platz } from './ziehen.mjs';
 import * as M from './markieren.mjs';
 WERKZEUGE.blatt = { zeichen: 'blatt', name: 'Notizblatt', farben: ['#e2596b', '#9b1f38'], ton: ['#f9c9ad', '#fbdcc8', '#fdebd9', '#6b2a12', '#b0472a', '#f6e9e1'] };
 Z.blaetter = []; WEITERE.blaetter = { zusammen: jeKennung };
@@ -55,7 +55,8 @@ document.addEventListener('focusin', (e) => { const x = e.target.closest?.('#pap
 document.addEventListener('focusout', (e) => { if (!e.target.matches?.('#papier .bt')) return; const m = $('.nbmini[aria-pressed=true]'), b = blatt(); if (m && b && !m.querySelector('img')) m.textContent = b.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140) || 'leer'; const p = $('#papier'); if (p && e.target.getBoundingClientRect().bottom > p.getBoundingClientRect().bottom + 2) toast('Der Text ist länger als das Blatt.', 'Rest auf ein neues Blatt', () => umbrechen(e.target.closest('[data-st]')?.dataset.st || S.stueck)); });
 const waehle = (id) => { S.stueck = id; for (const e of $$('#papier .st')) e.classList.toggle('an', e.dataset.st === id); buehne.mik?.(); };
 TUN.blstweg = (e) => { const b = blatt(), i = b.st.findIndex((s) => s.id === e.dataset.id), s = b.st[i]; b.st.splice(i, 1); const mk = M.mitStueck(b, s.id); S.stueck = ''; gesichert(b); buehne.zeig(); toast(s.a === 'b' ? 'Bild entfernt.' : 'Text entfernt.', 'Rückgängig', () => { b.st.splice(i, 0, s); M.wiederDazu(b, mk); gesichert(b); buehne.zeig(); }); };
-TUN.blweg = () => { const b = blatt(); b.weg = Date.now(); gesichert(b); S.stueck = ''; S.blatt = ''; buehne.zeig(); toast('Blatt weggeworfen.', 'Rückgängig', () => { delete b.weg; S.blatt = b.id; gesichert(b); buehne.zeig(); }); };
+const blattWeg = (b) => { const offen = b === blatt(), neu = () => { buehne.zeig(); if ($('#blalle')) { $('#blalle').innerHTML = vorschauen(da(), blatt()); NACH.bilder($('#blalle')); } }; b.weg = Date.now(); gesichert(b); if (offen) { S.stueck = ''; S.blatt = ''; } neu(); toast('Blatt weggeworfen.', 'Rückgängig', () => { delete b.weg; if (offen) S.blatt = b.id; gesichert(b); neu(); }); };
+TUN.blweg = () => blattWeg(blatt()); WERFEN.blaetter = (k) => { const b = Z.blaetter.find((x) => x.id === k); if (b) blattWeg(b); };
 
 /* ---------- Messen: so, wie es auf dem Blatt steht ---------- */
 /** Ein unsichtbares Blatt in fester Breite; dort wird umbrochen und gemessen. */

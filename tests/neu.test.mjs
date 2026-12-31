@@ -11,7 +11,7 @@ async function neu({ an = {}, vorher, ...opt } = {}) {
 }
 const geh = (p, z) => p.evaluate((z) => __nb.buehne.geh(z), z), auf = (p) => p.waitForFunction(() => window.__nb), mitte = async (p, w) => { const l = typeof w === "string" ? p.locator(w).first() : w; await l.scrollIntoViewIfNeeded(); const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2, b]; };
 /** Mit der Maus ziehen: von der Mitte des einen auf eine Stelle des anderen (Anteile). Dazwischen wird `da` gefragt. */
-async function zieh(p, von, nach, fx = 0.5, fy = 0.5, da) { const [x, y] = await mitte(p, von), b = await p.locator(nach).first().boundingBox(); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 12, y + 12, { steps: 3 }); await p.mouse.move(b.x + b.width * fx, b.y + b.height * fy, { steps: 8 }); const r = await da?.(); await p.mouse.up(); await p.waitForTimeout(120); return r; }
+async function zieh(p, von, nach, fx = 0.5, fy = 0.5, da) { const [x, y] = await mitte(p, von), b = await p.locator(nach).first().boundingBox(); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 12, y + 12, { steps: 3 }); await p.mouse.move(b.x + b.width * fx, b.y + b.height * fy, { steps: 8 }); const r = await da?.(); await p.waitForTimeout(160); /* anhalten, dann loslassen: sonst wäre es ein Wurf */ await p.mouse.up(); await p.waitForTimeout(120); return r; }
 const texte = (p, w) => p.locator(w).allTextContents().then((l) => l.map((t) => t.trim()));
 const alleTeile = async (l) => { for (const r of await Promise.allSettled(l)) if (r.status === "rejected") { rot++; console.error("  ✗ abgebrochen: " + String(r.reason?.message || r.reason).split("\n").slice(0, 3).join(" ")); } };
 try { await alleTeile([

@@ -1,7 +1,7 @@
 /* Markieren auf dem Notizblatt: Textmarker, Unterstreichen, Malen, Radieren, Kopieren, Notizen.
  * Farben, Wortauswahl, schiefe Zeilen und die PDF-Anmerkungen rechnet vendor/markieren/pro-markieren.js (byte-gleich aus Workflow PDF Pro); dessen Oberfläche arbeitet auf PDF-Dateien,
  * unser Blatt ist keine. Darum steht hier, was das Blatt anders braucht: b.mk = [Marke], eine Liste je Blatt. Sie reist mit Sicherung und Abgleich von selbst mit.
- *   { id, a: 'm' | 'u', f: Farbe, st, von, bis, n? }     Marker oder Unterstreichung an getipptem Text: hängt an den Zeichen und wandert mit ihnen
+ *   { id, a: 'm' | 'u', f: Farbe, st, von, bis, w, n? }  Marker oder Unterstreichung an getipptem Text: hängt an den Zeichen und wandert mit ihnen; w = der markierte Text
  *   { id, a: 'm' | 'u', f: Farbe, st, r: [{ x, y, w, h, e?, text }], n? }   auf einem Bild, in % des Bilds
  *   { id, a: 'z', f: '#…', d: Breite, p: [x, y, …], st?, hell? }   gemalter Strich; hell = freier Marker. Maße in % der Breite des Blatts (mit st: des Bilds)
  *   { id, a: 'n', f: Farbe, x, y, n, st? }   freie Notiz, Lage wie beim Strich. n an einer Marke = ihre Notiz */
@@ -15,9 +15,14 @@ export const verbinden = (o) => { O = o; };
 export async function baustein() { if (!W) { const { skript } = await import('./scan.mjs'); await skript('markieren/pro-markieren.js'); W = window.WFPMarkieren; } return W; }
 const r2 = (v) => Math.round(v * 100) / 100, marken = (b) => b.mk || [], kopie = (m) => structuredClone(m), papier = () => $('#papier');
 
+/** Hat ein anderes Gerät den Text geändert, während hier markiert wurde, stimmen die Stellen nicht mehr: dann gilt die nächste, an der derselbe Text steht. Steht er nirgends mehr, ist die Marke nicht zu sehen. */
+function sitzt(s, m) {
+  if (m.von === undefined) return true; const t = s.t || ''; if (m.w === undefined || t.slice(m.von, m.bis) === m.w) return true; let best = -1; for (let i = t.indexOf(m.w); i >= 0; i = t.indexOf(m.w, i + 1)) if (best < 0 || Math.abs(i - m.von) < Math.abs(best - m.von)) best = i;
+  if (best < 0) return false; m.von = best; m.bis = best + m.w.length; return true;
+}
 /* ---------- Schritte: jeder nimmt Marken weg und legt welche dazu; so lassen sie sich zurücknehmen und wiederholen ---------- */
 const verlauf = new Map(), wege = (b) => { if (!verlauf.has(b.id)) verlauf.set(b.id, { zurueck: [], vor: [] }); return verlauf.get(b.id); };
-function anwenden(b, { hinzu = [], weg = [] }) { hinzu = hinzu.filter((m) => { if (!m.st) return true; const s = b.st.find((x) => x.id === m.st); return s && (m.von === undefined || (s.t || '').length >= m.bis); }); const w = new Set(weg.map((m) => m.id)), h = new Set(hinzu.map((m) => m.id)); b.mk = [...marken(b).filter((m) => !w.has(m.id) && !h.has(m.id)), ...hinzu]; if (!b.mk.length) delete b.mk; O.gesichert(b); zeichnen(); buehne.rand?.(); }
+function anwenden(b, { hinzu = [], weg = [] }) { hinzu = hinzu.filter((m) => { if (!m.st) return true; const s = b.st.find((x) => x.id === m.st); if (s && m.von !== undefined && m.w === undefined) m.w = (s.t || '').slice(m.von, m.bis); return s && sitzt(s, m); }); const w = new Set(weg.map((m) => m.id)), h = new Set(hinzu.map((m) => m.id)); b.mk = [...marken(b).filter((m) => !w.has(m.id) && !h.has(m.id)), ...hinzu]; if (!b.mk.length) delete b.mk; O.gesichert(b); zeichnen(); buehne.rand?.(); }
 function tu(b, schritt) { if (!schritt.hinzu?.length && !schritt.weg?.length) return; const v = wege(b); v.zurueck.push(schritt); if (v.zurueck.length > 100) v.zurueck.shift(); v.vor = []; anwenden(b, schritt); }
 function gehe(b, von, nach) { const v = wege(b), s = v[von].pop(); if (!s) return; v[nach].push(s); anwenden(b, von === 'zurueck' ? { hinzu: s.weg, weg: s.hinzu } : s); }
 TUN.mkzurueck = () => { const b = O.blatt(); if (b) gehe(b, 'zurueck', 'vor'); }; TUN.mkvor = () => { const b = O.blatt(); if (b) gehe(b, 'vor', 'zurueck'); };
@@ -35,13 +40,13 @@ export function wandern(m, alt, neu) {
   if (bis <= von || !neu.slice(von, bis).trim()) return false; m.von = von; m.bis = bis; return true;
 }
 export function textNeu(b, st, alt, neu) {
-  if (alt === neu) return; const v = verlauf.get(b.id), alle = new Set([...marken(b), ...(v ? [...v.zurueck, ...v.vor].flatMap((s) => [...(s.hinzu || []), ...(s.weg || [])]) : [])]), tot = new Set(); for (const m of alle) if (m.st === st && m.von !== undefined && !wandern(m, alt, neu)) tot.add(m.id);
+  if (alt === neu) return; const v = verlauf.get(b.id), alle = new Set([...marken(b), ...(v ? [...v.zurueck, ...v.vor].flatMap((s) => [...(s.hinzu || []), ...(s.weg || [])]) : [])]), tot = new Set(); for (const m of alle) if (m.st === st && m.von !== undefined) { if (wandern(m, alt, neu)) m.w = neu.slice(m.von, m.bis); else tot.add(m.id); }
   if (!tot.size) return; b.mk = marken(b).filter((m) => !tot.has(m.id)); if (!b.mk.length) delete b.mk; for (const s of v ? [...v.zurueck, ...v.vor] : []) for (const k of ['hinzu', 'weg']) if (s[k]) s[k] = s[k].filter((m) => !tot.has(m.id));
 }
 /** Der Text eines Stücks läuft auf mehrere Blätter: jede Marke kommt auf das Blatt, auf dem ihr Text jetzt steht. ziele: [{ b, st }] zu teile */
 export function verteilen(b, st, text, teile, ziele) {
   const l = marken(b).filter((m) => m.st === st && m.von !== undefined); verlauf.delete(b.id); if (!l.length) return; mitStueck(b, st); let ab = 0;
-  teile.forEach((t, i) => { const a = Math.max(0, text.indexOf(t, ab)), e = a + t.length; ab = e; for (const m of l) { const von = Math.max(m.von, a) - a, bis = Math.min(m.bis, e) - a; if (bis > von) { const n = { ...m, id: i ? neueId() : m.id, st: ziele[i].st, von, bis }; if (i && m.von < a) delete n.n; wiederDazu(ziele[i].b, [n]); } } });
+  teile.forEach((t, i) => { const a = Math.max(0, text.indexOf(t, ab)), e = a + t.length; ab = e; for (const m of l) { const von = Math.max(m.von, a) - a, bis = Math.min(m.bis, e) - a; if (bis > von) { const n = { ...m, id: i ? neueId() : m.id, st: ziele[i].st, von, bis, w: t.slice(von, bis) }; if (i && m.von < a) delete n.n; wiederDazu(ziele[i].b, [n]); } } });
 }
 
 /* ---------- Wo steht was? Alles in % der Breite und Höhe des Blatts ---------- */
@@ -81,7 +86,7 @@ const zettelBild = (m, stil) => `<button type="button" class="mkn" data-a="mknot
 /** Legt die Marken eines Blatts über sein Papier. Was an einem Stück hängt, liegt in diesem Stück und geht beim Schieben mit. */
 function malen(b, p) {
   const st = $$(':scope > .st', p); $$('.mks,.mkb', p).forEach((e) => e.remove()); const belegt = [], l = marken(b), streifen = (m, r) => `<i class="mk${m.a}" data-mk="${m.id}" style="${W.lageCss(r, HOCH).replace(/;?$/, '')};--c:${farbe(m.f)}"></i>`;
-  b.st.forEach((s, i) => { const hier = l.filter((m) => m.st === s.id); if (!hier.length || !st[i]) return; const lage = document.createElement('div'); lage.className = 'mks'; st[i].append(lage); let h = '';
+  b.st.forEach((s, i) => { const hier = l.filter((m) => m.st === s.id && sitzt(s, m)); if (!hier.length || !st[i]) return; const lage = document.createElement('div'); lage.className = 'mks'; st[i].append(lage); let h = '';
     for (const m of hier) { if (m.a === 'z') continue; if (m.a === 'n') { h += zettelBild(m, `left:${m.x}%;top:${m.y / s.v}%`); continue; } const r = s.a === 't' ? rahmenVon(st[i].querySelector('.bt'), m.von, m.bis, lage) : m.r; h += r.map((x) => (x.e ? `<i class="mk${m.a}" data-mk="${m.id}" style="${W.lageCss(x, s.v)};--c:${farbe(m.f)}"></i>` : streifen(m, x))).join(''); if (m.n && r[0]) { const hoch = s.a === 'b' ? s.b * s.v / HOCH : lage.offsetHeight / p.offsetHeight * 100, o = zettelOrt(s, s.a === 'b' ? vomBild(s, r[0]) : { x: s.x, y: s.y + r[0].y * hoch / 100, h: r[0].h * hoch / 100 }, belegt); h += zettelBild(m, `left:${r2((o.x - s.x) / s.b * 100)}%;top:${r2((o.y - s.y) / hoch * 100)}%`); } }
     lage.innerHTML = strichBild(hier.filter((m) => m.a === 'z'), 100 * (s.v || 1)) + h; });
   const frei = l.filter((m) => !m.st); const lage = document.createElement('div'); lage.className = 'mkb'; lage.innerHTML = strichBild(frei.filter((m) => m.a === 'z'), r2(100 * HOCH)) + frei.filter((m) => m.a === 'n').map((m) => zettelBild(m, `left:${m.x}%;top:${m.y / HOCH}%`)).join(''); if (frei.length) p.append(lage);
@@ -99,7 +104,7 @@ export function ausgabe(b, p) {
   const st = $$(':scope > .st', p), aus = { marken: [], striche: [], notizen: [] }, belegt = [];
   for (const m of marken(b)) { const i = b.st.findIndex((s) => s.id === m.st), s = b.st[i], um = (x, y) => (s ? [s.x + x * s.b / 100, s.y * HOCH + y * s.b / 100] : [x, y]);
     if (m.a === 'z') { const q = []; for (let k = 0; k < m.p.length; k += 2) q.push(...um(m.p[k], m.p[k + 1])); aus.striche.push({ f: farbe(m.f), d: s ? m.d * s.b / 100 : m.d, hell: !!m.hell, p: q }); continue; }
-    if (m.a === 'n') { const [x, y] = um(m.x, m.y); aus.notizen.push({ f: m.f, x, y: y / HOCH, n: m.n }); continue; } if (!s) continue;
+    if (m.a === 'n') { const [x, y] = um(m.x, m.y); aus.notizen.push({ f: m.f, x, y: y / HOCH, n: m.n }); continue; } if (!s || !sitzt(s, m)) continue;
     const r = s.a === 't' ? rahmenVon(st[i].querySelector('.bt'), m.von, m.bis, p).filter((x) => x.y < 100) : m.r.map((x) => vomBild(s, x)); if (r.length) aus.marken.push({ a: m.a, f: m.f, r: r.map((x, k) => ({ ...x, text: x.text || (k ? '' : s.t?.slice(m.von, m.bis) || '') })), n: m.n || '', ...(m.n ? { z: zettelOrt(s, r[0], belegt) } : {}) }); }
   return aus;
 }
@@ -181,7 +186,7 @@ function strichDazu(b, p, m) {
 }
 /** Neue Marker über alten: am getippten Text weicht die alte dem neuen Stück, auf Bildern geht eine ganz überdeckte. */
 function textmarke(b, teile, a) {
-  const hinzu = [], weg = []; for (const t of teile) { const { text, ...o } = t; for (const m of marken(b)) { if (m.st !== t.st || m.a !== a) continue; if (t.von !== undefined) { if (m.bis <= t.von || m.von >= t.bis) continue; weg.push(m); if (m.von < t.von) hinzu.push({ ...kopie(m), id: neueId(), bis: t.von }); if (m.bis > t.bis) { const r = { ...kopie(m), id: neueId(), von: t.bis }; if (m.von < t.von) delete r.n; hinzu.push(r); } } else if (m.r?.every((x) => t.r.some((y) => x.x >= y.x - 1 && x.x + x.w <= y.x + y.w + 1 && Math.abs(x.y - y.y) < y.h / 2))) weg.push(m); } hinzu.push({ id: neueId(), a, f: S.mk.fm, ...o }); }
+  const hinzu = [], weg = []; for (const t of teile) { const { text, ...o } = t; for (const m of marken(b)) { if (m.st !== t.st || m.a !== a) continue; if (t.von !== undefined) { if (m.bis <= t.von || m.von >= t.bis) continue; weg.push(m); if (m.von < t.von) hinzu.push({ ...kopie(m), id: neueId(), bis: t.von, w: undefined }); if (m.bis > t.bis) { const r = { ...kopie(m), id: neueId(), von: t.bis, w: undefined }; if (m.von < t.von) delete r.n; hinzu.push(r); } } else if (m.r?.every((x) => t.r.some((y) => x.x >= y.x - 1 && x.x + x.w <= y.x + y.w + 1 && Math.abs(x.y - y.y) < y.h / 2))) weg.push(m); } hinzu.push({ id: neueId(), a, f: S.mk.fm, ...o }); }
   tu(b, { hinzu: hinzu.filter((m) => m.von === undefined || b.st.find((s) => s.id === m.st).t.slice(m.von, m.bis).trim()), weg });
 }
 /** Auf einem Foto ohne gelesenen Text: der Text lässt sich lesen, dann geht es Wort für Wort. */
