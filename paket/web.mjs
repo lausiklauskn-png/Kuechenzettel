@@ -7,7 +7,7 @@ const TEILE = ["index.html", "sicherheit.html", "manifest.webmanifest", "sw.js",
 /** Setzt das Pro-Zeichen in Kopf und Symbolen des Pakets. Trifft eine Stelle nicht genau einmal, bricht der Bau ab. */
 export function proZeichen(ziel) {
   const seite = join(ziel, "index.html"); let html = readFileSync(seite, "utf8");
-  for (const [alt, neu] of [['class="logo" src="./assets/bilder/logo.webp"', 'class="logo" src="./assets/bilder/logo-pro-120.webp"'], ['<link rel="icon" href="./icons/favicon-32.png">', '<link rel="icon" href="./assets/bilder/logo-pro-rund.png" type="image/png" sizes="192x192">'], ['<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">', '<link rel="apple-touch-icon" href="./assets/bilder/logo-pro-rund.png">']]) {
+  for (const [alt, neu] of [['class="logo" src="./assets/bilder/logo.webp"', 'class="logo" src="./assets/bilder/logo-pro-120.webp"'], ['<link rel="icon" href="./icons/favicon.ico?v=2" sizes="16x16 32x32 48x48"><link rel="icon" href="./icons/favicon-32.png?v=2" type="image/png" sizes="32x32">', '<link rel="icon" href="./assets/bilder/logo-pro-rund.png" type="image/png" sizes="192x192">'], ['<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2">', '<link rel="apple-touch-icon" href="./assets/bilder/logo-pro-rund.png">']]) {
     if (html.split(alt).length !== 2) throw new Error("Pro-Zeichen nicht gesetzt, index.html hat nicht genau einmal: " + alt); html = html.replace(alt, neu);
   }
   const datei = join(ziel, "manifest.webmanifest"), m = JSON.parse(readFileSync(datei, "utf8")); m.icons = [{ src: "./assets/bilder/logo-pro-rund.png", sizes: "192x192", type: "image/png", purpose: "any" }];

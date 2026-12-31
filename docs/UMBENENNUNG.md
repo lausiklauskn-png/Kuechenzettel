@@ -15,4 +15,4 @@ installieren. **Die Zettel bleiben:** der Speicher hängt an `lausiklauskn-png.g
 
 Berichte, Archive, Messreihen und Kommentare (Sage `docs/`, Kimhub, Kimboard, Kochfreunde, `comm-core/`) bleiben: sie beschreiben, was damals galt.
 
-Die Kennungen `eigen-kuechenzettel` (Marktplätze), `kuechenzettel` (Knoten, Vorrat, `backupPrefix`) und `kz_…` (alte Einträge im Browser) werden **nicht** umbenannt.
+Die Kennungen `kuechenzettel` (Knoten, Vorrat, `backupPrefix`) und `kz_…` (alte Einträge im Browser) werden **nicht** umbenannt. Die Karte in den Märkten heißt ab jetzt `eigen-notizblock`; die alte Adresse der Detailseite leitet dorthin weiter, die Messreihe zieht mit um.

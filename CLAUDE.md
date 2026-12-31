@@ -2,7 +2,7 @@
 
 # Notizblock — Sitzungs-Anker
 
-Der alte Name (bis 2026-12-31) soll nirgends mehr zu lesen sein (Klaus). `kuechenzettel` lebt nur in Kennungen weiter, an denen Daten hängen: Schublade, Vorrat, `kz_…`, `backupPrefix`, `eigen-kuechenzettel` in den Märkten. Die nie ändern.
+Der alte Name (bis 2026-12-31) soll nirgends mehr zu lesen sein (Klaus). `kuechenzettel` lebt nur in Kennungen weiter, an denen Daten hängen: Schublade, Vorrat, `kz_…`, `backupPrefix`. Die nie ändern. In den Märkten heißt die Karte `eigen-notizblock`.
 
 Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Etappen: [`docs/BRIEF_NOTIZBLOCK-BAU.md`](docs/BRIEF_NOTIZBLOCK-BAU.md),
 Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
@@ -52,8 +52,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 
 ## Was hier leicht kaputtgeht
 
-- **Alte Daten bleiben liegen:** `kz_recipes` und `kz_state_v1` im localStorage nie löschen. Eigene Rezept-Zettel kommen einmal als Notizen
-  herüber (`app/umzug.mjs`).
+- **Alte Einträge im Browser bleiben liegen:** `kz_state_v1` ist der Schlüssel der verschlüsselten Nachrichten, `kz_recipes` liest niemand mehr. Beide nie löschen.
 - **Nichts Erfundenes:** ein Termin ohne gesagten Tag bekommt keinen, die App fragt. Was noch nicht gebaut ist, hat keinen Knopf.
 - **Vorrat = eine Fassung** (Abweichung von NETZWEIT § 3b „Seiten Netz-zuerst“, mit Grund): `app/` und `kern/` holen sich gegenseitig ohne `?v=`,
   Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu das Update-Fähnchen neben der Fassung und „Updates“ in den

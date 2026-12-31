@@ -1,7 +1,7 @@
 /* Gegenprobe: jede mit GEGEN=n weggenommene Zusicherung muss genau an der gemeinten Stelle rot werden. Ein Absturz oder ein anderer roter Satz zählt nicht. */
 import { execFile } from "node:child_process";
 const hier = new URL(".", import.meta.url).pathname, FAELLE = {
-  "app.test.mjs": ["die Notiz ist nach dem Neuladen noch da", "der Umzug läuft nur einmal", "Mengen und Maße wie im Rezeptbuch, neuer Laden", "ohne Tag wird kein Termin abgelegt", "Text bleibt Text", "eine alte Sicherung überschreibt nichts Neueres"],
+  "app.test.mjs": ["die Notiz ist nach dem Neuladen noch da", "das schwebende Mikrofon bleibt, wo man es hinschiebt", "Mengen und Maße wie im Rezeptbuch, neuer Laden", "ohne Tag wird kein Termin abgelegt", "Text bleibt Text", "eine alte Sicherung überschreibt nichts Neueres"],
   "geld-rezept.test.mjs": ["gelöscht zählt nicht mehr", "ohne Mixarium wird dessen Speicher nicht angelegt", "das Fenster rechnet die Portionen um", "für alle Gelöschtes fehlt", "auch ohne Änderung davor bleibt Gebuchtes nach dem Beenden"],
   "blatt.test.mjs": ["langer Text läuft auf neue Blätter", "ist sie unsicher, fragt die App", "an derselben Stelle wie auf dem Blatt", "Aufräumen nimmt nur, was niemand mehr braucht", "nur das Bestätigte ist abgehakt", "die Word-Datei lässt sich wieder öffnen"],
   "abgleich.test.mjs": ["wer weiterschreibt, verliert nichts", "ein ausgeschalteter Bereich geht nicht hin und nicht her", "derselbe Einkaufszettel", "in ihrer Form", "Bilder werden auf Bitte noch einmal hingelegt", "ein zweites, veraltetes Fenster dreht nichts zurück", "ohne Einschalten geht nichts hinaus"],
