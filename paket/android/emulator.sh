@@ -4,7 +4,8 @@ set -euo pipefail
 P=de.familyprojekt.notizblock.debug; mkdir -p bilder
 adb install -r ausgabe/*.apk
 bild() { adb exec-out screencap -p > "bilder/$1.png"; }
-sicht() { adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out cat /sdcard/s.xml 2> /dev/null || true; }
+# Immer frisch: das alte Abbild kommt vorher weg. Gelingt kein neues, ist nichts zu sehen (nie das von vorhin).
+sicht() { adb shell rm -f /sdcard/s.xml; adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out 'cat /sdcard/s.xml 2>/dev/null' || true; }
 warte() { for _ in $(seq 40); do if sicht | grep -q "$1"; then return 0; fi; sleep 1.5; done; bild "fehlt"; adb logcat -d -t 300 | grep -i 'chromium\|capacitor\|AndroidRuntime' | tail -40; echo "Nicht gesehen: $1. Zu sehen war:"; sicht | grep -o 'text="[^"]\+"' | head -40; return 1; }
 # Mitte des ersten Felds dieser Art; die WebView meldet ihre Eingabefelder als EditText
 ort() { sicht | tr '>' '\n' | grep "$1" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
@@ -15,6 +16,11 @@ warte 'Notiz gespeichert\|Emulatorzettel'; bild 03-notizen; echo 'Schreiben: in 
 # Das erste Zurück schließt nur die Tastatur, wenn sie offen ist
 adb shell input keyevent 4; sleep 2; sicht | grep -q 'Was möchtest du festhalten' || adb shell input keyevent 4
 warte 'Was möchtest du festhalten'; echo 'Zurück: in Ordnung'
-adb shell am force-stop "$P"; adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity"; warte 'Emulatorzettel'; bild 04-neustart
+start() { adb shell am force-stop "$P"; adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity" > /dev/null; T=$(date +%s%N); warte 'Was möchtest du festhalten'; echo "$1: Startseite spätestens nach $(( ($(date +%s%N) - T) / 1000000 )) ms zu sehen"; }
+start 'Neustart'; s=$(sicht); echo "$s" | grep -q 'Was möchtest du festhalten' && echo "$s" | grep -q 'Emulatorzettel' || { bild fehlt; echo 'Nach dem Neustart fehlt der Zettel'; exit 1; }
+! echo "$s" | grep -q 'Installieren' || { bild fehlt; echo 'Der Installieren-Knopf ist in der App zu sehen'; exit 1; }
+bild 04-neustart
+# Gegenprobe: ohne Speicher darf der Zettel nicht mehr zu sehen sein, sonst misst die Probe oben nichts
+adb shell pm clear "$P" > /dev/null; start 'Geleert'; if sicht | grep -q 'Emulatorzettel'; then echo 'Gegenprobe: der Zettel ist nach dem Leeren noch zu sehen, die Probe taugt nichts'; exit 1; fi; bild 05-geleert; echo 'Gegenprobe: in Ordnung'
 test -n "$(adb shell pidof $P)"; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A 20 "FATAL EXCEPTION"; exit 1; fi
 echo 'Emulator: starten, schreiben, zurück, neu starten in Ordnung'
