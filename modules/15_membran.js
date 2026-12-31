@@ -903,7 +903,7 @@
           recordPostMessageEntry(event, op, nonce, "accepted");
         } catch (err) {
           warn("SbkimMatch.queryLocalJudged hat geworfen — fail-soft mit Fehler-Antwort.", err);
-          sendQueryResultReply(event, nonce, [], "module-04c-query-failed");
+          sendQueryResultReply(event, nonce, [], err && err.code === "modell_nicht_auf_dem_geraet" ? err.code : "module-04c-query-failed");
           recordPostMessageEntry(event, op, nonce, "ignored");
         }
         return;
@@ -917,7 +917,7 @@
           recordPostMessageEntry(event, op, nonce, "accepted");
         } catch (err) {
           warn("SbkimMatch.queryLocal hat geworfen — fail-soft mit Fehler-Antwort.", err);
-          sendQueryResultReply(event, nonce, [], "module-04c-query-failed");
+          sendQueryResultReply(event, nonce, [], err && err.code === "modell_nicht_auf_dem_geraet" ? err.code : "module-04c-query-failed");
           recordPostMessageEntry(event, op, nonce, "ignored");
         }
       } else {

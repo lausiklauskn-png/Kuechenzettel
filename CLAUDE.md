@@ -49,6 +49,7 @@ npm test                      # Drift-Guard, comm-core, reine Rechnung, Vorrat v
 npm run test:browser          # App, Nachrichten und Knoten im echten Browser, nebeneinander
 node tests/akte-echt.mjs <private-akte>   # Abgleich gegen die echte Private Akte und den Kern des Rezeptbuchs
 node tests/bedeutung-echt.mjs <ordner>    # Suche nach Bedeutung mit dem echten Sprachmodell (Ordner mit den sechs Dateien)
+node tests/wechsel-echt.mjs <ordner>       # übersteht eine vorhandene Kennung neue Module? (Ordner mit den alten)
 npm run gegenprobe            # nimmt jede Zusicherung einzeln weg
 npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 ```
@@ -87,6 +88,8 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   mit Sages `tools/kanon-verteilen.mjs`, der auch die Pins in `tests/knoten.test.mjs` hebt.
   `modules/noble-secp256k1.js` ist dieselbe Datei wie `comm-core/vendor/…` (sha
   `8f3879ca`); 05b holt sie per relativem Import neben sich.
+- **Knoten aus heißt: kein Modul lädt,** auch 05b nicht; `assets/sbkim-init.js` holt es als ES-Modul (Probe A1). Was Modul 23 für Entwickler sagt
+  (Verbinden ohne Visitenkarte), fängt der Klebstoff vorher ab.
 - **`window.SBKIM_DB_SUFFIX` steht im `<head>`** vor jedem Skript; nie ändern.
 - **Zeichen:** die Apps für Android und Windows tragen das Pro-Zeichen (Farbring), der Browser das weiße; getauscht wird nur beim Bau (`proZeichen` in `paket/web.mjs`), eine geänderte Stelle in `index.html` bricht den Bau ab.
 - Am Handy ist die Kopfleiste knapp; gemessen bei 320, 360 und 1280 px (`tests/knoten.test.mjs`, B10).

@@ -4,7 +4,7 @@
  * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit auch der Vorrat der ersten Fassungen aufgeräumt wird.
  * Relais-Verkehr (WebSocket) und fremde Adressen gehen hier vorbei.
  */
-const CACHE_VERSION = "kuechenzettel-v30";
+const CACHE_VERSION = "kuechenzettel-v31";
 const SHELL = [
   "./",
   "./index.html",
@@ -24,10 +24,10 @@ const SHELL = [
   "./comm-core/vendor/20_schluessel_safe.js",
   "./comm-core/vendor/21_spracheingabe.js",
   /* SBKIM-Knoten (Sage PFLICHT_MODULE, Falle 4): alles im Vorrat. noble ohne ?v= — 05b holt es per import ohne Zusatz. */
-  "./assets/sbkim.css?v=11", "./assets/sbkim-init.js?v=11", "./assets/siegel-inhalt.js?v=11", "./modules/noble-secp256k1.js",
-  "./modules/01_storage.js?v=11", "./modules/02_spore.js?v=11", "./modules/03_embedding.js?v=11", "./modules/04_match.js?v=11",
-  "./modules/05_anastomose.js?v=11", "./modules/05b_nostr_relay.js?v=11", "./modules/07_apoptose.js?v=11", "./modules/15_membran.js?v=11",
-  "./modules/16_siegel.js?v=11", "./modules/16b_andock_wizard.js?v=11", "./modules/23_rendezvous.js?v=11", "./modules/23_rendezvous_ui.js?v=11",
+  "./assets/sbkim.css?v=12", "./assets/sbkim-init.js?v=12", "./assets/siegel-inhalt.js?v=12", "./modules/noble-secp256k1.js",
+  "./modules/01_storage.js?v=12", "./modules/02_spore.js?v=12", "./modules/03_embedding.js?v=12", "./modules/04_match.js?v=12",
+  "./modules/05_anastomose.js?v=12", "./modules/05b_nostr_relay.js?v=12", "./modules/07_apoptose.js?v=12", "./modules/15_membran.js?v=12",
+  "./modules/16_siegel.js?v=12", "./modules/16b_andock_wizard.js?v=12", "./modules/23_rendezvous.js?v=12", "./modules/23_rendezvous_ui.js?v=12",
   "./sicherheit.html",
   "./assets/installieren.js?v=1", "./assets/tor.js?v=3",
 ];

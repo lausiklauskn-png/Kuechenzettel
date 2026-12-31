@@ -29,18 +29,18 @@ const sha = (f) => createHash("sha256").update(readFileSync(join(WURZEL, f))).di
 /* Die 13 Module sind byte-1:1 aus Sage-Protokol/src/modules/. Wer ein Modul neu
    kopiert, zieht hier den Pin nach (tools/kanon-verteilen.mjs tut das selbst). */
 const KNOTEN_PINS = {
-  "modules/01_storage.js": "5a5a4bf64dfcc107da7ed70fb755d7db5cce7d80e963b3e2fbc2004537747820",
-  "modules/02_spore.js": "0cbf0664e2a79f1301c03e52f7ac0030d4b2961f03b97b38e8634827a52353c5",
-  "modules/03_embedding.js": "2e31baa09a2959c95efff8eecd224e8343e75695b4b293aa35209d8f96d1f3b5",
-  "modules/04_match.js": "721eecc3c0d6ea4c259259e6071215ec1cd16f1c43c87b42ce9e72e9a0b5e41c",
-  "modules/05_anastomose.js": "255ac79aeb3b0203e92f0cebd0a905e47c488b43efe18f41332a7d35520bbf23",
+  "modules/01_storage.js": "3dc4f59dac4b5aaa30ae3ecec80f0ec8d8d0807426d733c5c43d32eb9dd42b8d",
+  "modules/02_spore.js": "97c079cf13ef6ffa0d1b3842c4ff42f735b95c58fc47834b22ee963d31a354c2",
+  "modules/03_embedding.js": "378a9f044c465de7ddb8619b5e2a673fd5416beab82b0ca166ebbefa060358f3",
+  "modules/04_match.js": "f841282ee86ec6081bc07236c5c4beca2ec9d649ed89c1a14e01b4925bd335fa",
+  "modules/05_anastomose.js": "865cfd97ce64ec40586fff8b1d6496d5f608a79b14650dc111c54ad1d28e44ca",
   "modules/05b_nostr_relay.js": "37eee5b196b3efad57131edd1cc3c0ee23acb97b5ca40740d6a0771db4b4a421",
   "modules/07_apoptose.js": "0acdd6ab2d95e131fa6953061cc0e95a2396e05fff091a7dc690b2668a4c035a",
-  "modules/15_membran.js": "829a5bc01976b59c5ce428125314b87b314b6212cd5a473634c2d22c02579397",
+  "modules/15_membran.js": "6e649fdbee9d7a01ab9411d14cb3c3aaf7a3bda9c081415447e657c689dd504c",
   "modules/16_siegel.js": "d26a262f593a75c44d22377059d4d076e4455e9f6bcc68b0c2ea992cd3380d37",
-  "modules/16b_andock_wizard.js": "c415eafdb1b660a5256e19957c667074b64b0c3990cc8acc4daeeef34a57e85d",
-  "modules/23_rendezvous.js": "5aa8262638eeaf70f5e5563592a730f240a95ed80daf41a4df5d7d51824afb74",
-  "modules/23_rendezvous_ui.js": "66b2c6b95d27e35cb3b9697a5edc3250dfb50eb960375f9a68ab696ab05b82d2",
+  "modules/16b_andock_wizard.js": "27f95d2fa932d326f7794ffb712df40f17ae5a1859e9f78b187343d7e80e799c",
+  "modules/23_rendezvous.js": "0c33eb50a1b5bb1b7f7279cd056265995c71f7c6cbbaeb13346a1f2c9654d0df",
+  "modules/23_rendezvous_ui.js": "088e9bda631ced56bcff795338be8f9fbcda7f6bbdfb425dcb40336f187bb4d7",
   "modules/noble-secp256k1.js": "8f3879ca422c4fdfe7ca0361688636fa7cc550a59bd94d512ed6ec79aa3d55d1"
 };
 
@@ -67,7 +67,7 @@ console.log("── Teil 1 · ohne Browser");
   ok("K6 die Kette lädt jedes Pflicht-Modul (ohne 05b) und die Identität", pflicht.every((f) => namen.includes(f)), pflicht.filter((f) => !namen.includes(f)).join(", "));
   const vKette = (glue.match(/var V = "\?v=(\d+)";/) || [])[1];
   ok("K7 Kette, Seite und Vorrat tragen dieselbe ?v=", vSeite.length === 1 && vKette === vSeite[0] && core.includes("modules/01_storage.js?v=" + vKette), vKette + " / " + vSeite.join(","));
-  ok("K8 05b als ES-Modul mit eigener Zeile, NICHT in der Kette", /<script type="module" src="\.\/modules\/05b_nostr_relay\.js\?v=\d+"><\/script>/.test(seite) && !/05b_/.test(kette));
+  ok("K8 05b kommt als ES-Modul aus dem Klebstoff, NICHT in der Kette und nicht in der Seite", /s\.type = "module"; s\.src = "\.\/modules\/05b_nostr_relay\.js" \+ V;/.test(glue) && !/05b_/.test(kette) && !/src="[^"]*modules\//.test(seite));
   ok("K9 kein Modul 17 (feste Leiste in der Kopfzeile)", !/17_/.test(kette) && !/17_/.test(seite) && !existsSync(join(WURZEL, "modules/17_floating_widget.js")));
   ok("K10 die Identität steht vor dem Andock-Werkzeug", namen.indexOf("assets/siegel-inhalt.js") >= 0 && namen.indexOf("assets/siegel-inhalt.js") < namen.indexOf("modules/16b_andock_wizard.js"));
   const fehlt = Object.keys(KNOTEN_PINS).concat(["assets/sbkim-init.js", "assets/siegel-inhalt.js", "assets/sbkim.css", "sicherheit.html"])
@@ -154,6 +154,45 @@ try {
     ok(`B8 ${breite}: beim Laden entsteht kein WebSocket`, ws === 0, ws + " erzeugt");
     ok(`B9 ${breite}: beim Laden kein Abruf außer Haus`, fremd.length === 0, fremd.slice(0, 3).join(", "));
     await ctx.close();
+  }
+
+  console.log("── Teil 3 · aus heißt aus, und nichts ungefragt");
+  const neu = async (an) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "de-DE", serviceWorkers: "block" }); if (an) await schalter(ctx, an);
+    const page = await ctx.newPage(), x = { ctx, page, alle: [], fremd: [], ws: [], rahmen: [], fragen: [], ja: false }; page.setDefaultTimeout(15000);
+    page.on("request", (r) => { if (/^https?:/.test(r.url())) x.alle.push(r.url().replace(BASIS, "")); });
+    await ctx.route((u) => /^https?:/.test(u.href) && !u.href.startsWith(BASIS), (r) => { x.fremd.push(r.request().url()); r.abort(); });
+    /* Ein Relais zum Schein: nimmt an, was kommt, und schreibt es mit */
+    await page.routeWebSocket(/^wss?:/, (w) => { x.ws.push(w.url()); w.onMessage((m) => { x.rahmen.push(String(m)); try { const [art, a] = JSON.parse(m); w.send(JSON.stringify(art === "EVENT" ? ["OK", a.id, true, ""] : ["EOSE", a])); } catch { /* kein JSON */ } }); });
+    page.on("dialog", (d) => { x.fragen.push(d.message()); x.ja ? d.accept() : d.dismiss(); });
+    await page.goto(BASIS + "index.html"); await page.waitForFunction(() => window.__nb); if (an?.knoten) await page.waitForFunction(() => window.KZ_KNOTEN_BEREIT === true); return x;
+  };
+  for (const an of [null, { internet: true }]) {
+    const x = await neu(an); await x.page.waitForTimeout(1500);
+    const vomKnoten = x.alle.filter((u) => /^modules\/|siegel-inhalt/.test(u));
+    ok(`A1 ab Werk aus${an ? ", Internet an" : ""}: beim Start wird kein einziges Modul des Knotens geladen (${x.alle.length} Abrufe gezählt)`, x.alle.length > 20 && !vomKnoten.length, vomKnoten.join(", "));
+    ok(`A2 ab Werk aus${an ? ", Internet an" : ""}: keine Verbindung, nichts zu sehen, keine Ablage`, !x.fremd.length && !x.ws.length && await x.page.evaluate(async () => !document.getElementById("lampen").offsetParent && !(await indexedDB.databases()).some((d) => /sbkim/.test(d.name))), x.fremd.concat(x.ws).join(", "));
+    if (an) { await x.page.fill("#suchfeld", "Arzttermin"); await x.page.waitForTimeout(1200); await x.page.press("#suchfeld", "Enter"); await x.page.waitForTimeout(600); ok("A3 die erste Suche lädt kein Sprachmodell", !x.fremd.length, x.fremd.join(", ")); }
+    await x.ctx.close();
+  }
+  {
+    const x = await neu({ internet: true, knoten: true }), p = x.page, verbinden = p.locator("#sbkim-rdv-panel button", { hasText: "Mit dem Knotennetz verbinden" });
+    await p.evaluate(async () => { await __nb.verarbeite("Notiz: Geheimwort Zwetschgenkern"); await __nb.verarbeite("Termin Quittenbaum morgen um 9 Uhr"); await __nb.verarbeite("12,50 Euro beim Holunderhof ausgegeben"); (await import("./app/einkauf.mjs")).dazu("Sanddornsaft"); });
+    await p.evaluate(() => SbkimRendezvousUI.show());
+    /* erst ganz ohne Kennung (Modul 23 fragt selbst), dann ohne Visitenkarte */
+    await p.evaluate(() => SbkimSpore.getOrCreateIdentity()); await verbinden.click(); await p.locator("#nb-ohne-karte").waitFor({ timeout: 6000 }).catch(() => {});
+    const text = await p.evaluate(() => document.getElementById("sbkim-rdv-panel").innerText);
+    ok("A4 Verbinden ohne Visitenkarte: ein verständlicher Satz statt der Entwickler-Meldung", /zuerst eine eigene Visitenkarte/.test(text) && !/Callback|Domänen-Stichworte/.test(text) && !x.ws.length, text.slice(-300));
+    await p.locator("#nb-ohne-karte button").click(); await p.locator("#sbwiz-s1").waitFor({ state: "visible", timeout: 6000 }).catch(() => {}); ok("A5 der Knopf darunter öffnet die Werkstatt im Siegel", await p.locator("#sbwiz-s2").isVisible());
+    await p.locator("#sbwiz-s1").click(); await p.waitForFunction(() => !document.getElementById("sbwiz-s2").disabled); await p.locator("#sbwiz-s2").click(); await p.waitForFunction(() => /ohne Ja/.test(document.getElementById("sbwiz-o2").textContent)).catch(() => {});
+    ok("A6 vor dem Sprachmodell wird mit Größe gefragt, nach Nein geht nichts hinaus", x.fragen.length === 1 && /\d+ MB/.test(x.fragen[0]) && !x.fremd.length, JSON.stringify([x.fragen, x.fremd]));
+    await p.evaluate(async () => { const c = window.SBKIM_SIEGEL_WIZ; await SbkimSpore.generateOwnSpore({ domain: c.domain, endpoint: c.endpoint, nodeType: c.nodeType, nodeName: c.nodeName, domainDescription: c.domainDescription, domainKeywords: c.domainKeywords, domainVector: Array.from({ length: 384 }, (_, i) => (i ? 0 : 1)), stammCategories: c.stammCategories, guestCategories: c.guestCategories }); for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+    await p.evaluate(() => [...document.querySelectorAll("#sbkim-rdv-panel button")].find((b) => /Mit dem Knotennetz verbinden/.test(b.textContent)).click()); for (let i = 0; i < 100 && !x.rahmen.some((r) => r.startsWith('["EVENT"')); i++) await p.waitForTimeout(100); await p.waitForTimeout(1000);
+    ok("A7 mit Visitenkarte verbindet derselbe Knopf, der Hinweis ist weg", x.ws.length > 0 && x.rahmen.some((r) => r.startsWith('["EVENT"')) && !await p.locator("#nb-ohne-karte").count(), x.rahmen.length + " Nachrichten an " + x.ws.length + " Relais");
+    /* Auch, was in einer Nachricht noch einmal verpackt ist (Base64) */
+    const alles = x.rahmen.join("\n"), innen = (alles.match(/[A-Za-z0-9+/_-]{24,}/g) || []).map((s) => Buffer.from(s, "base64").toString("utf8")).join("\n"), raus = ["Zwetschgenkern", "Quittenbaum", "Holunderhof", "Sanddornsaft", "12,50"].filter((w) => (alles + innen).includes(w));
+    ok("A8 kein Wort aus Notizen, Kalender, Portemonnaie und Einkaufszettel geht ans Relais", alles.includes("Notizblock") && !raus.length, raus.join(", ") || "die Visitenkarte selbst fehlt im Mitschnitt");
+    await x.ctx.close();
   }
 } catch (e) {
   ok("die Probe läuft durch (Absturz: " + String(e && e.message || e).slice(0, 200) + ")", false);

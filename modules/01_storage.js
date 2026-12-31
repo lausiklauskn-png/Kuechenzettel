@@ -124,6 +124,17 @@
  *       fehlende Schlüssel — kein Überschreiben). Identität isoliert UND
  *       behalten. Aufrufer: Modul 23 repairAndReconnect / ensureIdentity.
  *
+ * Härtung „Öffnen-Wettlauf" (2026-12-28), auch über zwei Fenster:
+ *   (1) Während ensureStore die Version hebt, warten init/get/put/… auf die
+ *       neue Verbindung, statt mit der alten Nummer zu öffnen.
+ *   (2) VersionError beim Öffnen oder Heben (ein anderes Fenster war
+ *       schneller): neu nachsehen und noch einmal, höchstens MAX_VERSUCHE.
+ *       Ein gescheitertes Öffnen bleibt nicht für die ganze Sitzung stehen.
+ *   (3) ensureStore prüft am Ende, ob der Store wirklich da ist.
+ *   (4) Die frisch angelegte leere DB wird nicht mehr gelöscht; ein anderes
+ *       Fenster könnte sie inzwischen benutzen.
+ *   (5) update(store, key, fn): lesen und schreiben in EINER Transaktion.
+ *
  * Self-check: emits a console.info line on script load. See INTERFACES.md
  * and docs/components/01_storage.md for the binding spec.
  */
@@ -280,7 +291,30 @@
     // Never deleteObjectStore here without an explicit spec update.
   }
 
+  // Öffnen-Wettlauf (2026-12-28): so oft wird nach einem VersionError oder einer
+  // gerade geschlossenen Verbindung neu angesetzt; so lange darf ein anderes
+  // Fenster brauchen, um seine Verbindung zu schließen.
+  var MAX_VERSUCHE = 20;
+  var BLOCKED_WARTE_MS = 5000;
+
+  function pause(nr) {
+    // Zufall, damit zwei Fenster nicht im Gleichschritt bleiben.
+    return new Promise(function (resolve) {
+      setTimeout(resolve, Math.floor(Math.random() * 20 * Math.min(nr, 10)));
+    });
+  }
+  function isVersionRace(err) {
+    var c = err && (err.cause || err);
+    return !!(c && c.name === "VersionError");
+  }
+  // „blocked" heißt nur: ein anderes Fenster hat noch nicht geschlossen. Die
+  // Anfrage läuft weiter; erst nach der Wartezeit wird aufgegeben.
+  function giveUpWhenBlocked(req, giveUp) {
+    req.onblocked = function () { setTimeout(giveUp, BLOCKED_WARTE_MS); };
+  }
+
   var dbPromise = null;
+  var bumpRunning = false;   // ensureStore hebt gerade die Version
   var dbNameInUse = DB_NAME_DEFAULT;
   // currentDb (Bau 01.Y 2026-05-19): sync-lesbarer Anker auf die aktuelle
   // IDBDatabase-Verbindung. Wird in req.onsuccess (init) und in
@@ -434,7 +468,9 @@
       }
       return dbPromise;
     }
-    return openWithName(explicitSuffix !== null ? explicitSuffix : DB_NAME_DEFAULT);
+    // Ohne Angabe bleibt der zuletzt gesetzte Name (anfangs DB_NAME_DEFAULT):
+    // nach einem Schließen darf ein init() ohne Suffix nicht im geteilten Topf landen.
+    return openWithName(explicitSuffix !== null ? explicitSuffix : dbNameInUse);
   }
 
   // Härtung „Identitäts-Isolierung" (2026-07-11): probt die AKTUELL offene
@@ -512,6 +548,9 @@
   // mit neuem Suffix neu öffnen). Sonst (Identität vorhanden / Probe
   // unsicher) → fail-fast wie bisher (InvalidDbSuffixError).
   function repointOrReject(explicitSuffix) {
+    if (bumpRunning) {
+      return dbPromise.then(function () { return init({ dbSuffix: explicitSuffix.slice(SBKIM_STORE_PREFIX.length) }); });
+    }
     var priorDb = currentDb;
     var priorPromise = dbPromise;
     var rejectMsg = "Storage.init bereits mit DB-Namen '" + dbNameInUse +
@@ -539,10 +578,25 @@
 
   // Öffnet die DB unter dem gegebenen Namen und setzt dbNameInUse/dbPromise.
   // Ausgegliedert aus init() (Härtung 2026-07-11), damit der Initial-Pfad und
-  // der Re-Point-Pfad denselben Open-Körper teilen. Verhalten UNVERÄNDERT.
+  // der Re-Point-Pfad denselben Open-Körper teilen.
   function openWithName(effectiveName) {
     dbNameInUse = effectiveName;
-    dbPromise = new Promise(function (resolve, reject) {
+    var opening = openWithRetry(effectiveName, 1);
+    dbPromise = opening;
+    // Gescheitert? Der nächste Aufruf darf es neu versuchen.
+    opening.then(null, function () { if (dbPromise === opening) dbPromise = null; });
+    return opening;
+  }
+
+  function openWithRetry(name, nr) {
+    return openOnce(name).then(null, function (err) {
+      if (!isVersionRace(err) || nr >= MAX_VERSUCHE) throw err;
+      return pause(nr).then(function () { return openWithRetry(name, nr + 1); });
+    });
+  }
+
+  function openOnce(name) {
+    return new Promise(function (resolve, reject) {
       if (typeof indexedDB === "undefined" || indexedDB === null) {
         reject(makeError(
           "StorageUnavailableError",
@@ -566,7 +620,7 @@
       // Tafel-Evolutions-konform: die Brief-02.Y-Tafel „KEIN
       // Modul-01-Eingriff" war scope-disziplin; diese Pflege ist die
       // explizite Folge-Sitzung (PR #106 Brief gemerged, eigener PR).
-      openProbe(dbNameInUse).then(function (probeResult) {
+      openProbe(name).then(function (probeResult) {
         var probedDb = probeResult.db;
         var wasCreated = probeResult.wasCreated;
         var existingVersion = probedDb ? probedDb.version : 0;
@@ -626,7 +680,7 @@
               // Verbindung fällt). Widerspricht die zweite Probe → NICHT
               // löschen, sondern ehrlich melden.
               if (missing.indexOf(IDENTITY_KEYS_STORE) !== -1) {
-                confirmIdentityStoreMissing(dbNameInUse).then(function (reallyMissing) {
+                confirmIdentityStoreMissing(name).then(function (reallyMissing) {
                   if (!reallyMissing) {
                     reject(makeError(
                       "StorageOpenError",
@@ -639,8 +693,8 @@
                     return;
                   }
                   // Zweifelsfrei leer → gefahrlos neu aufbaubar.
-                  deleteDb(dbNameInUse).then(function () {
-                    openFreshAtDbVersion(resolve, reject);
+                  deleteDb(name).then(function () {
+                    openFreshAtDbVersion(name, resolve, reject);
                   }, reject);   // Härtung: fehlte — eine blockierte Loeschung liess die Kette still sterben.
                 }, reject);
                 return;
@@ -656,7 +710,7 @@
             }
 
             // Re-Open mit existing Version, KEIN onupgradeneeded.
-            openExact(dbNameInUse, existingVersion).then(function (db) {
+            openExact(name, existingVersion).then(function (db) {
               currentDb = db;
               attachVersionChangeHandler(db);
               requestStoragePersist().then(function () { resolve(db); });
@@ -680,21 +734,13 @@
           : Promise.resolve();
 
         closePromise.then(function () {
-        // Wenn die DB von openProbe versehentlich angelegt wurde, vor
-        // dem Initial-Open sofort löschen — sonst würde
-        // indexedDB.open(name, DB_VERSION) mit oldVersion=1
-        // starten und applyMigration(db, 1) wird im Loop nicht
-        // gerufen (Loop startet bei v=2). Pflicht-Stores aus v=1
-        // wären dann nie angelegt.
-        var preInitial = wasCreated ? deleteDb(dbNameInUse) : Promise.resolve();
-
-        preInitial.then(function () {
-          openFreshAtDbVersion(resolve, reject);
-        }, reject);
+          // Eine von openProbe angelegte leere DB (Version 1) bleibt stehen:
+          // openFreshAtDbVersion legt alle fehlenden Pflicht-Stores an. Gelöscht
+          // wird sie nicht — ein anderes Fenster kann sie inzwischen benutzen.
+          openFreshAtDbVersion(name, resolve, reject);
         });
       }, reject);
     });
-    return dbPromise;
   }
 
   // Öffnet die DB frisch unter DB_VERSION; onupgradeneeded legt die
@@ -702,11 +748,12 @@
   // Ausgegliedert (Härtung „Selbst-Heilung", 2026-07-11), damit der reguläre
   // Initial-Pfad UND der Selbst-Heilungs-Pfad (identitäts-leere Schrott-DB)
   // denselben Open-Körper teilen. `resolve`/`reject` sind die der
-  // init()-dbPromise. Verhalten des Initial-Pfads UNVERÄNDERT.
-  function openFreshAtDbVersion(resolve, reject) {
+  // init()-dbPromise. Die Migration läuft immer ab Version 1: sie legt nur an, was
+  // fehlt, und eine leere DB der Version 1 bekommt so auch die ersten Stores.
+  function openFreshAtDbVersion(name, resolve, reject) {
     var req;
     try {
-      req = indexedDB.open(dbNameInUse, DB_VERSION);
+      req = indexedDB.open(name, DB_VERSION);
     } catch (err) {
       reject(makeError(
         "StorageOpenError",
@@ -717,14 +764,15 @@
     }
     req.onupgradeneeded = function (ev) {
       var db = req.result;
-      var oldV = ev.oldVersion || 0;
       var newV = ev.newVersion || DB_VERSION;
-      for (var v = oldV + 1; v <= newV; v++) {
+      for (var v = 1; v <= newV; v++) {
         applyMigration(db, v);
       }
     };
+    var gaveUp = false;
     req.onsuccess = function () {
       var db = req.result;
+      if (gaveUp) { try { db.close(); } catch (_e) { /* nb */ } return; }
       currentDb = db;
       // Bau 01.Y (2026-05-19): fail-soft onversionchange-Handler
       // installieren, damit ein späterer ensureStore-Bump (oder ein
@@ -747,12 +795,13 @@
         err,
       ));
     };
-    req.onblocked = function () {
+    giveUpWhenBlocked(req, function () {
+      gaveUp = true;
       reject(makeError(
         "StorageOpenError",
         "IndexedDB-Open blockiert (andere Tabs der App offen?).",
       ));
-    };
+    });
   }
 
   // Pflege „init() versions-fail-soft" (2026-05-19): Probe-Open ohne
@@ -762,10 +811,8 @@
   // DB mit Version 1 an, falls sie nicht existiert; onupgradeneeded
   // feuert dann mit oldVersion=0). Der Aufrufer (init) nutzt
   // wasCreated, um zwischen „echter existierender DB" und „durch
-  // Probe-Open neu angelegter Leer-DB" zu unterscheiden — Leer-DB
-  // muss vor dem regulären Initial-Open gelöscht werden, damit
-  // applyMigration(db, 1) im onupgradeneeded-Loop greift (oldVersion=0
-  // → newVersion=DB_VERSION).
+  // Probe-Open neu angelegter Leer-DB" zu unterscheiden. Beide gehen in den
+  // Initial-Pfad; gelöscht wird die Leer-DB seit 2026-12-28 nicht mehr.
   // Pflege „Versions-Bump-Race in openProbe" (2026-05-21):
   // `onversionchange`-Handler AUF der Probe-Verbindung installieren
   // (Race-Auflösung). Die Probe-Verbindung ist zwar transient und wird
@@ -779,7 +826,7 @@
   function openProbe(name) {
     return new Promise(function (resolve, reject) {
       var req;
-      var wasCreated = false;
+      var wasCreated = false, gaveUp = false;
       try {
         req = indexedDB.open(name);
       } catch (err) {
@@ -793,8 +840,7 @@
       req.onupgradeneeded = function () {
         // Wenn dieser Handler feuert, hat IndexedDB die DB GERADE
         // angelegt (oldVersion=0 → newVersion=1). KEIN
-        // createObjectStore — wir wollen die DB sofort wieder
-        // löschen, damit der Initial-Pfad sie regulär aufbaut.
+        // createObjectStore — die Stores legt der Initial-Pfad an.
         wasCreated = true;
       };
       req.onsuccess = function () {
@@ -803,6 +849,7 @@
         // damit ein späterer Bump (selber Tab via `ensureStore` oder
         // anderer Tab) die Verbindung sicher schließen kann statt im
         // IDB-Worker-Thread offen weiterzuleben.
+        if (gaveUp) { try { req.result.close(); } catch (_e) { /* nb */ } return; }
         attachVersionChangeHandler(req.result);
         resolve({ db: req.result, wasCreated: wasCreated });
       };
@@ -814,18 +861,18 @@
           err,
         ));
       };
-      req.onblocked = function () {
+      giveUpWhenBlocked(req, function () {
+        gaveUp = true;
         reject(makeError(
           "StorageOpenError",
           "IndexedDB-Probe-Open blockiert (andere Tabs der App offen?).",
         ));
-      };
+      });
     });
   }
 
-  // Pflege „init() versions-fail-soft" (2026-05-19): Helper zum
-  // Löschen der DB, falls openProbe sie versehentlich neu angelegt
-  // hat. Wird vor dem Initial-Pfad gerufen.
+  // Helper zum Löschen der DB. Einziger Aufrufer: die Selbst-Heilung einer
+  // DB, der der Identitäts-Store zweifelsfrei fehlt.
   function deleteDb(name) {
     return new Promise(function (resolve, reject) {
       var req;
@@ -877,9 +924,8 @@
   // Erwartung: Version exakt gleich → KEIN onupgradeneeded. Wenn ein
   // anderer Tab zwischen Probe und Re-Open einen ensureStore-Bump
   // gemacht hat (bekanntes Multi-Tab-Race-Risiko, Karte 01 § Risiken),
-  // schlägt das Re-Open mit VersionError fehl — dann wird der Aufruf
-  // mit StorageOpenError rejected. Klaus' Retry (init() nochmal) löst
-  // das in der Praxis.
+  // schlägt das Re-Open mit VersionError fehl — dann sieht openWithRetry
+  // neu nach und öffnet noch einmal.
   function openExact(name, version) {
     return new Promise(function (resolve, reject) {
       var req;
@@ -899,7 +945,12 @@
         // gebumpt). Wir loggen nichts hier und überlassen das
         // onsuccess-/onerror-Pfad.
       };
-      req.onsuccess = function () { resolve(req.result); };
+      var gaveUp = false;
+      req.onsuccess = function () {
+        if (gaveUp) { try { req.result.close(); } catch (_e) { /* nb */ } return; }
+        attachVersionChangeHandler(req.result);
+        resolve(req.result);
+      };
       req.onerror = function () {
         var err = req.error;
         reject(makeError(
@@ -909,12 +960,13 @@
           err,
         ));
       };
-      req.onblocked = function () {
+      giveUpWhenBlocked(req, function () {
+        gaveUp = true;
         reject(makeError(
           "StorageOpenError",
           "IndexedDB-Re-Open mit Version " + version + " blockiert (andere Tabs der App offen?).",
         ));
-      };
+      });
     });
   }
 
@@ -957,25 +1009,28 @@
   // Identität" missverstanden werden → neue Kennung (Identitäts-Churn, Klaus'
   // Mycel-Analyse 2026-07-29). `onversionchange` invalidiert `dbPromise`/
   // `currentDb` bereits — ein ZWEITER Versuch bekommt also eine FRISCHE
-  // Verbindung. `beginTx` baut die Transaktion mit genau EINEM Reopen-Retry auf.
-  // Schlägt auch der zweite Versuch fehl, wird der Fehler EHRLICH weitergereicht
+  // Verbindung. `beginTx` setzt höchstens MAX_VERSUCHE Mal neu an.
+  // Schlägt auch das fehl, wird der Fehler EHRLICH weitergereicht
   // (kein stilles `undefined` → kein fälschliches „keine Identität").
   function isConnectionClosing(err) {
     if (!err) return false;
     if (err.name === "InvalidStateError") return true;
     return /connection is closing/i.test(String(err.message || ""));
   }
-  function beginTx(storeName, mode) {
-    return init().then(function (db) {
+  function beginTx(storeName, mode, nr) {
+    nr = nr || 1;
+    var used = init();
+    return used.then(function (db) {
       try {
         return { db: db, store: db.transaction(storeName, mode).objectStore(storeName) };
       } catch (err) {
-        if (!isConnectionClosing(err)) throw err;
-        // Tote Verbindung fallenlassen, frisch öffnen, EINMAL neu versuchen.
+        // Nur das Aufmachen der Transaktion wird wiederholt, nie ein Schreiben.
+        if (!isConnectionClosing(err) || nr >= MAX_VERSUCHE) throw err;
+        // Tote Verbindung fallenlassen — aber nie die, die ensureStore gerade öffnet.
         if (currentDb === db) currentDb = null;
-        dbPromise = null;
-        return init().then(function (db2) {
-          return { db: db2, store: db2.transaction(storeName, mode).objectStore(storeName) };
+        if (dbPromise === used) dbPromise = null;
+        return (nr > 1 ? pause(nr) : Promise.resolve()).then(function () {
+          return beginTx(storeName, mode, nr + 1);
         });
       }
     });
@@ -1010,6 +1065,35 @@
         ));
       }
       return wrapRequest(req, "put(" + storeName + ", " + key + ")").then(function () { /* void */ });
+    });
+  }
+
+  // Lesen und Schreiben in EINER Transaktion; dazwischen kommt niemand, auch kein
+  // anderes Fenster. fn(alt) ist synchron und liefert den neuen Wert; undefined =
+  // nichts schreiben. Ergebnis: der Wert, der danach gespeichert ist.
+  function update(storeName, key, fn) {
+    assertKnownStore(storeName);
+    if (typeof fn !== "function") throw makeError("TypeError", "update erwartet eine Funktion.");
+    return beginTx(storeName, "readwrite").then(function (h) {
+      return new Promise(function (resolve, reject) {
+        var tx = h.store.transaction, result, failure = null;
+        function fail(err) { failure = err; try { tx.abort(); } catch (_e) { reject(err); } }
+        tx.oncomplete = function () { resolve(result); };
+        tx.onabort = function () {
+          var err = failure || tx.error;
+          if (failure && failure.name !== "DataCloneError") { reject(failure); return; }
+          var name = err && (err.name === "QuotaExceededError" || err.name === "DataCloneError") ? err.name : "StorageOpenError";
+          reject(makeError(name, "update(" + storeName + ", " + key + ") scheiterte: " + (err && err.message), err));
+        };
+        var req = h.store.get(key);
+        req.onsuccess = function () {
+          var next;
+          try { next = fn(req.result); } catch (err) { fail(err); return; }
+          if (next === undefined) { result = req.result; return; }
+          result = next;
+          try { h.store.put(next, key); } catch (err2) { fail(err2); }
+        };
+      });
     });
   }
 
@@ -1082,7 +1166,11 @@
     return run;
   }
 
-  function ensureStoreInner(storeName) {
+  function ensureStoreInner(storeName, nr) {
+    nr = nr || 1;
+    function again() {
+      return pause(nr).then(function () { return ensureStoreInner(storeName, nr + 1); });
+    }
     return init().then(function (db) {
       // Idempotenz: existierender Store → no-op-Promise. Kein Versions-
       // Bump, keine Resource-Leakage. Falls der Store schon in der DB
@@ -1090,82 +1178,96 @@
       // nicht in KNOWN_STORES, ziehen wir die Allow-List synchron nach,
       // damit get/put/del/all/clear ihn akzeptieren.
       if (db.objectStoreNames.contains(storeName)) {
-        if (KNOWN_STORES.indexOf(storeName) === -1) {
-          KNOWN_STORES.push(storeName);
-        }
+        if (KNOWN_STORES.indexOf(storeName) === -1) KNOWN_STORES.push(storeName);
         return undefined;
       }
-      return new Promise(function (resolve, reject) {
-        if (typeof indexedDB === "undefined" || indexedDB === null) {
-          reject(makeError(
-            "EnsureStoreError",
-            "IndexedDB nicht verfuegbar fuer ensureStore('" + storeName + "').",
-          ));
-          return;
+      // Inzwischen geschlossen (ein anderes Fenster hebt gerade)? Frisch ansetzen.
+      if (currentDb !== db && nr < MAX_VERSUCHE) return again();
+      return bumpVersion(db, storeName).then(function (newDb) {
+        // Hat ein anderes Fenster dieselbe Nummer zuerst vergeben, öffnet der
+        // Browser ohne onupgradeneeded — der Store fehlt dann noch.
+        if (!newDb.objectStoreNames.contains(storeName)) {
+          if (nr < MAX_VERSUCHE) return again();
+          throw makeError("EnsureStoreError", "ensureStore('" + storeName + "'): Store nach " + nr + " Versuchen nicht angelegt.");
         }
-        var newVersion = db.version + 1;
-        // Aktuelle Verbindung schließen, damit der Versions-Bump
-        // durchgehen kann. dbPromise invalidieren, damit nachfolgende
-        // init()-Aufrufe auf der neuen Verbindung landen.
-        //
-        // Pflege „Versions-Bump-Race in openProbe" (2026-05-21): statt
-        // synchronem `db.close()` async-Wait via
-        // `closeConnectionAndWait` — der `indexedDB.open(name,
-        // newVersion)` muss erst starten, wenn die alte Verbindung im
-        // IDB-Worker-Thread vollständig geschlossen ist. Sonst hängt
-        // der Bump in `onblocked` (manifestiert sich auf Android-
-        // Chrome / Galaxy Tab S6 stärker als auf Desktop-Chrome).
-        if (currentDb === db) currentDb = null;
-        dbPromise = null;
-        closeConnectionAndWait(db).then(function () {
-          var openReq;
-          try {
-            openReq = indexedDB.open(dbNameInUse, newVersion);
-          } catch (err) {
-            reject(makeError(
-              "EnsureStoreError",
-              "indexedDB.open() warf synchron beim Versions-Bump fuer ensureStore('" + storeName + "'): " + (err && err.message),
-              err,
-            ));
-            return;
-          }
-          openReq.onupgradeneeded = function () {
-            var upDb = openReq.result;
-            // Nur den einen neuen Store anlegen — strict additiv. KEINE
-            // Schemata-Migration alter Stores, KEINE neuen Indices auf
-            // bestehenden Stores.
-            if (!upDb.objectStoreNames.contains(storeName)) {
-              upDb.createObjectStore(storeName);
-            }
-          };
-          openReq.onsuccess = function () {
-            var newDb = openReq.result;
-            // Fail-soft onversionchange-Handler auf der NEUEN Verbindung,
-            // damit ein Folge-Bump (weiterer ensureStore-Aufruf, anderer
-            // Tab) durchgeht statt in onblocked zu hängen.
-            attachVersionChangeHandler(newDb);
-            currentDb = newDb;
-            dbPromise = Promise.resolve(newDb);
-            if (KNOWN_STORES.indexOf(storeName) === -1) {
-              KNOWN_STORES.push(storeName);
-            }
-            resolve(undefined);
-          };
-          openReq.onerror = function () {
-            var err = openReq.error;
-            reject(makeError(
-              "EnsureStoreError",
-              "ensureStore('" + storeName + "') Versions-Bump scheiterte: " + (err && err.message),
-              err,
-            ));
-          };
-          openReq.onblocked = function () {
-            reject(makeError(
-              "EnsureStoreError",
-              "ensureStore('" + storeName + "') Versions-Bump blockiert — ein anderer Tab haelt die DB offen und ignoriert onversionchange.",
-            ));
-          };
-        });
+        if (KNOWN_STORES.indexOf(storeName) === -1) KNOWN_STORES.push(storeName);
+        return undefined;
+      }, function (err) {
+        if (isVersionRace(err) && nr < MAX_VERSUCHE) return again();
+        throw err;
+      });
+    });
+  }
+
+  // Hebt die Version um eins und legt den Store an. Bis die neue Verbindung
+  // steht, ist dbPromise die Zusage auf SIE: wer währenddessen liest oder
+  // schreibt, wartet. Früher stand dort null, und der Leser öffnete mit der
+  // alten Nummer („Re-Open mit Version … scheiterte").
+  function bumpVersion(db, storeName) {
+    var name = db.name, newVersion = db.version + 1;
+    currentDb = null;
+    bumpRunning = true;
+    var opened = closeConnectionAndWait(db).then(function () {
+      return openBumped(name, newVersion, storeName);
+    });
+    var waiting = opened.then(function (newDb) { bumpRunning = false; return newDb; }, function () {
+      // Heben gescheitert: Wartende bekommen eine frisch geöffnete Verbindung,
+      // den Fehler bekommt nur der ensureStore-Aufrufer.
+      bumpRunning = false;
+      if (dbPromise === waiting) dbPromise = null;
+      return init();
+    });
+    dbPromise = waiting;
+    waiting.then(null, function () { if (dbPromise === waiting) dbPromise = null; });
+    return opened;
+  }
+
+  function openBumped(name, newVersion, storeName) {
+    return new Promise(function (resolve, reject) {
+      var openReq, gaveUp = false;
+      try {
+        openReq = indexedDB.open(name, newVersion);
+      } catch (err) {
+        reject(makeError(
+          "EnsureStoreError",
+          "indexedDB.open() warf synchron beim Versions-Bump fuer ensureStore('" + storeName + "'): " + (err && err.message),
+          err,
+        ));
+        return;
+      }
+      openReq.onupgradeneeded = function () {
+        var upDb = openReq.result;
+        // Nur den einen neuen Store anlegen — strict additiv. KEINE
+        // Schemata-Migration alter Stores, KEINE neuen Indices auf
+        // bestehenden Stores.
+        if (!upDb.objectStoreNames.contains(storeName)) {
+          upDb.createObjectStore(storeName);
+        }
+      };
+      openReq.onsuccess = function () {
+        var newDb = openReq.result;
+        if (gaveUp) { try { newDb.close(); } catch (_e) { /* nb */ } return; }
+        // Fail-soft onversionchange-Handler auf der NEUEN Verbindung,
+        // damit ein Folge-Bump (weiterer ensureStore-Aufruf, anderer
+        // Tab) durchgeht statt in onblocked zu hängen.
+        attachVersionChangeHandler(newDb);
+        currentDb = newDb;
+        resolve(newDb);
+      };
+      openReq.onerror = function () {
+        var err = openReq.error;
+        reject(makeError(
+          "EnsureStoreError",
+          "ensureStore('" + storeName + "') Versions-Bump scheiterte: " + (err && err.message),
+          err,
+        ));
+      };
+      giveUpWhenBlocked(openReq, function () {
+        gaveUp = true;
+        reject(makeError(
+          "EnsureStoreError",
+          "ensureStore('" + storeName + "') Versions-Bump blockiert — ein anderer Tab haelt die DB offen und ignoriert onversionchange.",
+        ));
       });
     });
   }
@@ -1228,8 +1330,8 @@
   }
 
   // Kopiert die Einträge eines Stores in die AKTIVE DB — aber nur Schlüssel,
-  // die dort noch FEHLEN (kein Überschreiben). Nutzt die eigenen get/put-
-  // Pfade (aktive Verbindung); der Store muss vorher via ensureStore
+  // die dort noch FEHLEN (kein Überschreiben). Nutzt den eigenen update-
+  // Pfad (aktive Verbindung); der Store muss vorher via ensureStore
   // existieren. Fail-soft pro Eintrag; zählt copied/skipped in `summary`.
   function copyMissingEntries(storeName, entries, summary) {
     summary.stores[storeName] = summary.stores[storeName] || { copied: 0, skipped: 0 };
@@ -1237,15 +1339,16 @@
     var chain = Promise.resolve();
     entries.forEach(function (entry) {
       chain = chain.then(function () {
-        return get(storeName, entry.key).then(function (existing) {
-          if (existing !== undefined) {
-            summary.stores[storeName].skipped++; summary.skippedExisting++;
-            return undefined;
-          }
-          return put(storeName, entry.key, entry.value).then(function () {
-            summary.stores[storeName].copied++; summary.copied++;
-          }, function () { /* fail-soft pro Eintrag */ });
-        }, function () { /* get scheiterte → Eintrag überspringen, fail-soft */ });
+        // Nachsehen und Schreiben in einer Transaktion: eine Identität, die
+        // gerade jetzt entsteht, wird nicht überschrieben.
+        var there = false;
+        return update(storeName, entry.key, function (existing) {
+          there = existing !== undefined;
+          return there ? undefined : entry.value;
+        }).then(function () {
+          if (there) { summary.stores[storeName].skipped++; summary.skippedExisting++; }
+          else { summary.stores[storeName].copied++; summary.copied++; }
+        }, function () { /* fail-soft pro Eintrag */ });
       });
     });
     return chain;
@@ -1315,6 +1418,7 @@
     return {
       get: function (key) { return get(storeName, key); },
       put: function (key, value) { return put(storeName, key, value); },
+      update: function (key, fn) { return update(storeName, key, fn); },
       del: function (key) { return del(storeName, key); },
       all: function () { return all(storeName); },
       clear: function () { return clear(storeName); },
@@ -1326,6 +1430,7 @@
     getStore: getStore,
     get: get,
     put: put,
+    update: update,
     del: del,
     all: all,
     clear: clear,
@@ -1383,6 +1488,6 @@
   // Self-check: emitted on script load (synchronous, before init()).
   // Format is uniform across all SBKIM modules — see INTERFACES.md.
   if (typeof console !== "undefined" && console.info) {
-    console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/del/all/clear/ensureStore/migrateIdentityFrom");
+    console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/update/del/all/clear/ensureStore/migrateIdentityFrom");
   }
 })(typeof window !== "undefined" ? window : globalThis);

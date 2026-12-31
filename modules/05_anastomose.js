@@ -29,6 +29,7 @@
  *   receiveHandshake(request) -> Promise<HandshakeResponse>
  *   listSiblings() -> Promise<Array<{nodeId, domain, since, pubKey}>>
  *   forgetSibling(nodeId) -> Promise<void>
+ *   configure({ canAnswer })           (Fragen über das Relais nur mit ausdrücklicher Erlaubnis)
  *   listenNostr() -> Promise<void>     (additiv; explizit, kein init()-Auto-Start —
  *                                       Empfangsmodus: nur lauschen + antworten)
  *   stopListenNostr() -> void
@@ -943,6 +944,25 @@
 
   // ---- Query-über-Relais: Empfänger-Pfad (Bau 2026-06-28) ----------------
   //
+  // --- Antwort-Erlaubnis (BAUREGEL_NETZ_UND_INHALTE, 2026-12-28) -----------
+  // Eine Antwort trägt Titel aus dem Inhalt der App. Darum antwortet Modul 05
+  // NUR, wenn die App es ausdrücklich erlaubt:
+  //   SbkimAnastomose.configure({ canAnswer: fn })   // fn → true | Promise<true>
+  // Ohne Angabe wird geschwiegen. Nur ein echtes true zählt. Handschlag und
+  // Lauschen bleiben davon unberührt.
+  //
+  // ⚠ Diese Antworten gehen UNVERSCHLÜSSELT mit öffentlicher Marke hinaus, auch
+  // wenn Modul 23 gerade im eigenen Netz ist. Erlaubnis hier NUR für öffentliche
+  // Inhalte; Persönliches beantwortet allein Modul 23 im eigenen Netz.
+  var canAnswerFn = null;
+  function configure(opts) {
+    if (opts && opts.canAnswer !== undefined) canAnswerFn = typeof opts.canAnswer === "function" ? opts.canAnswer : null;
+  }
+  async function mayAnswer() {
+    if (!canAnswerFn) return false;
+    try { return (await canAnswerFn()) === true; } catch (e) { return false; }
+  }
+
   // handleIncomingNostrQuery — beantwortet eine über das Relais eingehende
   // Frage mit bedeutungs-sortierten Treffern aus dem eigenen, AKTUELLEN
   // Inhalt (Modul 04.C queryLocal über den per setLocalCorpus registrierten
@@ -980,6 +1000,9 @@
     var nonce = query.nonce;
     if (typeof nonce !== "string" || nonce.length === 0) return;
     if (nostrNonceSeen(nonce, nowMs)) return;
+
+    // Ohne Erlaubnis weder suchen noch antworten.
+    if (!(await mayAnswer())) return;
 
     var k = (typeof query.k === "number" && isFinite(query.k) && query.k > 0)
       ? Math.floor(query.k) : NOSTR_QUERY_K_DEFAULT;
@@ -1023,6 +1046,9 @@
       nonce,
       replyPayload,
     );
+    // Noch einmal direkt vor dem Senden: die Suche dauert.
+    var stillAllowed = await mayAnswer();
+    if (!stillAllowed) return;
     try {
       await client.publish(replyBody);
     } catch (e) {
@@ -1825,6 +1851,7 @@
   // ---- public surface ----
 
   var SbkimAnastomose = {
+    configure: configure,
     init: init,
     handshake: handshake,
     receiveHandshake: receiveHandshake,
