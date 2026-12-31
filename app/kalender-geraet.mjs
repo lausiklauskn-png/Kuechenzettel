@@ -38,6 +38,13 @@ export function eintrag(n) {
   const [titel, ...rest] = n.t.split('\n'), ganz = !!n.geraet && !n.zeit, uhr = n.zeit || TAG_UHR, beginn = ganz ? utc(n.tag) : zeit(n.tag, uhr), mitEnde = n.endeZeit ? zeit(bis(n), n.endeZeit) : 0;
   return { titel: (titel.trim() || n.art).slice(0, 300), beginn, ende: ganz ? utc(bis(n)) + 864e5 : mitEnde > beginn ? mitEnde : zeit(bis(n), uhr) + DAUER * 6e4, ganztags: ganz, zeitzone: ganz ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone, text: rest.join('\n') };
 }
+/** Ein Eintrag ohne Kennung, wie 1.0.0 ihn für diesen Zettel geschrieben hat: Titel und Beginn stimmen (ohne Uhrzeit war er damals ganztägig). */
+const passt = (e, n) => { if (!n.t || !n.tag || kennungAus(e) || /Aus der Familienakte/.test(e.beschreibung || '')) return false; const x = eintrag(n); return String(e.titel || '').trim() === x.titel && (e.beginn === x.beginn || (!n.zeit && !!e.ganztags && e.beginn === utc(n.tag))); };
+/** Steht unter der gemerkten Nummer wirklich der Eintrag dieses Zettels? Android vergibt Nummern neu, dann steht dort ein fremder Termin: der wird weder geändert noch gelöscht.
+ *  Die Kennung entscheidet, sonst die uid. Ohne beides muss dastehen, was der Notizblock zuletzt geschrieben hat, oder, aus 1.0.0, Titel und Beginn des Zettels. */
+const dieser = (e, n, k) => { const s = kennungAus(e); return s ? s === kennung(n) : e.uid === uid(n) || (k?.d !== undefined ? k.d === standDort(e) : passt(e, n)); };
+/** Einem Eintrag ohne Kennung gibt die App mit, was dort stehen muss; der Baustein vergleicht es noch einmal, bevor er etwas anfasst. */
+const altbestand = (e) => (kennungAus(e) ? {} : { altbestand: true, altTitel: e.titel || '', altBeginn: e.beginn });
 /* Google schreibt Beschreibungen als HTML. Im Zettel steht der Text. */
 const alsText = (t) => (/<[a-z/][^>]*>/i.test(t || '') ? new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n'), 'text/html').body.textContent.replace(/\n{3,}/g, '\n\n').trim() : t || '').replace(HERKUNFT, '');
 /** Ein Eintrag des Geräts als Zettel. */
@@ -64,10 +71,10 @@ async function lauf() {
   /* ---- Eigene Zettel ---- */
   const hier = ziel && gelesen.get(ziel.id);
   if (hier) {
-    const dort = new Map(hier.map((e) => [e.eintragId, e])), zettel = new Map(Z.notizen.map((n) => [n.id, n])), vergeben = new Set(Object.values(K.eintraege).map((k) => k.e));
-    const dieser = (e, n, k) => { const s = kennungAus(e); return s ? s === kennung(n) : e.uid === uid(n) || (!!k && (k.d === undefined || k.d === standDort(e))); };
+    /* Hat jemand einen Eintrag des Notizblocks bei Google in einen anderen Kalender verschoben, bleibt er der Eintrag dieses Zettels. */
+    const kennt = new Set(Z.notizen.filter((n) => !n.geraet).map(kennung)), dort = new Map([...LAGE.gelesen.filter((e) => e.kalenderId !== K.id && kennt.has(kennungAus(e))), ...hier].map((e) => [e.eintragId, e])), zettel = new Map(Z.notizen.map((n) => [n.id, n])), vergeben = new Set(Object.values(K.eintraege).map((k) => k.e));
     /* Zuerst an der Kennung; ein Eintrag aus 1.0.0 trägt keine, dann müssen Titel und Beginn stimmen. */
-    const finden = (n) => { const s = kennung(n), d = standDort(eintrag(n)).split(',').slice(0, -2).join(); return hier.find((e) => kennungAus(e) === s || e.uid === uid(n)) || hier.find((e) => !vergeben.has(e.eintragId) && !kennungAus(e) && standDort(e).split(',').slice(0, -2).join() === d); };
+    const finden = (n) => { const s = kennung(n); return hier.find((e) => kennungAus(e) === s || (!kennungAus(e) && e.uid === uid(n))) || [...dort.values()].find((e) => kennungAus(e) === s) || hier.find((e) => !vergeben.has(e.eintragId) && passt(e, n)); };
     /* Dort verschwunden? Fehlt alles auf einmal, ist das Konto neu eingerichtet: dann wird neu eingetragen, nicht gelöscht. */
     const sicht = Object.entries(K.eintraege).filter(([id]) => { const n = zettel.get(id); return n && !n.weg && !n.ok && drin(n, K.id); }), fehlt = sicht.filter(([id, k]) => !dort.has(k.e) || !dieser(dort.get(k.e), zettel.get(id), k)), alleWeg = fehlt.length > 2 && fehlt.length === sicht.length;
     for (const [id, k] of sicht) if (k.fehlt && dort.has(k.e)) { delete k.fehlt; merk = true; }
@@ -81,7 +88,7 @@ async function lauf() {
     }
     const mein = Z.notizen.filter((n) => !n.geraet && n.tag && !n.weg && !n.ok && (bis(n) >= heute || K.eintraege[n.id])), bleibt = new Set(mein.map((n) => n.id));
     for (const n of mein) {
-      let k = K.eintraege[n.id], e = k && dort.get(k.e); const h = stand(n), r = JSON.stringify(erinnerungen(n, K));
+      let k = K.eintraege[n.id], e = k && dort.get(k.e); if (e && !dieser(e, n, k)) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } const h = stand(n), r = JSON.stringify(erinnerungen(n, K));
       if (!k && (e = finden(n))) { vergeben.add(e.eintragId); k = K.eintraege[n.id] = { e: e.eintragId, h, d: standDort(e), r: kennungAus(e) ? r : '' }; delete n.ankunft; merk = true; if (standDort(eintrag(n)) !== k.d) k.h = ''; }
       if (k?.fehlt) continue; if (!k && Date.now() - (n.ankunft || 0) < GEDULD.ankunft) continue;
       if (e) {
@@ -90,10 +97,10 @@ async function lauf() {
         if (dortNeu) { streit.push({ n, e, k, was: `${n.id}${d}` }); continue; }
       }
       if (k && k.h === h && k.r === r) continue;
-      try { const { text, ...w } = eintrag(n), s = kennung(n), a = await p.schreiben({ kalenderId: K.id, eintragId: k?.e || '', ...w, beschreibung: `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}`, uid: uid(n), kennungen: [s], erinnerungen: JSON.parse(r), ...(e && !kennungAus(e) ? { altbestand: true } : {}) }); K.eintraege[n.id] = { e: String(a.eintragId), h, d: standDort(w), r }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
+      try { const { text, ...w } = eintrag(n), s = kennung(n), a = await p.schreiben({ kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}`, uid: uid(n), kennungen: [s], erinnerungen: JSON.parse(r), ...(e ? altbestand(e) : {}) }); K.eintraege[n.id] = { e: String(a.eintragId), h, d: standDort(w), r }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
     }
     /* Hier gelöscht oder erledigt: der eigene Eintrag geht mit. Nur, wenn hinter der Nummer wirklich noch derselbe steht. */
-    for (const [id, k] of Object.entries(K.eintraege)) if (!bleibt.has(id)) { const n = zettel.get(id) || { id }, e = dort.get(k.e); if ((!zettel.has(id) || n.weg || n.ok || !n.tag) && e && dieser(e, n, k)) try { await p.entfernen({ eintragId: k.e, kennungen: [kennung(n)], ...(kennungAus(e) ? {} : { altbestand: true }) }); if (hier.includes(e)) hier.splice(hier.indexOf(e), 1); } catch (f) { fehler.push(`„${e.titel}“ ${grund(f)}.`); continue; } delete K.eintraege[id]; merk = true; }
+    for (const [id, k] of Object.entries(K.eintraege)) if (!bleibt.has(id)) { const n = zettel.get(id) || { id }, e = dort.get(k.e); if ((!zettel.has(id) || n.weg || n.ok || !n.tag) && e && dieser(e, n, k)) try { await p.entfernen({ eintragId: k.e, kennungen: [kennung(n)], ...altbestand(e) }); if (hier.includes(e)) hier.splice(hier.indexOf(e), 1); } catch (f) { fehler.push(`„${e.titel}“ ${grund(f)}.`); continue; } delete K.eintraege[id]; merk = true; }
   }
 
   /* ---- Termine aus den Kalendern ---- */
@@ -141,7 +148,7 @@ export async function jetzt(wort) { gefragt.clear(); toast('Der Kalender wird ab
 /** Fragt nach der Erlaubnis und liest, welche Kalender es gibt. */
 export async function erlauben() { const p = P(); if (!(await p.erlauben()).erlaubt) { toast('Ohne die Erlaubnis kommt der Notizblock nicht an den Kalender.'); return false; } await liste(p); return true; }
 /** Nimmt die Einträge des Notizblocks aus dem verbundenen Kalender. Vorher wird abgeglichen: dann stimmen die Nummern. */
-async function eigeneEntfernen(K) { await abgleichen(); for (const [id, k] of Object.entries(K.eintraege || {})) if (!k.fehlt) await P().entfernen({ eintragId: k.e, kennungen: [kennung({ id })], altbestand: LAGE.gelesen?.some((e) => e.eintragId === k.e && !kennungAus(e) && k.d === standDort(e)) }).catch((f) => console.warn('Kalender', f)); }
+async function eigeneEntfernen(K) { await abgleichen(); const dort = new Map((LAGE.gelesen || []).map((e) => [e.eintragId, e])), zettel = new Map(Z.notizen.map((n) => [n.id, n])); for (const [id, k] of Object.entries(K.eintraege || {})) { const e = dort.get(k.e), n = zettel.get(id) || { id }; if (e && !k.fehlt && dieser(e, n, k)) await P().entfernen({ eintragId: k.e, kennungen: [kennung(n)], ...altbestand(e) }).catch((f) => console.warn('Kalender', f)); } }
 export async function waehlen(id) { await laeuft; const k = LAGE.kalender.find((x) => x.id === id), alt = Z.wahl.geraetekal; if (!k || alt?.id === id) return; if (alt) await eigeneEntfernen(alt); /* sie ziehen um */ Z.wahl.geraetekal = { ...(alt || {}), id, name: k.name, lesen: true, eintraege: {} }; await merke('wahl'); await jetzt(`Verbunden mit „${k.name}“.`); }
 export async function holenVon(id) { await laeuft; const K = Z.wahl.geraetekal, n = new Set(K.lesen === false ? LAGE.kalender.map((k) => k.id) : K.nicht || []); if (!n.delete(id)) n.add(id); K.lesen = true; K.nicht = [...n]; await merke('wahl'); await jetzt(); }
 export async function erinnern(w) { await laeuft; const K = Z.wahl.geraetekal, l = new Set(K.erinnern || VORGABE); if (!l.delete(w)) l.add(w); K.erinnern = ordnen([...l]).slice(0, 5); await merke('wahl'); buehne.zeig(); await jetzt('Erinnerungen übernommen.'); }

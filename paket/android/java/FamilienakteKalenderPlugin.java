@@ -102,7 +102,7 @@ public class FamilienakteKalenderPlugin extends Plugin {
                 call.resolve(new JSObject().put("eintragId", alt)); return;
             }
             // 2.28.157: ein Eintrag der Akte ändert nur einen Eintrag der Akte; steht unter der Nummer etwas anderes, bleibt es unberührt und der Termin wird neu angelegt
-            if (alt.matches("\\d{1,18}") && vorhanden(cr, Long.parseLong(alt)) && (!eigener || Boolean.TRUE.equals(call.getBoolean("altbestand", false)) || vonDerAkte(cr, Long.parseLong(alt), call.getArray("kennungen", new JSArray())))) {
+            if (alt.matches("\\d{1,18}") && vorhanden(cr, Long.parseLong(alt)) && (!eigener || altbestand(cr, Long.parseLong(alt), call) || vonDerAkte(cr, Long.parseLong(alt), call.getArray("kennungen", new JSArray())))) {
                 id = Long.parseLong(alt);
                 cr.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), werte, null, null);
                 if (eigener) cr.delete(CalendarContract.Reminders.CONTENT_URI, CalendarContract.Reminders.EVENT_ID + " = ?", new String[] { String.valueOf(id) });
@@ -158,7 +158,7 @@ public class FamilienakteKalenderPlugin extends Plugin {
         try {
             ContentResolver cr = getContext().getContentResolver(); long nr = Long.parseLong(id);
             // 2.28.157: gelöscht wird nur, was die Akte selbst eingetragen hat – nie ein Termin des Nutzers, auch wenn die Nummer es sagt
-            if (!Boolean.TRUE.equals(call.getBoolean("altbestand", false)) && !vonDerAkte(cr, nr, call.getArray("kennungen", new JSArray()))) { call.resolve(new JSObject().put("entfernt", false)); return; }
+            if (!altbestand(cr, nr, call) && !vonDerAkte(cr, nr, call.getArray("kennungen", new JSArray()))) { call.resolve(new JSObject().put("entfernt", false)); return; }
             cr.delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, nr), null, null);
             call.resolve(new JSObject().put("entfernt", true));
         } catch (Exception fehler) { call.reject("FA_KALENDER_SCHREIBEN"); }
@@ -250,6 +250,15 @@ public class FamilienakteKalenderPlugin extends Plugin {
         ausnahme.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, serienBeginn);
         ausnahme.put(CalendarContract.Events.DURATION, "P" + Math.max(1, dauerMs / 1000) + "S");
         return cr.insert(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI, serienId), ausnahme) != null;
+    }
+
+    /** Notizblock: ein Eintrag aus 1.0.0 ohne Kennung. Angefasst wird er nur, wenn unter der Nummer noch genau der Titel und Beginn steht, den die Seite eben gelesen und verglichen hat. */
+    private static boolean altbestand(ContentResolver cr, long id, PluginCall call) {
+        Long beginn = call.getLong("altBeginn");
+        if (!Boolean.TRUE.equals(call.getBoolean("altbestand", false)) || beginn == null) return false;
+        try (Cursor c = cr.query(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), new String[] { CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART, CalendarContract.Events.DESCRIPTION, CalendarContract.Events.RRULE }, null, null, null)) {
+            return c != null && c.moveToFirst() && text(c, 0).equals(call.getString("altTitel", "")) && c.getLong(1) == beginn && text(c, 3).isEmpty() && !KENNUNG.matcher(text(c, 2)).find() && !text(c, 2).contains("Aus der Familienakte");
+        }
     }
 
     private static boolean vorhanden(ContentResolver cr, long id) {
