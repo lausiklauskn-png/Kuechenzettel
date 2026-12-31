@@ -26,7 +26,7 @@ bild 04-neustart
 # Update-Fähnchen: erst sagt die App, dass ihr Internet aus ist; eingeschaltet antwortet das echte Plugin
 o=$(ort 'Fassung: antippen'); test -n "$o"; adb shell input tap $o; warte 'ist für die App ausgeschaltet'
 o=$(ort 'Internet für die App: aus'); test -n "$o"; adb shell input tap $o; warte 'Internet für die App: an'; sleep 2; o=$(ort 'Fassung: antippen'); adb shell input tap $o
-if grep -q '"schluessel": ""' paket/android/update-ziel.json; then warte 'noch nicht eingerichtet'; else warte 'ist aktuell\|ist da\|nicht nachsehen'; fi; echo 'Fassung antippen: in Ordnung'
+warte 'noch keine gültige Fassung\|ist aktuell\|ist da\|nicht nachsehen'; echo "Fassung antippen: $(sicht | grep -o 'text="[^"]*\(gültige Fassung\|ist aktuell\|ist da\|nicht nachsehen\)[^"]*"' | head -1)"
 # Das Mikrofon über anderen Apps: einschalten, die App verlassen, Knopf da; antippen klappt das Feld auf; zurück in der App ist es weg
 fenster() { adb shell dumpsys window windows | grep -A 40 'Notizblock-Mikrofon}' | grep -o 'frame=\[[0-9,-]*\]\[[0-9,-]*\]' | head -1; }
 da() { for _ in $(seq 20); do if test -n "$(fenster)"; then return 0; fi; sleep 0.5; done; return 1; }; weg() { for _ in $(seq 20); do if ! adb shell dumpsys window windows | grep -q 'Notizblock-Mikrofon}'; then return 0; fi; sleep 0.5; done; return 1; }

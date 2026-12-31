@@ -4,7 +4,8 @@ Neben dem Namen steht die Fassung. Ein Tipp sieht sofort nach; ist etwas Neues d
 Die App fragt `https://family-projekt.de/updates/notizblock/aktuell-android.json` und nimmt nur an, was mit dem eigenen Update-Schlüssel unterschrieben ist und
 Größe, Prüfsumme, Paket, Zertifikat und eine höhere Nummer trägt. Der Baustein ist derselbe wie in der Privaten Akte (`paket/android/java-update/`).
 
-**Stand: noch nicht eingerichtet.** Solange `schluessel` in `paket/android/update-ziel.json` leer ist, sagt die App „Updates sind noch nicht eingerichtet.“
+**Stand 31.12.2026:** der öffentliche Schlüssel steht in `paket/android/update-ziel.json`, der Ordner auf dem Server ist angelegt. Solange dort noch keine Fassung liegt, antwortet der
+Server mit seiner Startseite; die App lehnt sie ab und sagt „Auf dem Update-Server liegt noch keine gültige Fassung.“ Wäre `schluessel` leer, hieße es „Updates sind noch nicht eingerichtet.“
 
 ## Was Klaus einmal tut, vor der ersten signierten APK
 

@@ -15,7 +15,7 @@ export const neuer = (a, b) => { const x = teile(a), y = teile(b); if (!x || !y)
 const fehler = (art) => Object.assign(new Error(art), { art });
 /** Fragt die Quelle. → neue Fassung oder '' (diese ist die neueste); wirft bei jedem Zweifel */
 async function fragen() {
-  if (android()) { const p = plugin('DoUpdates'); if (!p) throw fehler('nicht'); try { return (await p.pruefen())?.neu || ''; } catch (f) { throw fehler((f?.code || f?.message) === 'UPDATE_NICHT_EINGERICHTET' ? 'nicht' : navigator.onLine === false ? 'offline' : 'server'); } }
+  if (android()) { const p = plugin('DoUpdates'); if (!p) throw fehler('nicht'); try { return (await p.pruefen())?.neu || ''; } catch (f) { const c = f?.code || f?.message; throw fehler(c === 'UPDATE_NICHT_EINGERICHTET' ? 'nicht' : /UNGUELTIG|UNTERSCHRIFT/.test(c) ? 'leer' : navigator.onLine === false ? 'offline' : 'server'); } }
   if (alsPaket()) throw fehler('windows'); if (navigator.onLine === false) throw fehler('offline');
   const halt = new AbortController(), uhr = setTimeout(() => halt.abort(), GEDULD);
   try { const r = await fetch(`./app/fassung.mjs?frage=${Date.now()}`, { cache: 'no-store', signal: halt.signal }), v = r.ok && /FASSUNG = '([\d.]+)'/.exec(await r.text())?.[1]; if (!v || !teile(v)) throw fehler('server'); return neuer(v, FASSUNG) ? v : ''; } catch { throw fehler('server'); } finally { clearTimeout(uhr); }
@@ -26,7 +26,8 @@ const zeigen = () => { fahne(); if (S.ansicht === 'einstellungen' && !$('.zieht'
 /** Läuft schon eine Frage, gilt deren Antwort auch für den, der gerade tippt. → { neu } oder { art } */
 const nachsehen = () => (u.lauf ||= fragen().then((neu) => { const anders = u.neu !== neu; u.neu = neu; u.ruhe = Date.now() + RUHE; if (anders) zeigen(); return { neu }; }, (f) => { u.ruhe = Date.now() + RUHE_FEHLER; return { art: f.art || 'server' }; }).finally(() => { u.lauf = null; }));
 const still = () => { if (internetAn() && !u.stand && !u.lauf && Date.now() >= u.ruhe) nachsehen(); };
-const SAETZE = { nicht: 'Updates sind noch nicht eingerichtet.', windows: 'Die Windows-App sieht noch nicht selbst nach. Eine neue Fassung installierst du über die alte.', offline: 'Gerade kein Internet. Ob es etwas Neues gibt, weiß ich nicht.', server: 'Ich konnte nicht nachsehen, der Server antwortet nicht. Ob es etwas Neues gibt, weiß ich nicht.' };
+/* leer: der Server antwortet auch ohne Datei mit seiner Startseite; das Plugin lehnt sie ab, weil die Unterschrift fehlt */
+const SAETZE = { leer: 'Auf dem Update-Server liegt noch keine gültige Fassung.', nicht: 'Updates sind noch nicht eingerichtet.', windows: 'Die Windows-App sieht noch nicht selbst nach. Eine neue Fassung installierst du über die alte.', offline: 'Gerade kein Internet. Ob es etwas Neues gibt, weiß ich nicht.', server: 'Ich konnte nicht nachsehen, der Server antwortet nicht. Ob es etwas Neues gibt, weiß ich nicht.' };
 /** Tipp auf die Fassung. */
 TUN.fassung = async () => {
   if (u.stand) return; if (alsPaket() && !android()) return toast(SAETZE.windows); if (!brauchtInternet('Nach einer neuen Fassung zu sehen')) return;
