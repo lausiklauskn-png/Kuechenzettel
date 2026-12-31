@@ -11,10 +11,10 @@ try {
   if ($app.MainWindowHandle -eq 0) { throw 'Kein Fenster.' }
   if ($app.MainWindowTitle -ne 'Notizblock') { throw "Falscher Titel: $($app.MainWindowTitle)" }
   Start-Sleep -Seconds 8; $app.Refresh(); if ($app.HasExited) { throw 'Die App lief nicht weiter.' }
-  # Hat die Seite ihren Speicher angelegt? Dann ist sie wirklich gelaufen, nicht nur das Fenster.
-  $db = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'de.familyprojekt.notizblock') -Recurse -Directory -Filter '*tauri.localhost*.indexeddb.leveldb' -ErrorAction SilentlyContinue
-  if (!$db) { throw 'Die Seite hat keinen Speicher angelegt.' }
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bild = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($bild).CopyFromScreen(0, 0, 0, 0, $bild.Size); New-Item -ItemType Directory -Force ausgabe | Out-Null; $bild.Save((Join-Path (Get-Location) 'ausgabe/fenster.png'))
+  # Hat die Seite ihren Speicher angelegt? Dann ist sie wirklich gelaufen, nicht nur das Fenster.
+  $ort = Join-Path $env:LOCALAPPDATA 'de.familyprojekt.notizblock'; for ($i = 0; $i -lt 20; $i++) { $db = Get-ChildItem $ort -Recurse -Force -Directory -Filter '*tauri.localhost*.indexeddb.leveldb' -ErrorAction SilentlyContinue; if ($db) { break }; Start-Sleep -Seconds 1 }
+  if (!$db) { Get-ChildItem $env:LOCALAPPDATA -Force | Select-Object Name | Out-Host; Get-ChildItem $ort -Recurse -Force -Directory -Depth 4 -ErrorAction SilentlyContinue | Select-Object FullName | Out-Host; throw 'Die Seite hat keinen Speicher angelegt.' }
 } finally { Get-Process notizblock -ErrorAction SilentlyContinue | Stop-Process -Force }
 Start-Sleep -Seconds 2; Lauf (Join-Path $ordner 'uninstall.exe')
 Write-Output 'Installieren, starten, entfernen: in Ordnung'

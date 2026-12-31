@@ -6,10 +6,11 @@ adb install -r ausgabe/*.apk
 bild() { adb exec-out screencap -p > "bilder/$1.png"; }
 sicht() { adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out cat /sdcard/s.xml 2> /dev/null || true; }
 warte() { for _ in $(seq 40); do if sicht | grep -q "$1"; then return 0; fi; sleep 1.5; done; bild "fehlt"; adb logcat -d -t 300 | grep -i 'chromium\|capacitor\|AndroidRuntime' | tail -40; echo "Nicht gesehen: $1"; return 1; }
-ort() { sicht | grep -o "<node[^>]*\(text\|content-desc\|hint\)=\"$1[^>]*" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+# Mitte des ersten Felds dieser Art; die WebView meldet ihre Eingabefelder als EditText
+ort() { sicht | tr '>' '\n' | grep "$1" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity"
 warte 'Was möchtest du festhalten'; bild 01-start
-adb shell input tap $(ort 'Festhalten'); sleep 1; adb shell input text 'Emulatorzettel'; sleep 1; bild 02-tastatur; adb shell input keyevent 66
+o=$(ort 'class="android.widget.EditText"'); test -n "$o" || { sicht | tr '>' '\n' | cut -c1-300; exit 1; }; adb shell input tap $o; sleep 1; adb shell input text 'Emulatorzettel'; sleep 1; bild 02-tastatur; adb shell input keyevent 66
 warte 'Notiz gespeichert\|Emulatorzettel'; bild 03-notizen
 adb shell input keyevent 4; warte 'Was möchtest du festhalten'
 adb shell am force-stop "$P"; adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity"; warte 'Emulatorzettel'; bild 04-neustart
