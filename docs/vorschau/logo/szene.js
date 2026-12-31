@@ -64,7 +64,7 @@ function blatt(h, b, biegung, farben, dicke = .05, neigung = .55) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  return new THREE.Mesh(g, lack(verlauf(farben, 80), { roughness: .42, clearcoat: .35 }));
+  return new THREE.Mesh(g, lack(verlauf(farben, 80), { roughness: .6, clearcoat: .08, envMapIntensity: .35 }));
 }
 function flamme(eltern, pos, m = 1, dreh = 0) {
   const gr = new THREE.Group();
@@ -83,8 +83,8 @@ function unendlich(eltern, pos, m, mat) { // feine geprägte ∞ auf dem Deckel
 // ───────── Idee A: geschlossenes Notizbuch, Gummiband, Flammen-Lesezeichen ─────────
 function ideeA(o = {}) {
   const g = new THREE.Group(), W = 3.15, H = 3.9;
-  const deckT = verlauf([[0, F.tief], [.38, F.blau], [.68, F.himmel], [1, F.tuerkis]], 38);
-  const deck = lack(deckT);
+  const deckT = verlauf([[0, '#1444cc'], [.3, '#2c80ec'], [.62, '#72c8f6'], [1, '#34cbc6']], 38);
+  const deck = lack(deckT, { clearcoat: .3, roughness: .5 });
   netz(platte(W, H, .26, .1), lack(verlauf([[0, '#1640b8'], [1, F.petrol]], 38)), g, [0, 0, -.3]);
   const seiten = new RoundedBoxGeometry(W - .3, H - .22, .5, 4, .05); flachUV(seiten, 'x', 'z');
   netz(seiten, papierM(linien(512, 46, 'rgba(110,140,180,.5)', true)), g, [0, 0, 0]);
@@ -96,7 +96,8 @@ function ideeA(o = {}) {
   netz(band, new THREE.MeshPhysicalMaterial({ map: verlauf([[0, F.orange], [1, F.gold]], 80), roughness: .5, clearcoat: .3 }), g, [.92, 0, 0]);
   if (o.zeichen !== false) unendlich(g, [-.28, -.95, .365], .52, new THREE.MeshPhysicalMaterial({ color: '#eaf8ff', roughness: .2, clearcoat: 1, transparent: true, opacity: .92 }));
   flamme(g, [-.5, H / 2 - .35, 0], .9, .15);
-  g.rotation.set(.22, -.46, .09);
+  // Klaus: lehnt leicht nach HINTEN (Oberkante vom Betrachter weg). Erst drehen, dann um die waagerechte Bildachse kippen: so wandert die Oberkante gerade nach hinten, ohne seitliche Schieflage
+  g.rotation.order = 'XYZ'; g.rotation.set(-(o.kipp ?? 12) * Math.PI / 180, -(o.dreh ?? 19) * Math.PI / 180, 0);
   return g;
 }
 
@@ -148,7 +149,8 @@ export async function rendern(idee, n = 2048, opt = {}) {
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   const sz = new THREE.Scene(), pm = new THREE.PMREMGenerator(r);
   sz.environment = pm.fromScene(new RoomEnvironment(), .04).texture; sz.environmentIntensity = opt.umgebung ?? .55;
-  const kam = new THREE.PerspectiveCamera(22, 1, .1, 100); kam.position.set(0, 0, opt.abstand ?? 17); kam.lookAt(0, 0, 0);
+  const hoch = (opt.hoehe ?? (idee === 'a' ? 9 : 0)) * Math.PI / 180, ab = opt.abstand ?? (idee === 'a' ? 13 : 17);
+  const kam = new THREE.PerspectiveCamera(idee === 'a' ? 28 : 22, 1, .1, 100); kam.position.set(0, ab * Math.sin(hoch), ab * Math.cos(hoch)); kam.lookAt(0, 0, 0);
   const sonne = new THREE.DirectionalLight('#fff6ea', 2.4); sonne.position.set(-4, 7, 9); sonne.castShadow = true;
   sonne.shadow.mapSize.set(4096, 4096); sonne.shadow.radius = 9; sonne.shadow.bias = -.0004; sonne.shadow.normalBias = .02;
   Object.assign(sonne.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); sz.add(sonne);

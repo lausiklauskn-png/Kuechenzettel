@@ -1,4 +1,5 @@
 npm i three            (playwright muss vorhanden sein)
-node render.mjs a,b,c roh-%.png 2048     # roh, transparent
-python3 fertig.py                         # schneidet zu, schreibt final/ und prüft
-Gewählt: Idee a (szene.js → ideeA).
+node render.mjs a,b,c roh-%.png 2048     # roh, transparent  (Idee a: {"kipp":12,"dreh":19,"hoehe":9} sind die Vorgaben)
+python3 fertig.py                         # Aquarell-Nachbearbeitung, alle Dateien nach final/ und final/pro/, Prüfung
+python3 bogen.py                          # Vergleichsbogen
+Regel Pro-Symbol: private-akte CLAUDE.md „App-Symbol ohne weißen Rand“ (19.11.2026), tools/native/symbol-pro.py (hier symbol-pro.py, nur Pfade geändert)
