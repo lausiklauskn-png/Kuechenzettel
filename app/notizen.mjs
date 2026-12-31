@@ -10,6 +10,8 @@ WERKZEUGE.notizen = { zeichen: 'notiz', name: 'Notizen', farben: ['#1aa59d', '#0
 const FARBEN = { gelb: '#fbeaa6', tuerkis: '#bfe6e3', mint: '#cdeede', himmel: '#c9e2f7', flieder: '#dcd2f5', pfirsich: '#fbd5bd' }, REIHE = ['gelb', 'tuerkis', 'mint', 'himmel'];
 const ARTEN = { Notiz: 'notiz', Erinnerung: 'glocke', Termin: 'kalender', Tagebuch: 'buch' };
 export const artZeichen = (a) => ARTEN[a] || 'notiz';
+/** Wer Dateien im Speicher benutzt, nennt sie hier: () => [Kennungen]. Alles andere räumt app/blatt.mjs nach einem Tag weg. */
+export const dateienBenutzt = [() => Z.notizen.flatMap((n) => n.bilder || [])];
 export const da = () => Z.notizen.filter((n) => !n.weg);
 export const titel = (n) => n.t.split('\n')[0] || (n.bilder?.length ? 'Foto' : n.art);
 const farbeFuer = (n) => (n.art === 'Tagebuch' ? 'pfirsich' : n.tag ? 'flieder' : REIHE[Z.notizen.length % 4]);
@@ -45,9 +47,9 @@ let N = null;
 export function schreiben(n, vorgabe = {}) {
   N = n ? { ...n, bilder: [...(n.bilder || [])] } : { art: 'Notiz', t: '', tag: '', zeit: '', bilder: [], ...vorgabe }; N.neueBilder = []; N.gewaehlt = !!n || !!vorgabe.art; N.hand = !!n || !!vorgabe.tag;
   fenster(n ? 'Zettel' : 'Neue Notiz', `<div class="chips arten">${Object.entries(ARTEN).map(([a, z]) => `<button type="button" class="chip" data-a="nart" data-k="${a}">${ic(z)}${a}</button>`).join('')}</div>
-  <div class="nfeld"><textarea id="ntext" placeholder="Zum Beispiel: Erinnere mich morgen um 9 Uhr, Jens anzurufen" aria-label="Notiz">${esc(N.t)}</textarea><div><button type="button" class="nk" data-a="nmik" aria-label="Sprechen">${ic('mikro')}</button><button type="button" class="nk" data-a="nfoto" aria-label="Foto machen">${ic('kamera')}</button><button type="button" class="nk ok" data-a="nok" aria-label="Speichern">${ic('haken')}</button></div></div>
+  <div class="nfeld"><textarea id="ntext" data-id="${n?.id || ''}" placeholder="Zum Beispiel: Erinnere mich morgen um 9 Uhr, Jens anzurufen" aria-label="Notiz">${esc(N.t)}</textarea><div><button type="button" class="nk" data-a="nmik" aria-label="Sprechen">${ic('mikro')}</button><button type="button" class="nk" data-a="nfoto" aria-label="Foto machen">${ic('kamera')}</button><button type="button" class="nk ok" data-a="nok" aria-label="Speichern">${ic('haken')}</button></div></div>
   <div class="erkannt" data-hoer></div><div class="nwann" id="nwann"><label>Tag <input class="feld" type="date" id="ntag" value="${N.tag}"></label><label>Uhrzeit <input class="feld" type="time" id="nzeit" value="${N.zeit}"></label></div><div class="nbilder" id="nbilder"></div>
-  ${n ? `<div class="reihe">${n.tag ? `<button type="button" class="knopf hell" data-a="nfertig">${n.ok ? 'Wieder offen' : 'Erledigt'}</button><button type="button" class="knopf hell" data-a="nkal">${ic('kalender')}In den Kalender des Geräts</button>` : ''}<button type="button" class="knopf rot rechts" data-a="nweg">Löschen</button></div>` : ''}`, { zu: () => { hoerAuf(); N.neueBilder.forEach((b) => { if (!N.behalten) dateiWeg(b); }); } });
+  ${n ? `<div class="reihe">${n.tag ? `<button type="button" class="knopf hell" data-a="nfertig">${n.ok ? 'Wieder offen' : 'Erledigt'}</button><button type="button" class="knopf hell" data-a="nkal">${ic('kalender')}In den Kalender des Geräts</button>` : ''}<button type="button" class="knopf hell" data-a="nblatt">Auf ein Notizblatt</button><button type="button" class="knopf rot rechts" data-a="nweg">Löschen</button></div>` : ''}`, { zu: () => { hoerAuf(); N.neueBilder.forEach((b) => { if (!N.behalten) dateiWeg(b); }); } });
   $('#ntag').onchange = $('#nzeit').onchange = () => { N.hand = true; N.tag = $('#ntag').value; N.zeit = $('#nzeit').value; }; $('#ntext').oninput = lesen; lesen(); bilder();
 }
 function lesen() {

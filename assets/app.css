@@ -161,3 +161,24 @@ body::before{opacity:.16!important}
 .menge{display:flex;align-items:center;gap:10px;margin-bottom:8px}.menge .rund{font-size:18px}
 .wort{color:var(--akz);text-decoration:underline;font-size:inherit}#rzsuche{margin:0 0 8px}#rzliste{min-height:120px}.zeile>.icon{flex:none}
 #rzliste .liste{max-height:52svh;overflow:auto}a.knopf{text-decoration:none}
+/* Etappe 3: Notizblatt */
+@font-face{font-family:Notizblatt;src:url(../vendor/fonts/NotoSans-Regular.ttf);font-display:swap}
+.papier{font-family:Notizblatt,sans-serif;color:var(--ink)}
+.st .bt{outline:0;padding:0;font-size:2.6cqw;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.45em;font-kerning:normal;tab-size:4}.st .bt.kopfzeile{font-size:4cqw;line-height:1.3;color:#0b3154}
+.st .bt:empty::before{content:"Hier schreiben";color:#9aa8b5}
+.st.an{z-index:3}.st{touch-action:manipulation}.st .g,.st .w,.st .r{width:30px;height:30px}.st .g{top:-34px;left:-4px}.st .w{top:-34px;right:-4px}.st .r{bottom:-16px;right:-14px}
+.papier{overflow:visible;overflow:clip;overflow-clip-margin:0}.papier:focus-within,.papier:has(.st.an){overflow:visible}
+.messblatt{position:fixed;left:-3000px;top:0;width:1000px;visibility:hidden}.messblatt .papier{max-width:none;width:1000px;box-shadow:none;margin:0}.messblatt .st{border-width:0}
+.tischplatte{padding:2px}.nbw .nurklein{display:none}@media(max-width:759.98px){.nbw .nurklein{display:grid}.tischplatte.gross{overflow:auto;max-height:78svh;padding:40px 16px}.tischplatte.gross .papier{width:190%;max-width:none}}
+.st{border-width:0;outline:1.5px solid transparent;outline-offset:3px}.st.an{outline-color:var(--akz)}
+.nbmini{text-align:left}.nbmini img{width:100%;height:100%;object-fit:cover}.nbmini.neu .icon{width:24px;height:24px}
+.nbw button .icon{width:20px;height:20px}
+.chips.gross .chip{padding:9px 16px;font-size:14px}
+.tisch{position:relative;height:auto;min-height:220px;padding:14px;perspective:none}.tisch .fotobild{display:block;max-width:100%;max-height:52svh;width:auto;height:auto;box-shadow:0 8px 20px rgba(0,0,0,.4)}.leer.hell{color:#fff}
+.eckenfeld{position:absolute}.eckenfeld svg{position:absolute;inset:0;width:100%;height:100%}.eckenfeld polygon{fill:rgba(43,179,168,.22);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.ecke{position:absolute;width:44px;height:44px;translate:-50% -50%;border-radius:50%;touch-action:none;display:grid;place-items:center}.ecke::after{content:"";width:22px;height:22px;border-radius:50%;background:var(--akz);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#fototext{min-height:120px;margin:8px 0}
+.bonhaken{border:1px solid var(--line);border-radius:14px;margin:12px 0 0;padding:6px 12px 10px}.bonhaken legend{font-weight:600;font-size:13px;color:var(--navy);padding:0 4px}.bonhaken label{display:flex;align-items:center;gap:8px;padding:5px 0}.bonhaken small{color:var(--muted)}
+.bonartikel{margin-top:10px;font-size:14px}.bonartikel summary{cursor:pointer;color:var(--akz);font-weight:600}
+#druck{display:none}
+@media print{@page{size:A4;margin:0}body.druck-einzel>*:not(#druck){display:none!important}body.druck-einzel::before{display:none}body.druck-einzel #druck{display:block!important;padding:0!important}#druck .papier{width:210mm;max-width:none;height:296.5mm;aspect-ratio:auto;box-shadow:none;margin:0}.st{outline:0}}

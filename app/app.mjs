@@ -7,6 +7,8 @@ import './kalender.mjs';
 import { einkaufDeuter, zeileZiehen } from './einkauf.mjs';
 import './rezepte.mjs';
 import './geld.mjs';
+import { blattZiehen, aufraeumen } from './blatt.mjs';
+import './bon.mjs';
 import './rechner.mjs';
 import { verarbeite, hoerAuf, sprechFenster } from './sprechen.mjs';
 import './einstellungen.mjs';
@@ -44,7 +46,7 @@ export const zugAb = (ev) => ({ bewege, ende, ab, halten = false }) => {
   const h = (e) => { if (e.pointerId !== ev.pointerId) return; weg(); if (an) { gezogen = true; setTimeout(() => { gezogen = false; }, 60); ende?.(e); } }, c = () => { weg(); if (an) (ab || ende)?.(); };
   addEventListener('pointermove', m); addEventListener('pointerup', h); addEventListener('pointercancel', c); addEventListener('touchmove', still, { passive: false });
 };
-export const ZIEHEN = [zeileZiehen];
+export const ZIEHEN = [blattZiehen, zeileZiehen];
 const mikStellen = () => { const k = $('#mikfrei'), o = Z.wahl.mikOrt; if (!o) return; Object.assign(k.style, { left: Math.max(4, Math.min(innerWidth - 62, o[0] * innerWidth)) + 'px', top: Math.max(4, Math.min(innerHeight - 62, o[1] * innerHeight)) + 'px', right: 'auto', bottom: 'auto' }); };
 const griffStellen = () => { const s = $('#sg'), g = Z.wahl.griff; if (!g) return; s.style.top = Math.max(60, Math.min(innerHeight - 170, g.y * innerHeight)) + 'px'; s.classList.toggle('links', g.links); };
 document.addEventListener('pointerdown', (ev) => {
@@ -64,7 +66,7 @@ const dauerhaft = await oeffnen(); for (const b of BEREICHE) await bereichLesen(
 const umgezogen = await umziehen(); buehne.zeig(); mikStellen(); griffStellen(); history.replaceState({ z: S.ansicht }, '');
 beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fensterOffen() && !$('#main :is(input,textarea,[contenteditable]):focus')) buehne.zeig(); });
 if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.'); else if (umgezogen) toast(`${umgezogen} Zettel aus dem Küchenzettel liegen jetzt bei den Notizen.`);
-navigator.storage?.persist?.().catch(() => {});
+setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
 laeuten(toast); setInterval(() => laeuten(toast), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { laeuten(toast); if (!fensterOffen()) kopf(); } });
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.Capacitor?.isNativePlatform?.()) {
   const lief = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').catch((f) => console.warn(f));

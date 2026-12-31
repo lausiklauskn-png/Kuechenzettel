@@ -81,7 +81,12 @@ main{grid-column:2;padding:24px 28px}
 .zeile .mitte{flex:1;min-width:0}
 .zeile strong{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zeile small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zeile .unten{display:flex;gap:6px;flex:1 1 100%;align-items:center;flex-wrap:wrap}
+.zeile .unten select{flex:1 1 150px!important}
 .art{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:9.5px;font-weight:700;flex:none;background:var(--blue);color:var(--navy2)}
+.art.PDF{background:#fdeeee;color:#a43030}
+.art.JPG{background:var(--tealsoft);color:var(--teal)}
+.art.DOCX{background:#e6f0fc;color:#185abd}
 .haken{width:20px;height:20px;accent-color:var(--akz);flex:none}
 .leiste{position:sticky;bottom:calc(84px + var(--sicher-unten,0px));margin-top:12px;background:var(--navy);color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0b315433}
 @media(min-width:1000px){
@@ -105,6 +110,9 @@ main{grid-column:2;padding:24px 28px}
 .fkopf small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
 .blatt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px;min-height:100px;overflow-wrap:anywhere}
 .blatt b{display:block;font-size:15px;margin:6px 0;color:var(--navy)}
+.angaben{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13.5px;margin:12px 0}
+.angaben dt{color:var(--muted)}
+.angaben dd{margin:0}
 .reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sicher-unten,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:13.5px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .toast:empty{display:none}
@@ -119,18 +127,26 @@ textarea.feld{width:100%;min-height:96px;resize:vertical;display:block}
 @media(min-width:640px){
 
 }
+#druck{display:none}
 @media print{
 body{background:#fff}
 body::before,.nav,.werkleiste,.kopfknoepfe,.toast,#fensterort,#menueort,.leiste{display:none!important}
 .app{display:block;padding:0}
 .kopf{position:static;background:none;border:0}
+body.druck-einzel .app{display:none}
+body.druck-einzel #druck{display:block;padding:10mm;font-size:12pt}
+#druck h1{font-size:18pt;margin-bottom:4mm}
+#druck dl{display:grid;grid-template-columns:auto 1fr;gap:2mm 6mm;margin:6mm 0}
+#druck dd{margin:0}
 }
 @media(prefers-reduced-motion:reduce){
 *{transition:none!important;animation:none!important}
 }
 .wo{display:grid;gap:6px}
+.wo.unten{margin-top:10px;gap:10px}
 @media(min-width:860px){
 .wo{grid-template-columns:minmax(0,1fr) auto minmax(0,1.5fr) auto minmax(0,1.2fr);align-items:center;gap:10px}
+.wo.unten{grid-template-columns:1fr 1fr}
 }
 .schalter{display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:12px}
 .knopf{min-height:30px;padding:4px 13px}
@@ -152,12 +168,15 @@ textarea.feld{min-height:58px;max-height:60vh;field-sizing:content}
 .fassung{cursor:pointer}
 .fassung.neu{background:#087f7a;color:#fff;border-color:#087f7a;font-weight:700}
 .rund.hinein{color:#107c41}
+.rund.hinaus{color:#c0262d}
 .suchknopf{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--muted)}
 .suchknopf:hover{background:var(--fl);color:var(--akz)}
 .suchknopf[hidden]{display:none}
 .suchknopf .icon{width:18px;height:18px}
 .suchknopf.an{background:#c0262d;color:#fff;animation:puls 1.2s infinite}
 @keyframes puls{50%{box-shadow:0 0 0 6px rgba(192,38,45,.18)}}
+.zeile small.stelle{white-space:normal;overflow:visible;margin-top:4px;color:var(--text,#223);font-size:12.5px;line-height:1.35}
+.fenster.leser{max-width:920px;max-height:96vh;max-height:96svh}
 @media(max-width:699px){
 
 }
@@ -370,6 +389,7 @@ form.laeuft [data-ord-legen]:disabled{opacity:.85}
 @media(prefers-reduced-motion:reduce){
 
 }
+.zeile small.stelle{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:699px){
 
 }

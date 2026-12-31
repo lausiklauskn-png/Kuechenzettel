@@ -18,6 +18,8 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/notizen.mjs`, `kalender.mjs`, `einkauf.mjs`, `sprechen.mjs` … | je Werkzeug eine Datei |
 | `app/nachrichten.mjs` | verschlüsselte Nachrichten, unter Einstellungen; derselbe Schlüssel wie früher (`kz_state_v1`) |
 | `app/geld.mjs`, `rechner.mjs`, `rezepte.mjs`, `bibliothek.mjs` | Portemonnaie, Rechner, Aus Rezept einkaufen, gemeinsame Bibliothek (**liest nur**, eine Probe zählt die Schreibzugriffe) |
+| `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
+| `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf>`. ⛔ nie hier ändern |
 | `kern/` | Küchen-Kern aus Mein-Rezeptbuch (byte-gleich) und Haushaltsbuch der Privaten Akte (`haushalt/`, nur ohne Typen). ⛔ nie hier ändern, neu ziehen mit `node tools/kern-holen.mjs <rezeptbuch> <private-akte>`; Prüfsummen in `kern/HERKUNFT.json` |
 | `assets/akte.css`, `app/zeichen-akte.mjs` | aus der Privaten Akte, erzeugt mit `node tools/akte-stil.mjs <pfad>`. ⛔ nie von Hand; nach neuen Klassen neu erzeugen |
 | `assets/app.css` | nur was die Private Akte nicht hat |
@@ -41,6 +43,8 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu die Meldung „Eine neue Fassung ist da“ und „App neu laden“ in den
   Einstellungen (statt ⟳ in der Kopfleiste). Neue Dateien trägt `node tools/vorrat.mjs` in `sw.js` ein; `tests/rechnen.test.mjs` merkt es.
 - **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
+- **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.
+- **Neue Dateien im Speicher** meldet, wer sie benutzt, in `dateienBenutzt` an; sonst räumt `aufraeumen` sie nach einem Tag weg.
 - `package.json` und `app/fassung.mjs` nennen dieselbe Fassung.
 - **`comm-core/` ist eine byte-1:1-Kopie** — der Drift-Guard (`tools/drift-guard.mjs`,
   Teil von `npm test`) wacht darüber. Reift die Quelle, wird sie **dort** gepflegt und

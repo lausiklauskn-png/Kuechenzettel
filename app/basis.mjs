@@ -9,6 +9,8 @@ const P = { ...AKTE,
   plus: '<path d="M12 5v14M5 12h14"/>', weiter: '<path d="m9 5 7 7-7 7"/>', links: '<path d="m15 5-7 7 7 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
   start: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
   rezept: '<path d="M5 20h14M6 17V9a6 6 0 0 1 12 0v8ZM9 5l-1-2M15 5l1-2M12 4V2"/>', glas: '<path d="M5 4h14l-7 9ZM12 13v7M8 20h8M8 7h8"/>',
+  gerade: '<path d="m4 8 11-4 5 12-11 4Z" stroke-dasharray="2.500 2.500"/><path d="M7 6h10v12H7Z"/>', lesen: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M12 9v7"/>', text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  groesser: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500M11 8v6M8 11h6"/>', kleiner: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500M8 11h6"/>',
   laden: '<path d="M4 9h16l-1.500-5h-13ZM5 9v11h14V9M9 20v-6h6v6"/>',
   rad: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>' };
 export const ic = (n) => { if (!P[n]) throw new Error('Zeichen fehlt: ' + n); return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`; };

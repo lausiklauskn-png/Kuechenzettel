@@ -31,6 +31,8 @@ const EXPECTED = [
 // Gemeinsamer Rechenkern: gezogen und geprüft wird mit tools/kern-holen.mjs, die Prüfsummen stehen daneben.
 const HER = JSON.parse(readFileSync(join(ROOT, "kern/HERKUNFT.json"), "utf8"));
 for (const [f, sha] of Object.entries(HER.dateien)) EXPECTED.push({ file: "kern/" + f, sha, src: f.startsWith("haushalt/") ? "Private-Akte/src/" + f : "Mein-Rezeptbuch/kern/" + f });
+const VEN = JSON.parse(readFileSync(join(ROOT, "vendor/HERKUNFT.json"), "utf8"));
+for (const [f, sha] of Object.entries(VEN.dateien)) EXPECTED.push({ file: "vendor/" + f, sha, src: "Workflow-PDF (tools/vendor-holen.mjs)" });
 
 let ok = 0, bad = 0;
 for (const e of EXPECTED) {
