@@ -26,7 +26,6 @@ async function hoerZu(sag) {
 }
 export async function schwebenAn() {
   const p = P(); if (!p) return; if (!verdrahtet) { verdrahtet = true; await p.addListener('mikro', () => hoerZu()); await p.addListener('zurueck', () => { zurueck?.(); zurueck = null; sage({ text: 'Zurückgenommen.', rueck: '' }); }); await p.addListener('gut', () => { zurueck = null; sage({ text: W.hinweis, rueck: '' }); }); await p.addListener('kamera', () => TUN.neu()); }
-  TUN.sprechleiste = async () => { if (Z.wahl.schweben && await erlaubt()) return p.nachHinten(); Z.wahl.schweben = false; TUN.schweben(); };
   await p.an({ an: !!Z.wahl.schweben, ...W }).catch((f) => console.warn(f));
 }
 const erlaubt = async () => (await P().darf()).ueber;
@@ -35,7 +34,8 @@ TUN.schweben = async () => {
   if (!await mikrofon()) return toast('Das Mikrofon ist für den Notizblock nicht erlaubt.'); if (await erlaubt()) return schwebenEin();
   fenster('Mikrofon über anderen Apps', '<p>Android fragt dafür einmal nach der Erlaubnis „Über anderen Apps anzeigen“. Such dort den Notizblock und schalte ihn ein, dann komm zurück.</p><p class="klein">Der Knopf hört nur zu, wenn du ihn antippst. Aus anderen Apps liest er nichts.</p><div class="reihe"><button type="button" class="knopf" data-a="schwebdarf">Erlaubnis öffnen</button><button type="button" class="knopf hell" data-a="zu">Abbrechen</button></div>');
 };
-const schwebenEin = async () => { Z.wahl.schweben = true; await merke('wahl'); await schwebenAn(); TUN.zu(); buehne.zeig(); toast('Eingeschaltet. Sobald du den Notizblock verlässt, steht der runde Knopf da.', 'Jetzt ausprobieren', () => P().nachHinten()); };
+const schwebenEin = async () => { Z.wahl.schweben = true; await merke('wahl'); await schwebenAn(); TUN.zu(); buehne.zeig(); fenster('Mikrofon über anderen Apps', '<p>Eingeschaltet. Sobald du den Notizblock verlässt, steht der runde Knopf da.</p><p class="klein">Beim Ausprobieren geht der Notizblock in den Hintergrund.</p><div class="reihe"><button type="button" class="knopf" data-a="schwebprobe">Jetzt ausprobieren</button><button type="button" class="knopf hell" data-a="zu">Fertig</button></div>'); };
+TUN.schwebprobe = () => { zu(); P().nachHinten(); };
 TUN.schwebdarf = async () => { if ((await P().erlauben({})).ueber || await erlaubt()) return schwebenEin(); fenster('Noch nicht erlaubt', '<p>Ist der Schalter bei Android grau? Dann öffne die App-Info, tippe oben rechts auf die drei Punkte und dort auf „Eingeschränkte Einstellungen zulassen“. Danach geht es.</p><div class="reihe"><button type="button" class="knopf" data-a="schwebinfo">App-Info öffnen</button><button type="button" class="knopf hell" data-a="schwebdarf">Noch einmal</button></div>'); };
 TUN.schwebinfo = () => P().erlauben({ info: true });
 ZEILEN.push(() => P() && { k: 'schweben', z: 'mikro', t: 'Mikrofon über anderen Apps', a: 'schweben', an: !!Z.wahl.schweben, st: Z.wahl.schweben ? 'an ✓' : 'aus', art: Z.wahl.schweben ? 'gruen' : '' });

@@ -12,7 +12,7 @@ import { blattZiehen, aufraeumen } from './blatt.mjs';
 import './bon.mjs';
 import './rechner.mjs';
 import { verarbeite, hoerAuf, sprechFenster } from './sprechen.mjs';
-import { leisteZiehen } from './einstellungen.mjs';
+import { leisteZiehen, mikZiehen } from './einstellungen.mjs';
 import { zugAb, geordnet, ordnungZiehen } from './ziehen.mjs';
 import { internetAn, uebernehmen, zurueckgekommen, felderZurueck } from './internet.mjs';
 import { befehlDeuter } from './befehle.mjs';
@@ -25,7 +25,7 @@ import { umziehen } from './umzug.mjs';
 import { alsPaket } from './geraet.mjs';
 import { abgleichen as kalenderAbgleichen, amGeraet } from './kalender-geraet.mjs';
 
-WERKZEUGE.sprechen = { zeichen: 'mikro', name: 'Sprechen', farben: ['#e08a3c', '#a3520f'] };
+WERKZEUGE.sprechen = { zeichen: 'mikro', name: 'Sprechen', farben: ['#2bb3a8', '#0b3154'] };
 WERKZEUGE.tresor = { zeichen: 'schild', name: 'Tresor', farben: ['#3c5a8a', '#1d3557'], ton: ['#a9cff2', '#c9e2f7', '#dcedf5', '#0b3154', '#2f6ea8', '#e4eef7'] };
 DEUTER.unshift(suchDeuter, befehlDeuter); DEUTER.push(einkaufDeuter, notizDeuter);
 
@@ -36,8 +36,8 @@ ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1>${such
 FORMULAR.schnell = async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); };
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
-let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
-buehne.geh = (z) => { if (z === 'sprechen') { zu(); (TUN.sprechleiste || TUN.festhalten)(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
+let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); buehne.mik?.(); };
+buehne.geh = (z) => { if (z === 'sprechen') { zu(); TUN.festhalten(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
 TUN.zu = zu; TUN.geh = (e) => { if (e.dataset.ziel === 'start') frageWeg(); buehne.geh(e.dataset.ziel); };
 addEventListener('popstate', (e) => { zu(); hoerAuf(); S.kvoll = false; S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
 
@@ -48,12 +48,16 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (fe
   if (ev.key === 'Tab' && $('.fenster')) { const l = $$('.fenster :is(button,input,select,textarea,a[href],[contenteditable])').filter((x) => x.offsetParent && !x.disabled), a = l[0], z = l.at(-1); if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } } });
 
 /* ---------- Ziehen: Leiste, Mikrofon, Seitengriff, Zeilen ---------- */
-const ZIEHEN = [blattZiehen, leisteZiehen, einkaufZiehen, ordnungZiehen];
-const mikStellen = () => { const k = $('#mikfrei'), o = Z.wahl.mikOrt; if (!o) return; Object.assign(k.style, { left: Math.max(4, Math.min(innerWidth - 62, o[0] * innerWidth)) + 'px', top: Math.max(4, Math.min(innerHeight - 62, o[1] * innerHeight)) + 'px', right: 'auto', bottom: 'auto' }); };
+const ZIEHEN = [mikZiehen, blattZiehen, leisteZiehen, einkaufZiehen, ordnungZiehen];
+/** Stellt das freie Mikrofon an seinen Ort. Auf dem Notizblatt weicht es aus, solange es die Griffe des gewählten Stücks verdeckte. */
+const mikStellen = () => {
+  const k = $('#mikfrei'), o = Z.wahl.mikOrt, setz = (x, y) => Object.assign(k.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); if (k.hidden) return; k.style.cssText = ''; if (o) setz(Math.max(4, Math.min(innerWidth - 62, o[0] * innerWidth)), Math.max(4, Math.min(innerHeight - 62, o[1] * innerHeight)));
+  const g = S.ansicht === 'blatt' && S.stueck ? $$('#papier .st.an > button').map((e) => e.getBoundingClientRect()).filter((r) => r.width) : []; if (!g.length) return; const r = k.getBoundingClientRect(), frei = ([x, y]) => x >= 4 && y >= 4 && x <= innerWidth - 62 && y <= innerHeight - 62 && g.every((q) => q.right < x - 6 || q.left > x + 64 || q.bottom < y - 6 || q.top > y + 64); if (frei([r.left, r.top])) return;
+  const l = innerWidth - 66, ort = [[0, -70], [0, -140], [0, 70], [0, 140]].map(([x, y]) => [r.left + x, r.top + y]).concat([[8, r.top], [l, r.top], [8, r.top - 140], [l, r.top - 140]]).find(frei); if (ort) setz(...ort);
+}; buehne.mik = mikStellen; document.addEventListener('scroll', () => { if (S.ansicht === 'blatt') mikStellen(); }, { capture: true, passive: true });
 const griffStellen = () => { const s = $('#sg'), g = Z.wahl.griff; if (!g) return; s.style.top = Math.max(60, Math.min(innerHeight - 170, g.y * innerHeight)) + 'px'; s.classList.toggle('links', g.links); };
 document.addEventListener('pointerdown', (ev) => {
   if (ev.button) return; const zug = zugAb(ev);
-  const m = ev.target.closest('#mikfrei'); if (m) { const r = m.getBoundingClientRect(); return zug({ bewege: (dx, dy) => { Z.wahl.mikOrt = [(r.left + dx) / innerWidth, (r.top + dy) / innerHeight]; mikStellen(); }, ende: () => merke('wahl') }); }
   if (ev.target.closest('#griff')) return zug({ bewege: (dx, dy, e) => { Z.wahl.griff = { y: (e.clientY - 38) / innerHeight, links: e.clientX < innerWidth / 2 }; griffStellen(); }, ende: () => merke('wahl') });
   for (const f of ZIEHEN) if (f(ev, zug)) return;
 });

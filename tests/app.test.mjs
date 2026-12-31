@@ -35,7 +35,7 @@ try {
     ok(!p.fehler.length, "keine Fehler (Notizen)", p.fehler.join(" | "));
   })(),
   (async () => { /* Einkauf und Sprechen */
-    const p = await neu(); await p.evaluate(() => { window.__sag.push("Einkaufszettel bei Rossmann", "Shampoo, zwei Zahnbürsten und Küchenrolle"); }); await p.click('#werkleiste [data-ziel=sprechen]');
+    const p = await neu(); await p.evaluate(() => { window.__sag.push("Einkaufszettel bei Rossmann", "Shampoo, zwei Zahnbürsten und Küchenrolle"); }); await p.click('#mikfrei');
     await p.waitForFunction(() => __nb.Z.einkauf.eigene.length === 3, null, { timeout: 9000 }).catch(() => {}); await p.keyboard.press("Escape");
     const lad = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll(".laden")].map((l) => [l.dataset.laden, [...l.querySelectorAll("[data-zeile]")].map((z) => z.querySelector(".was").textContent.trim() + "|" + z.querySelector("b").textContent)])));
     let l = await lad(); ok(l.Rossmann?.length === 3 && l.Rossmann.includes("Zahnbürsten|2") && !l.Supermarkt.length, "erst der Laden, dann die Sachen, gesprochen", JSON.stringify(l));

@@ -1,5 +1,5 @@
 import { $, $$, esc, ic, fenster, zu, toast } from './basis.mjs';
-import { Z, S, WERKZEUGE, ANSICHT, TUN, buehne, merke } from './lage.mjs';
+import { Z, S, WERKZEUGE, ANSICHT, TUN, buehne, merke, mikLage } from './lage.mjs';
 import { wegName } from './sprechen.mjs';
 import { sichern, dateiEinlesen } from './sicherung.mjs';
 import { kopf, leiste } from './kopf.mjs';
@@ -19,7 +19,7 @@ export const abschnitte = (name, l) => `<div class="abschnitte" data-ordnung="${
 function liste() {
   const schalter = (k, z, t, an, a, d = '') => ({ k, z, t, a, d, an: !!an, st: an ? 'an ✓' : 'aus', art: an ? 'gruen' : '' }), wahl = (k, z, t) => schalter(k, z, t, Z.wahl[k], 'schalter', k), bed = bedStand(), tag = Z.wahl.gesichert && new Date(Z.wahl.gesichert).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' }), kal = Z.wahl.geraetekal;
   return [{ k: 'sicherung', z: 'datei', t: 'Sicherung', a: 'sicherung', st: tag || 'noch nie' }, schalter('internet', internetAn() ? 'wlan' : 'wlanaus', 'Internet für die App', internetAn(), 'internet'),
-    { k: 'sprechwahl', z: 'mikro', t: 'Spracherkennung', a: 'sprechwahl', st: wegName() }, wahl('mikfrei', 'mikro', 'Schwebendes Mikrofon'), ...ZEILEN.map((f) => f()).filter(Boolean),
+    { k: 'sprechwahl', z: 'mikro', t: 'Spracherkennung', a: 'sprechwahl', st: wegName() }, { k: 'mikwahl', z: 'mikro', t: 'Mikrofon', a: 'mikwahl', st: mikLage() }, ...ZEILEN.map((f) => f()).filter(Boolean),
     plugin('FamilienakteKalender') && { k: 'kalender', z: 'kalender', t: 'Kalender des Geräts', a: 'kalgeraet', st: kal ? `${kal.name} ✓` : 'aus', art: kal ? 'gruen' : '' }, wahl('melden', 'glocke', 'Erinnerungen melden'),
     { k: 'suche', z: 'lupe', t: 'Suche nach Bedeutung', a: 'bedwahl', st: bed, art: /✓/.test(bed) ? 'gruen' : /nicht/.test(bed) ? 'rot' : '' }, { k: 'farbe', z: 'palette', t: 'Farbe', a: 'farbe', st: Z.wahl.farbe ? farbName(Z.wahl.farbe) : Object.keys(Z.wahl.farben || {}).length ? 'eigene' : 'ab Werk' }, { k: 'mehr', z: 'mehr', t: 'Knöpfe der Leiste', a: 'mehr', st: Z.wahl.leiste ? 'eigene' : 'ab Werk' },
     schalter('knoten', 'knoten', 'Mycel und Siegel', knotenAn(), 'knoten'), { k: 'nachrichten', z: 'brief', t: 'Verschlüsselte Nachrichten', a: 'nachrichten', st: '' }, { k: 'fassung', z: 'neu', t: 'Updates', a: 'fassung', st: updateDa() ? `${updateDa()} da?` : FASSUNG, art: updateDa() ? 'rot' : '' }, { k: 'recht', z: 'karte', t: 'Impressum & Datenschutz', a: 'recht', st: '' }].filter(Boolean);
@@ -49,12 +49,26 @@ TUN.mehr = () => { zu(); const an = leiste();
   <div class="munten"><button type="button" data-a="geh" data-ziel="einstellungen">${ic('regler')}Einstellungen</button><button type="button" data-a="farbe"><i class="farbscheibe"></i>Farbe</button><button type="button" data-a="suchauf">${ic('lupe')}Suchen</button><button type="button" data-a="recht">${ic('karte')}Impressum & Datenschutz</button>${Z.wahl.leiste ? `<button type="button" data-a="leistezurueck">${ic('zurueck')}Leiste zurücksetzen</button>` : ''}</div></div></div>`; { const r = $('.mraster'); for (let n = 4; n > 1 && r.scrollWidth > r.clientWidth; ) r.style.setProperty('--sp', --n); } $('#mehrmenue').style.setProperty('--oben', Math.round($('#kopf').getBoundingClientRect().bottom) + 'px'); };
 TUN.leistezurueck = () => { const war = Z.wahl.leiste; Z.wahl.leiste = null; merke('wahl'); kopf(); TUN.mehr(); toast('Alle Knöpfe stehen wieder oben.', 'Rückgängig', () => leisteSetzen(war)); };
 const leisteSetzen = (l) => { Z.wahl.leiste = l; Z.wahl.gezeigt = Object.fromEntries(Object.keys(WERKZEUGE).map((x) => [x, 1])); merke('wahl'); const offen = !!$('#mehrmenue'); kopf(); if (offen) TUN.mehr(); };
+/* ---------- Das allgemeine Mikrofon: frei schwebend oder oben in der Leiste verankert. Antippen öffnet immer das Sprechfenster. ---------- */
+/** reihe: neue Folge der Leiste (beim Verankern), ort: wo es frei steht, als [x, y] in Teilen des Schirms */
+function mikSetzen(lage, { reihe, ort } = {}) { Z.wahl.mik = lage; if (ort !== undefined) Z.wahl.mikOrt = ort; if (reihe) leisteSetzen(reihe); else { merke('wahl'); const offen = !!$('#mehrmenue'); kopf(); if (offen) TUN.mehr(); } buehne.mik?.(); }
+const inLeiste = (x, y) => { const b = $('#werkleiste').getBoundingClientRect(); return y < b.bottom + 14 && y > b.top - 30 && x > b.left - 30 && x < b.right + 30; };
+/** Das freie Mikrofon ziehen: über der Leiste zeigt ein Strich den Platz, Loslassen verankert es dort; sonst bleibt es, wo man es loslässt. */
+export function mikZiehen(ev, zug) {
+  const m = ev.target.closest('#mikfrei'); if (!m) return false; const r = m.getBoundingClientRect(), vorher = Z.wahl.mikOrt; let ziel = null, drin = false; const weg = () => { marken(); $('#werkleiste').classList.remove('ziel-in'); };
+  zug({ bewege: (dx, dy, e) => { Z.wahl.mikOrt = [(r.left + dx) / innerWidth, (r.top + dy) / innerHeight]; buehne.mik(); drin = inLeiste(e.clientX, e.clientY); $('#werkleiste').classList.toggle('ziel-in', drin); ziel = drin ? neben($$('#werkleiste .werk'), e.clientX, e.clientY) : (marken(), null); }, ab() { weg(); Z.wahl.mikOrt = vorher; buehne.mik(); },
+    ende() { weg(); if (!drin) return merke('wahl'); const l = leiste().filter((x) => x !== 'sprechen'); mikSetzen('oben', { ort: vorher, reihe: ziel ? setzen(l, 'sprechen', ziel.el.dataset.werk, ziel.nach) : [...l, 'sprechen'] }); toast('Das Mikrofon steht jetzt oben. Zieh es heraus, dann ist es wieder frei.'); } });
+  return true;
+}
+TUN.mikwahl = (e) => { const k = e?.dataset?.k; if (k) { const o = Z.wahl.mikOrt; mikSetzen(k, { ort: o && o[1] * innerHeight < $('#kopf').getBoundingClientRect().bottom ? null : o }); buehne.zeig(); }
+  fenster('Mikrofon', `<div class="chips gross" role="radiogroup" aria-label="Mikrofon">${[['frei', 'Frei beweglich'], ['oben', 'Oben in der Leiste'], ['aus', 'Aus']].map(([w, t]) => `<button type="button" class="chip" role="radio" aria-checked="${mikLage() === w}" aria-pressed="${mikLage() === w}" data-a="mikwahl" data-k="${w}">${t}</button>`).join('')}</div>`, { fokus: false }); };
 export function leisteZiehen(ev, zug) {
   const el = ev.target.closest('[data-werk]'); if (!el) return false; const k = el.dataset.werk, oben = !!el.closest('#werkleiste'), name = WERKZEUGE[k].name; let g = null, ziel = null, drin = false, tief = false, menue = false;
   const schauen = (x, y) => { const b = $('#werkleiste').getBoundingClientRect(), m = $('#mehrmenue')?.getBoundingClientRect(); drin = y < b.bottom + 14 && y > b.top - 30 && x > b.left - 30 && x < b.right + 30; tief = y > b.bottom + 24; menue = !!m && y > m.top && y < m.bottom && x > m.left && x < m.right; $('#werkleiste').classList.toggle('ziel-in', drin); ziel = drin ? neben($$('#werkleiste .werk'), x, y) : (marken(), null); };
   zug({ halten: !oben && ev.pointerType !== 'mouse', greif() { g = geist(oben ? el : el.querySelector('.werk'), ev, schauen); }, bewege: (dx, dy, e) => g.mit(e), ab() { g.weg(); $('#werkleiste').classList.remove('ziel-in'); },
-    ende(e) { schauen(e.clientX, e.clientY); g.weg(); $('#werkleiste').classList.remove('ziel-in'); const l = leiste(), war = l.includes(k); if (drin) { const n = ziel ? setzen(l, k, ziel.el.dataset.werk, ziel.nach) : [...l.filter((x) => x !== k), k]; leisteSetzen(n); if (!war) toast(`${name} steht jetzt oben.`); return; }
-      if (!war || (oben ? !tief : !menue || !document.elementFromPoint(e.clientX, e.clientY)?.closest('.mraster .aus'))) return; leisteSetzen(l.filter((x) => x !== k)); toast(`${name} ist nicht mehr oben. Du findest es unter den drei Punkten.`, 'Rückgängig', () => leisteSetzen(l)); } });
+    ende(e) { schauen(e.clientX, e.clientY); g.weg(); $('#werkleiste').classList.remove('ziel-in'); const l = leiste(), war = l.includes(k); if (drin) { const n = ziel ? setzen(l, k, ziel.el.dataset.werk, ziel.nach) : [...l.filter((x) => x !== k), k]; if (k === 'sprechen') mikSetzen('oben', { reihe: n }); else leisteSetzen(n); if (!war) toast(`${name} steht jetzt oben.`); return; }
+      if (!war || (oben ? !tief : !menue || !document.elementFromPoint(e.clientX, e.clientY)?.closest('.mraster .aus'))) return;
+      if (k === 'sprechen') { mikSetzen('frei', { ort: oben ? [(e.clientX - 29) / innerWidth, (e.clientY - 29) / innerHeight] : Z.wahl.mikOrt }); return toast('Das Mikrofon ist wieder frei.', 'Rückgängig', () => mikSetzen('oben', { reihe: l })); } leisteSetzen(l.filter((x) => x !== k)); toast(`${name} ist nicht mehr oben. Du findest es unter den drei Punkten.`, 'Rückgängig', () => leisteSetzen(l)); } });
   return true;
 }
 /* Sicherung, Nachrichten, Rechtliches */

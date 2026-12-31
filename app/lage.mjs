@@ -3,8 +3,10 @@ import { sichere } from './speicher.mjs';
 import { toast } from './basis.mjs';
 export const Z = {
   notizen: [], einkauf: { laeden: { Supermarkt: [] }, eigene: [], posten: [], haken: {} },
-  wahl: { leiste: null, nav: true, mikfrei: true, mikOrt: null, griff: null, farbe: '', sprache: 'de-DE', sprechWeg: 'browser', stufe: '', melden: false, kalArt: 'Monat', gezeigt: {} },
+  wahl: { leiste: null, nav: true, mik: '', mikOrt: null, griff: null, farbe: '', sprache: 'de-DE', sprechWeg: 'browser', stufe: '', melden: false, kalArt: 'Monat', gezeigt: {} },
 };
+/** Wo das allgemeine Mikrofon steht: 'frei' (schwebt), 'oben' (in der Leiste) oder 'aus'. Bis 0.7.4 gab es nur an und aus (mikfrei). */
+export const mikLage = () => Z.wahl.mik || (Z.wahl.mikfrei === false ? 'aus' : 'frei');
 export const S = { ansicht: 'start', filter: 'alle', ktag: '', kd: new Date(), laden: '' };
 /** Werkzeuge: Kennung → { zeichen, name, farben: [hell, dunkel], ton: [k1, k2, k3, schrift, akz, fl] } in der Reihenfolge der Leiste. */
 export const WERKZEUGE = {};
