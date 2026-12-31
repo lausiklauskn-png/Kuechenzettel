@@ -106,8 +106,8 @@
       "Please type a description first.",
     "Module 02/03 nicht geladen.":
       "Modules 02/03 are not loaded.",
-    "Lade Sprachmodell (einmalig ~30 MB)":
-      "Loading language model (~30 MB, once)",
+    "Lade Sprachmodell (einmalig ~135 MB)":
+      "Loading language model (~135 MB, once)",
     "Erzeuge / lade Identität …":
       "Creating / loading identity …",
     "Identität: {0} — initialisiere Embedding …":
@@ -146,8 +146,8 @@
       "Create identity & spore",
     "🔑 Eigene Identität & Spore":
       "🔑 Your own identity & spore",
-    "Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~30 MB (Modul 03, einmalig).":
-      "Creates an SBKIM identity <b>in the browser</b> (Ed25519, IndexedDB) — the private key never leaves this browser. Fit for emergencies: create and back up a <b>new</b> spore/identity at any time. The first embedding downloads ~30 MB (module 03, once).",
+    "Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~135 MB (Modul 03, einmalig).":
+      "Creates an SBKIM identity <b>in the browser</b> (Ed25519, IndexedDB) — the private key never leaves this browser. Fit for emergencies: create and back up a <b>new</b> spore/identity at any time. The first embedding downloads ~135 MB (module 03, once).",
     "<b>Identität erzeugen</b> — Ed25519-Schlüsselpaar, nodeId aus dem Public Key.":
       "<b>Create identity</b> — Ed25519 key pair, nodeId derived from the public key.",
     "Identität erzeugen":
@@ -178,12 +178,14 @@
       "nodeId: {0}",
     "Modul 02/03 nicht geladen.":
       "Modules 02/03 are not loaded.",
-    "Modell lädt  {0}  {1} %  (~30 MB einmalig)":
-      "Model loading  {0}  {1} %  (~30 MB, once)",
+    "Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen.":
+      "Language model not loaded — nothing is downloaded without your yes.",
+    "Modell lädt  {0}  {1} %  (~135 MB einmalig)":
+      "Model loading  {0}  {1} %  (~135 MB, once)",
     "Modell geladen ✓":
       "Model loaded ✓",
-    "Lade Embedding-Modell (~30 MB, einmalig) …":
-      "Loading embedding model (~30 MB, once) …",
+    "Lade Embedding-Modell (~135 MB, einmalig) …":
+      "Loading embedding model (~135 MB, once) …",
     "Spore erzeugt + ⬇ (nodeId={0}). Nach sbkim/spore.json committen.":
       "Spore created + ⬇ (nodeId={0}). Commit it to sbkim/spore.json.",
     "Spore erzeugt + ⬇ (nodeId={0})  ·  Vektor aus {1} eigenen Inhalten. Nach sbkim/spore.json committen.":
@@ -266,7 +268,7 @@
     "Beschreibung übernehmen → Vektor & Spore neu signieren",
     "Bitte zuerst eine Beschreibung eintippen.",
     "Module 02/03 nicht geladen.",
-    "Lade Sprachmodell (einmalig ~30 MB)",
+    "Lade Sprachmodell (einmalig ~135 MB)",
     "Erzeuge / lade Identität …",
     "Identität: {0} — initialisiere Embedding …",
     "Berechne semantischen Vektor (384-dim) …",
@@ -290,7 +292,7 @@
     /* Wizard-Dialog */
     "Identität & Spore erzeugen",
     "🔑 Eigene Identität & Spore",
-    "Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~30 MB (Modul 03, einmalig).",
+    "Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~135 MB (Modul 03, einmalig).",
     "<b>Identität erzeugen</b> — Ed25519-Schlüsselpaar, nodeId aus dem Public Key.",
     "Identität erzeugen",
     "<b>Spore signieren + herunterladen</b> — mit echtem 384-dim domainVector. Dieselbe Spore wie im Verbinden-Fenster: eine Kennung, ein Eintrag im Netz. Du signierst hier ODER dort, nicht in beiden.",
@@ -308,9 +310,10 @@
     "nodeId: {0}",
     /* Schritt 2 */
     "Modul 02/03 nicht geladen.",
-    "Modell lädt  {0}  {1} %  (~30 MB einmalig)",
+    "Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen.",
+    "Modell lädt  {0}  {1} %  (~135 MB einmalig)",
     "Modell geladen ✓",
-    "Lade Embedding-Modell (~30 MB, einmalig) …",
+    "Lade Embedding-Modell (~135 MB, einmalig) …",
     "Spore erzeugt + ⬇ (nodeId={0}). Nach sbkim/spore.json committen.",
     "Spore erzeugt + ⬇ (nodeId={0})  ·  Vektor aus {1} eigenen Inhalten. Nach sbkim/spore.json committen.",
     /* Schritt 3 */
@@ -667,6 +670,15 @@
     } catch (e) { return []; }   // eine App, die wirft, verliert nur den Inhalts-Weg
   }
 
+  // Kein Download ohne Ja: Modul 03 fragt mit Größe (ältere Fassung: wie bisher).
+  function modellMitJa() {
+    var e = window.SbkimEmbedding;
+    if (typeof e.ladeMitJa !== "function") return e.init();
+    return e.ladeMitJa().then(function (ja) {
+      if (!ja) throw new Error(T("Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen."));
+    });
+  }
+
   /* Liefert { vec, quelle, anzahl }. `quelle` wandert als embeddingSource in die
      Spore. Der Rückfall auf die Beschreibung ist in BEIDE Richtungen fail-soft:
      keine Schnipsel ODER ein Fehler beim Rechnen → Beschreibung, kein Abbruch. */
@@ -739,7 +751,7 @@
     var onProg = function (ev) {
       var d = ev && ev.detail; if (!d) return;
       var pct = (typeof d.progress === "number") ? " " + Math.round(d.progress) + "%" : "";
-      say(T("Lade Sprachmodell (einmalig ~30 MB)") + pct + " …");
+      say(T("Lade Sprachmodell (einmalig ~135 MB)") + pct + " …");
     };
     window.addEventListener("sbkim:embedding-progress", onProg);
     say(T("Erzeuge / lade Identität …"));
@@ -747,7 +759,7 @@
        Wizards. generateOwnSpore unten signiert mit dem aktiven; ohne diese Zeile
        meldete die Statuszeile eine andere nodeId als die, die danach unterschrieb. */
     aktivesFach().then(function (fach) { return window.SbkimSpore.getOrCreateIdentity(fach); })
-      .then(function (id) { say(Tf("Identität: {0} — initialisiere Embedding …", id.nodeId)); return window.SbkimEmbedding.init(); })
+      .then(function (id) { say(Tf("Identität: {0} — initialisiere Embedding …", id.nodeId)); return modellMitJa(); })
       .then(function () { return vektorFuerSpore(beschreibung, say); })
       .then(function (v) {
         var arr = Array.from(v.vec);
@@ -883,7 +895,7 @@
     dlg.innerHTML =
       '<h3 style="margin:0 0 .3em;color:#F5E6B8">' + T("🔑 Eigene Identität & Spore") + '</h3>' +
       '<p style="color:#9aa7b6;margin:.2em 0 1em;font-size:.88rem">' +
-        T("Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~30 MB (Modul 03, einmalig).") +
+        T("Erzeugt eine SBKIM-Identität <b>im Browser</b> (Ed25519, IndexedDB) — der private Schlüssel verlässt diesen Browser nie. Notfall-tauglich: jederzeit eine <b>neue</b> Spore/Identität erzeugen und sichern. Erstes Embedding lädt ~135 MB (Modul 03, einmalig).") +
       '</p>' +
       '<ol style="padding-left:1.1rem;line-height:1.5;font-size:.9rem">' +
         schritt(1, T("<b>Identität erzeugen</b> — Ed25519-Schlüsselpaar, nodeId aus dem Public Key."),
@@ -942,14 +954,14 @@
         if (typeof d.progress === "number" && isFinite(d.progress)) {
           var pct = Math.max(0, Math.min(100, Math.round(d.progress)));
           var filled = Math.round(pct / 5);
-          out("#sbwiz-o2", Tf("Modell lädt  {0}  {1} %  (~30 MB einmalig)",
+          out("#sbwiz-o2", Tf("Modell lädt  {0}  {1} %  (~135 MB einmalig)",
             "█".repeat(filled) + "░".repeat(20 - filled), pct));
         } else if (d.status === "done" || d.status === "ready") {
           out("#sbwiz-o2", T("Modell geladen ✓"));
         }
       };
       window.addEventListener("sbkim:embedding-progress", onProg);
-      out("#sbwiz-o2", T("Lade Embedding-Modell (~30 MB, einmalig) …"));
+      out("#sbwiz-o2", T("Lade Embedding-Modell (~135 MB, einmalig) …"));
       var quelle = String(c.domainDescription || "") + ". " + (c.domainKeywords || []).join(", ");
       /* ⚠ DERSELBE WEG WIE „NEU SIGNIEREN" — DER INHALT SCHLÄGT DIE
          SELBSTBESCHREIBUNG. Bis zum 2026-09-16 stand hier ein nacktes
@@ -968,7 +980,7 @@
          unberührt, ohne dass sie jemand austragen müsste. Eine Sperre, die
          nichts sperrt, sieht aus wie Schutz. */
       var s2Quelle = "description", s2Anzahl = 0;
-      window.SbkimEmbedding.init()
+      modellMitJa()
         .then(function () { return vektorFuerSpore(quelle, function (m) { out("#sbwiz-o2", m); }); })
         .then(function (v) {
           var arr = Array.from(v.vec);

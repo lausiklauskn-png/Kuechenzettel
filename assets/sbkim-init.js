@@ -7,8 +7,9 @@
  * Schublade `kuechenzettel` (steht zusätzlich im <head>, weil Modul 01 den Wert
  * beim Laden liest), eigener Name, eigenes Band.
  *
- *  - Modul 05b steht NICHT in der Kette, sondern als eigene
- *    `<script type="module">`-Zeile in index.html (Sage PFLICHT_MODULE, Falle 2).
+ *  - Modul 05b steht NICHT in der Kette (Sage PFLICHT_MODULE, Falle 2): es ist ein
+ *    ES-Modul. Es steht auch nicht in index.html, sondern kommt von hier als
+ *    `type="module"`, damit bei ausgeschaltetem Knoten gar nichts davon lädt.
  *  - Jede Kettendatei trägt dieselbe `?v=` wie Seite und Vorrat.
  *  - Der Knoten ist vom Nachrichten-Teil (comm-core) getrennt: eigene Schublade
  *    `sbkim_kuechenzettel`, eigener Schlüssel; die Notizen und `kz_state_v1`
@@ -90,7 +91,7 @@
   if (!window.SBKIM_MODEL_ROOT) window.SBKIM_MODEL_ROOT = "https://family-projekt.de/models/";
 
   /* ---- Die Kette, kanonische Reihenfolge (Sage docs/PFLICHT_MODULE.md) ---- */
-  var V = "?v=11";
+  var V = "?v=12";
   var KANON = [
     ["",       "modules/01_storage.js" + V],
     ["",       "modules/02_spore.js" + V],
@@ -106,6 +107,58 @@
     ["",       "modules/16b_andock_wizard.js" + V]    // Andock-Werkzeug IM Siegel
   ];
   window.KZ_KETTE = KANON.map(function (k) { return k[1]; });
+
+  var relaisDa = new Promise(function (fertig) {
+    var s = document.createElement("script");
+    s.type = "module"; s.src = "./modules/05b_nostr_relay.js" + V;
+    s.onload = s.onerror = fertig;
+    document.head.appendChild(s);
+  });
+
+  /* ---- Verbinden ohne Visitenkarte -----------------------------------------
+     Modul 23 antwortet darauf mit einem Satz für Entwickler. Hier wird vorher
+     nachgesehen, einfach gesagt, was fehlt, und der Weg dorthin angeboten. */
+  var OHNE_KARTE = "Dafür braucht der Notizblock zuerst eine eigene Visitenkarte.";
+  async function hatKarte() {
+    /* Lässt sich der Stand nicht lesen, entscheidet Modul 23 selbst. */
+    try { var k = await window.SbkimSpore.getOwnSpore(); return !!(k && k.id); } catch (_e) { return true; }
+  }
+  function werkstattAuf() {
+    var wappen = document.getElementById("sbkim-siegel-badge"), modal = document.getElementById("sbkim-siegel-modal");
+    if (wappen && !(modal && modal.getClientRects().length)) wappen.click();
+    var n = 0, uhr = setInterval(function () {
+      var k = document.getElementById("sbkim-si-open");
+      if (k) k.click();
+      if (k || ++n > 40) clearInterval(uhr);
+    }, 50);
+  }
+  function kartenHinweis() {
+    var panel = document.getElementById("sbkim-rdv-panel");
+    if (!panel || document.getElementById("nb-ohne-karte")) return;
+    var kasten = document.createElement("div"), satz = document.createElement("p"), knopf = document.createElement("button");
+    kasten.id = "nb-ohne-karte"; kasten.setAttribute("role", "status");
+    kasten.style.cssText = "margin:8px 0;padding:10px;border:1px solid #e8b33a;border-radius:8px;font-size:.85rem;line-height:1.45";
+    satz.style.margin = "0 0 8px";
+    satz.textContent = OHNE_KARTE + " Im nächsten Fenster zuerst „Identität erzeugen“ antippen, dann „Spore erzeugen“. Danach hier noch einmal verbinden.";
+    knopf.type = "button"; knopf.textContent = "Visitenkarte anlegen";
+    knopf.style.cssText = "padding:8px 12px;border-radius:8px;border:1px solid #6ee7d3;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer";
+    knopf.addEventListener("click", werkstattAuf);
+    kasten.appendChild(satz); kasten.appendChild(knopf);
+    panel.insertBefore(kasten, panel.children[1] || null);
+    kasten.scrollIntoView({ block: "nearest" });
+  }
+  function ohneKarteAbfangen(R) {
+    ["connectAndAnnounce", "announce"].forEach(function (n) {
+      var wie = R[n];
+      if (typeof wie !== "function") return;
+      R[n] = async function () {
+        var alt = document.getElementById("nb-ohne-karte");
+        if (await hatKarte()) { if (alt) alt.remove(); return wie.apply(R, arguments); }
+        kartenHinweis();
+        return { ok: false, created: false, reason: OHNE_KARTE };
+      };
+    });
+  }
 
   function pause(f) {
     if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(f, { timeout: 500 });
@@ -189,7 +242,8 @@
 
       /* Rendezvous: `init()` baut NICHTS auf und ruft NICHTS. Angemeldet wird
          erst auf Klick. `ensureIdentity` ABSICHTLICH NICHT (netzweite Stufe 0b). */
-      if (window.SbkimRendezvous) { try { window.SbkimRendezvous.init({ nodeName: anzeigeName(), dbSuffix: NETZ.dbSuffix }); } catch (_e) {} }
+      await relaisDa;
+      if (window.SbkimRendezvous) { ohneKarteAbfangen(window.SbkimRendezvous); try { window.SbkimRendezvous.init({ nodeName: anzeigeName(), dbSuffix: NETZ.dbSuffix }); } catch (_e) {} }
       if (window.SbkimRendezvousUI) { try { window.SbkimRendezvousUI.init({ nodeName: anzeigeName(), dbSuffix: NETZ.dbSuffix }); } catch (_e) {} }
 
       geraetenameFeldEinhaengen();

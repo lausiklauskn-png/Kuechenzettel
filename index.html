@@ -31,7 +31,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="./assets/akte.css">
 <link rel="stylesheet" href="./assets/app.css">
-<link rel="stylesheet" href="./assets/sbkim.css?v=11">
+<link rel="stylesheet" href="./assets/sbkim.css?v=12">
 <!-- vorab: alles, was der Start braucht, auf einmal statt nacheinander (tools/vorrat.mjs) -->
 <link rel="modulepreload" href="./app/abgleich-teile.mjs">
 <link rel="modulepreload" href="./app/app.mjs">
@@ -137,8 +137,7 @@
 <input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="zettelfoto" accept="image/*" capture="environment" hidden><input type="file" id="icsdatei" accept=".ics,text/calendar" hidden><input type="file" id="blattfoto" accept="image/*" capture="environment" hidden><input type="file" id="blattdatei" multiple hidden><input type="file" id="bonfoto" accept="image/*" capture="environment" hidden><input type="file" id="rezeptdatei" accept=".json,application/json" hidden><input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
 <noscript>Der Notizblock braucht JavaScript.</noscript>
 <script type="module" src="./app/app.mjs"></script>
-<!-- SBKIM-Knoten: 05b ist ein ES-Modul und steht NICHT in der Nachlade-Kette (holt noble-secp256k1.js selbst). -->
-<script type="module" src="./modules/05b_nostr_relay.js?v=11"></script>
-<script src="./assets/sbkim-init.js?v=11"></script>
+<!-- SBKIM-Knoten: ab Werk aus. Dann holt sbkim-init.js kein einziges Modul, auch 05b nicht. -->
+<script src="./assets/sbkim-init.js?v=12"></script>
 </body>
 </html>

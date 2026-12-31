@@ -320,8 +320,54 @@
   function netSchluessel() {
     return cfg.dbSuffix ? NETZ_SPEICHER_PRAEFIX + cfg.dbSuffix : null;
   }
+  // ---- Netz-Code im Tresor der App (2026-12-23) ----
+  // configure({ netzAblage: { lesen, schreiben, entfernen } }): die Einstellung
+  // samt Code liegt dann im Tresor der App, nie mehr in localStorage. lesen()
+  // wirft bei gesperrtem Tresor und gibt null, wenn nichts gespeichert ist.
+  // RIEGEL: solange die Ablage zu ist, ist das Netz „ungueltig" — nichts geht
+  // ins öffentliche Netz. Ohne netzAblage bleibt alles wie bisher.
+  var ABLAGE_ZU = "Der Netz-Code liegt im Tresor der App — erst entsperren.";
+  var ablageInhalt;                      // undefined = zu · null = leer · String
+  function ablageSperren() {
+    ablageInhalt = undefined;
+    if (answerUnsub) { try { answerUnsub(); } catch (_e) {} answerUnsub = null; }
+    net = { lage: "ungueltig", rdvTag: null, qryTag: null, key: null, pending: null, reason: ABLAGE_ZU };
+  }
+  // Ansicht der Ablage wie ein Speicher (getItem); null = keine Ablage im Spiel.
+  function ablageSicht(store) {
+    if (store || !cfg.netzAblage) return null;
+    return { getItem: function () { return ablageInhalt === undefined ? null : ablageInhalt; } };
+  }
+  // Nach dem Entsperren: liest die Ablage, holt eine alte Klartext-Einstellung
+  // herüber und wendet die Einstellung an. null, wenn es keine Ablage gibt.
+  function openNetworkStore() {
+    var a = cfg.netzAblage;
+    if (!a) return null;
+    return (async function () {
+      var roh;
+      try { roh = await a.lesen(); } catch (_e) { ablageSperren(); return { ok: false, reason: ABLAGE_ZU }; }
+      var k = netSchluessel(), st = netStore();
+      var alt = null;
+      try { alt = (st && k) ? st.getItem(k) : null; } catch (_e) {}
+      var umgezogen = false;
+      if (alt) {
+        try {
+          // Die Tresor-Fassung gewinnt; der Klartext geht erst, wenn sie sicher liegt.
+          if (!roh) { await a.schreiben(alt); roh = alt; umgezogen = true; }
+          st.removeItem(k);
+        } catch (_e) { roh = roh || alt; }
+      }
+      ablageInhalt = roh || null;
+      var stand = readNetwork();
+      if (stand.present) await applyNetwork(stand.ok ? stand.setting : (stand.value || {}));
+      else await setNetwork(null);
+      return { ok: true, present: stand.present, migrated: umgezogen };
+    })();
+  }
+  function closeNetworkStore() { if (cfg.netzAblage) ablageSperren(); }
+
   function loadNetwork(store) {
-    var st = netStore(store), k = netSchluessel();
+    var st = ablageSicht(store) || netStore(store), k = netSchluessel();
     if (!st || !k) return null;
     var roh; try { roh = st.getItem(k); } catch (_e) { return null; }
     if (!roh) return null;
@@ -333,7 +379,11 @@
   // loadNetwork gibt dann null zurück — und null hieße für einen Aufrufer
   // „öffentlich". Genau das darf eine kaputte Einstellung nie werden (Riegel).
   function readNetwork(store) {
-    var st = netStore(store), k = netSchluessel();
+    if (!store && cfg.netzAblage && ablageInhalt === undefined) {
+      // Zu ist nicht „nichts gespeichert": null hieße für den Aufrufer öffentlich.
+      return { present: true, ok: false, value: {}, reason: ABLAGE_ZU };
+    }
+    var st = ablageSicht(store) || netStore(store), k = netSchluessel();
     if (!st || !k) return { present: false };
     var roh; try { roh = st.getItem(k); } catch (_e) { return { present: false }; }
     if (!roh) return { present: false };
@@ -349,6 +399,19 @@
     if (!k) return { ok: false, reason: "Ohne dbSuffix wird nicht gespeichert (geteilte Adresse)." };
     var r = checkNetSetting(setting);
     if (!r.ok) return r;
+    if (!store && cfg.netzAblage) {
+      if (ablageInhalt === undefined) return { ok: false, reason: ABLAGE_ZU };
+      var vorher = ablageInhalt, neu = JSON.stringify(r.setting);
+      ablageInhalt = neu;
+      // written meldet, ob der Tresor wirklich geschrieben hat.
+      var written = Promise.resolve().then(function () { return cfg.netzAblage.schreiben(neu); }).then(
+        function () { return { ok: true }; },
+        function (e) {
+          if (ablageInhalt === neu) ablageInhalt = vorher;
+          return { ok: false, reason: "Speichern im Tresor fehlgeschlagen: " + (e && e.message ? e.message : e) };
+        });
+      return { ok: true, setting: r.setting, written: written };
+    }
     var st = netStore(store);
     if (!st) return { ok: false, reason: "Kein Speicher verfügbar." };
     try { st.setItem(k, JSON.stringify(r.setting)); } catch (e) { return { ok: false, reason: "Speichern fehlgeschlagen: " + (e && e.message ? e.message : e) }; }
@@ -357,6 +420,10 @@
   function clearNetwork(store) {
     var st = netStore(store), k = netSchluessel();
     if (st && k) { try { st.removeItem(k); } catch (_e) {} }
+    if (!store && cfg.netzAblage) {
+      if (ablageInhalt !== undefined) ablageInhalt = null;
+      try { Promise.resolve(cfg.netzAblage.entfernen()).catch(function () {}); } catch (_e) {}
+    }
     return { ok: true };
   }
   // Wendet eine Einstellung an: 05b-Relais UND Code. null → öffentliches Netz.
@@ -1371,12 +1438,18 @@
   // Identitäts-Schutz (Weg A, 2026-07-11): repairAndReconnect() setzt das auf
   // FALSE, wenn die einzige Identität noch im geteilten Topf steckt — dann
   // bleibt `sbkim` STEHEN (sonst wäre die Identität weg). SW-Abmeldung +
-  // Cache-Leerung laufen IMMER (heilen den häufigsten Kollisions-Anteil).
+  // Cache-Leerung laufen IMMER, aber nur für die EIGENE App (siehe unten).
   async function cleanupSharedOrigin(opts) {
     opts = (opts && typeof opts === "object") ? opts : {};
     var deleteSharedDb = opts.deleteSharedDb !== false;
     var result = { dbDeleted: false, dbKept: false, swUnregistered: 0, cachesDeleted: 0, notes: [] };
-    if (!deleteSharedDb) {
+    var eigenesFach = (typeof opts.dbSuffix === "string" && opts.dbSuffix) || cfg.dbSuffix;
+    if (deleteSharedDb && !eigenesFach) {
+      // Ohne eigene Schublade ist `sbkim` die Datenbank dieser Seite UND der
+      // Nachbarn ohne Schublade unter derselben Adresse — nichts löschen.
+      result.dbKept = true;
+      result.notes.push("Kein eigenes dbSuffix — geteilte DB 'sbkim' NICHT gelöscht.");
+    } else if (!deleteSharedDb) {
       result.dbKept = true;
       result.notes.push("Geteilte DB 'sbkim' NICHT gelöscht — sie trägt noch die einzige Identität (Schutz vor Identitätsverlust).");
     } else {
@@ -1395,20 +1468,33 @@
       } else { result.notes.push("Kein IndexedDB verfügbar."); }
     } catch (_e) { result.notes.push("DB-Löschen übersprungen (fail-soft)."); }
     }
+    // NUR DAS EIGENE (BAUREGELN § 5a, 2026-12-22): Service Worker und
+    // Cache-Vorräte gehören dem URSPRUNG, nicht dem Pfad. Unter derselben
+    // Adresse liegen viele Apps.
     try {
       var nav = global.navigator;
-      if (nav && nav.serviceWorker && typeof nav.serviceWorker.getRegistrations === "function") {
+      var hier = global.location && global.location.href ? new URL("./", global.location.href).href : null;
+      if (hier && nav && nav.serviceWorker && typeof nav.serviceWorker.getRegistrations === "function") {
         var regs = await nav.serviceWorker.getRegistrations();
         for (var i = 0; i < (regs ? regs.length : 0); i++) {
+          if (!regs[i] || regs[i].scope !== hier) continue;
           try { if (await regs[i].unregister()) result.swUnregistered++; } catch (_e) { /* fail-soft */ }
         }
       }
     } catch (_e) { result.notes.push("Service-Worker-Abmeldung übersprungen (fail-soft)."); }
     try {
+      // Den Vorrats-Namen kennt nur die App: window.SBKIM_VORRAT_PRAEFIX (wie
+      // Modul 22). Ohne die Angabe wird KEIN Vorrat gelöscht.
+      var praefixe = [].concat(global.SBKIM_VORRAT_PRAEFIX || [])
+        .filter(function (x) { return typeof x === "string" && x; });
       var cs = global.caches;
-      if (cs && typeof cs.keys === "function") {
+      if (!praefixe.length) {
+        result.notes.push("Kein eigener Vorrats-Name angegeben (SBKIM_VORRAT_PRAEFIX) — keine Vorräte gelöscht.");
+      } else if (cs && typeof cs.keys === "function") {
         var keys = await cs.keys();
         for (var j = 0; j < (keys ? keys.length : 0); j++) {
+          var name = String(keys[j]);
+          if (!praefixe.some(function (p) { return name.indexOf(p) === 0; })) continue;
           try { if (await cs.delete(keys[j])) result.cachesDeleted++; } catch (_e) { /* fail-soft */ }
         }
       }
@@ -1470,7 +1556,7 @@
         }
       } catch (_e) { protectShared = true; identityNote = "Speicher-Probe fehlgeschlagen — geteilte DB vorsichtshalber NICHT gelöscht (Identität geschützt)."; }
     }
-    var cleaned = await cleanupSharedOrigin({ deleteSharedDb: !protectShared });
+    var cleaned = await cleanupSharedOrigin({ deleteSharedDb: !protectShared, dbSuffix: suffix });
     // Nach der Reinigung die eigene Schublade erneut sicherstellen (der geteilte
     // Topf kann jetzt weg sein; die eigene Schublade überlebt in jedem Fall).
     if (suffix && storage) {
@@ -1494,6 +1580,7 @@
   }
 
   // ---- init / configure ----
+  function ablageFehlt() { return Promise.reject(new Error("netzAblage braucht lesen, schreiben, entfernen.")); }
   function applyOpts(opts) {
     if (!opts || typeof opts !== "object") return;
     if (typeof opts.nodeName === "string" && opts.nodeName.length > 0) cfg.nodeName = opts.nodeName;
@@ -1505,6 +1592,14 @@
     if (opts.storage !== undefined) cfg.storage = opts.storage;
     if (typeof opts.dbSuffix === "string" && opts.dbSuffix.length > 0) cfg.dbSuffix = opts.dbSuffix;
     if (typeof opts.createIdentity === "function") cfg.createIdentity = opts.createIdentity;
+    if (opts.canAnswer !== undefined) cfg.canAnswer = opts.canAnswer;
+    if (opts.netzAblage !== undefined && opts.netzAblage !== cfg.netzAblage) {
+      var na = opts.netzAblage;
+      var brauchbar = na && typeof na.lesen === "function" && typeof na.schreiben === "function" && typeof na.entfernen === "function";
+      // Eine unbrauchbare Ablage sperrt, statt still in den Klartext zu fallen.
+      cfg.netzAblage = na === null ? null : (brauchbar ? na : { lesen: ablageFehlt, schreiben: ablageFehlt, entfernen: ablageFehlt });
+      if (cfg.netzAblage) ablageSperren();
+    }
     if (opts.prepareCorpus !== undefined) {
       cfg.prepareCorpus = (typeof opts.prepareCorpus === "function") ? opts.prepareCorpus : null;
       answerCorpusEnsured = false; // neuer Provider → beim nächsten Antwort-AN neu koppeln
@@ -2002,17 +2097,35 @@
   // setLocalCorpus-Fähigkeit ODER bei einem Fehler im Provider → wir tun
   // NICHTS bzw. lassen den Korpus wie er ist; queryLocal liefert dann ehrlich
   // leer, es bricht NICHTS. Idempotent: nur einmal je Provider.
-  async function ensureAnswerCorpus() {
-    if (answerCorpusEnsured) return;
-    if (typeof cfg.prepareCorpus !== "function") return; // App koppelt anders → nicht erzwingen
+  //
+  // 2026-12-28: läuft auch vor jeder Antwort. Fehlte das Modell beim Einschalten,
+  // blieb der Korpus sonst leer, auch wenn es später geladen wurde. Hat inzwischen
+  // die App selbst einen Korpus angemeldet (Modul 04), bleibt ihrer (beiAntwort).
+  var corpusRun = null;   // { provider, promise } — gleichzeitige Fragen bauen einmal
+  function ensureAnswerCorpus(beiAntwort) {
+    if (answerCorpusEnsured) return Promise.resolve();
+    var provider = cfg.prepareCorpus;
+    if (typeof provider !== "function") return Promise.resolve(); // App koppelt anders → nicht erzwingen
+    if (corpusRun && corpusRun.provider === provider) return corpusRun.promise;
+    var run = { provider: provider, promise: null };
+    corpusRun = run;
+    run.promise = buildAnswerCorpus(provider, beiAntwort).then(function () { if (corpusRun === run) corpusRun = null; });
+    return run.promise;
+  }
+  async function buildAnswerCorpus(provider, beiAntwort) {
     var m = cfg.match || global.SbkimMatch;
     if (!m || typeof m.setLocalCorpus !== "function") return; // kein Registrier-Pfad → fail-soft
+    function eigenerDa() { return !!(beiAntwort && m._meta && m._meta.localCorpusRegistered === true); }
     try {
-      var corpus = await cfg.prepareCorpus();
-      if (Array.isArray(corpus)) {
-        m.setLocalCorpus(corpus);
-        answerCorpusEnsured = true;
-      }
+      if (eigenerDa()) return;
+      // Der Korpus braucht das Modell; ohne Ja wird dafür nichts geladen.
+      var e = cfg.embedding || global.SbkimEmbedding;
+      if (e && typeof e.ladeVomGeraet === "function" && !(await e.ladeVomGeraet())) return;
+      var corpus = await provider();
+      if (!Array.isArray(corpus) || cfg.prepareCorpus !== provider || eigenerDa()) return;
+      if (beiAntwort && !(await darfGeradeAntworten())) return; // inzwischen gesperrt
+      m.setLocalCorpus(corpus);
+      answerCorpusEnsured = true;
     } catch (_e) { /* fail-soft: Korpus bleibt unverändert, queryLocal ggf. ehrlich leer */ }
   }
   function qidSeen(qid) { return seenQids.indexOf(qid) !== -1; }
@@ -2035,15 +2148,34 @@
     return answerTimestamps.filter(function (e) { return e.u; }).length < RDV_QUERY_UNSIGNED_MAX_PER_MIN;
   }
 
+  // ---- Sperre der App (2026-12-23) ----
+  // Die App meldet mit configure({ canAnswer: fn }), ob sie gerade antworten
+  // darf (z. B. nicht bei gesperrter Ablage). Ohne Angabe wie bisher. Ist eine
+  // Angabe da, zählt nur ein ausdrückliches true — alles andere schweigt.
+  async function darfGeradeAntworten() {
+    if (cfg.canAnswer === undefined || cfg.canAnswer === null) return true;
+    if (typeof cfg.canAnswer !== "function") return false;
+    try { return (await cfg.canAnswer()) === true; } catch (_e) { return false; }
+  }
+  var fragenBeiSperre = 0;                  // _meta
+
   // ---- enableAnswering(): Antwortrecht bewusst einschalten ----
   async function enableAnswering(opts) {
     opts = (opts && typeof opts === "object") ? opts : {};
     if (answerUnsub) return { ok: true, reason: "Antworten läuft schon (idempotent)." };
     var relay = resolveRelay();
     if (!relay) return { ok: false, reason: "Kein Nostr-Relais-Client (Modul 05b) verfügbar." };
+    if ((cfg.canAnswer === undefined || cfg.canAnswer === null) && global.console && global.console.warn) {
+      global.console.warn("MODUL 23: Antworten ohne canAnswer eingeschaltet — eine Sperre der App wird nicht beachtet (configure({ canAnswer })).");
+    }
+    if (!(await darfGeradeAntworten())) return { ok: false, reason: "Gerade gesperrt — Antworten lässt sich erst nach dem Entsperren einschalten." };
     var nbA = await netBereit();
     if (!nbA.ok) return { ok: false, reason: nbA.reason };
     var fragTagA = netFragen();
+    // Netz-Kennung dieses Antwort-Rechts: jeder Netzwechsel ersetzt `net`. Eine
+    // Frage, die in diesem Netz ankam, wird nur in genau diesem Netz beantwortet
+    // — nie unverschlüsselt in einem anderen (2026-12-28).
+    var netzBeimStart = net;
     var own = await getOwnLiveSpore();
     if (!own || !own.id) return { ok: false, reason: "Noch keine Identität — zuerst anmelden (announce)." };
     var ownId = own.id;
@@ -2058,6 +2190,8 @@
     // sicherstellen, damit die erste eingehende Frage nicht ins Leere greift
     // (fail-soft — ohne Provider/Registrier-Pfad passiert nichts, kein Bruch).
     await ensureAnswerCorpus();
+    var embA = cfg.embedding || global.SbkimEmbedding;
+    var ohneModell = !!(embA && typeof embA.ladeVomGeraet === "function" && !(await embA.ladeVomGeraet()));
     try {
       answerUnsub = relay.subscribe(
         // A12 Briefkasten: LOOKBACK statt nur „ab jetzt" — beim Einschalten des
@@ -2080,6 +2214,7 @@
           // S1: erst die Frage prüfen, dann Rate-Limit, dann lokale Bedeutungs-
           // Suche (fail-soft) → Antwort-Zettel publizieren.
           (async function () {
+            if (net !== netzBeimStart) return;
             var stand = await zettelPruefen(q, null);
             if (stand === "falsch") {
               frageVerworfen++;
@@ -2093,6 +2228,7 @@
               if (stand === "bestaetigt") { try { darf = await absenderVerbuergt(q); } catch (_e) { darf = false; } }
               if (!darf) { fragenNichtVerbuergt++; return; }
             }
+            if (!(await darfGeradeAntworten())) { fragenBeiSperre++; forgetQid(q.qid); return; }
             var unsigniert = stand !== "bestaetigt";
             var ohneAufwand = !powPruefen(q);     // S3
             if (!underRateLimit(unsigniert, ohneAufwand)) return;   // Überschuss still verwerfen
@@ -2100,6 +2236,7 @@
             if (ohneAufwand) fragenOhneAufwand++;
             if (unsigniert) fragenUnbestaetigt++; else fragenBestaetigt++;
             var results = [];
+            await ensureAnswerCorpus(true);       // das Modell kam vielleicht erst später
             var match = resolveQueryMatch();
             if (match) {
               try {
@@ -2116,15 +2253,24 @@
               } catch (_e) { results = []; }      // ehrlich leer statt Bruch
             }
             try {
+              // Noch einmal: während der Suche kann die App gesperrt worden sein.
+              if (!(await darfGeradeAntworten())) { fragenBeiSperre++; return; }
+              var zettel = await zettelSignieren({
+                kind: RDV_QUERY_RES_KIND, qid: q.qid,
+                toNodeId: q.fromNodeId, fromNodeId: ownId,
+                fromName: cfg.nodeName, results: results, ts: nowSec(),
+              });
+              if (net !== netzBeimStart) return;          // vor dem Verpacken
+              var inhalt = await netPacke(zettel, fragTagA);
+              // Letzte Abfrage direkt vor dem Senden: Unterschreiben dauert.
+              var nochOffen = await darfGeradeAntworten();
+              if (!nochOffen) { fragenBeiSperre++; return; }
+              if (net !== netzBeimStart) return;          // unmittelbar vor dem Senden
               await relay.publish({
                 kind: NOSTR_KIND,
                 created_at: nowSec(),
                 tags: [["t", fragTagA]],
-                content: await netPacke(await zettelSignieren({
-                  kind: RDV_QUERY_RES_KIND, qid: q.qid,
-                  toNodeId: q.fromNodeId, fromNodeId: ownId,
-                  fromName: cfg.nodeName, results: results, ts: nowSec(),
-                }), fragTagA),
+                content: inhalt,
               });
               answeredCount++;
             } catch (_e) { /* fail-soft: Antwort verloren, kein Bruch */ }
@@ -2147,7 +2293,7 @@
       catch (_e) { /* fail-soft */ }
     })();
     signalListening(true);
-    return { ok: true };
+    return { ok: true, ohneModell: ohneModell };
   }
 
   function disableAnswering() {
@@ -2374,6 +2520,8 @@
     readNetwork: readNetwork,
     saveNetwork: saveNetwork,
     clearNetwork: clearNetwork,
+    openNetworkStore: openNetworkStore,
+    closeNetworkStore: closeNetworkStore,
     applyNetwork: applyNetwork,
     get _meta() {
       return {
@@ -2431,6 +2579,7 @@
         queryVouchMax: RDV_QUERY_VOUCH_MAX,       // S5b
         answerOnlyVouched: answerOnlyVouched(),   // S5b
         fragenNichtVerbuergt: fragenNichtVerbuergt, // S5b: nicht beantwortet, Absender nicht verbürgt
+        fragenBeiSperre: fragenBeiSperre,         // nicht beantwortet, App gesperrt
         issuedPerCardMax: RDV_ISSUED_PER_CARD_MAX,   // S5b Teil 2
         empfehlungenAbgeholt: empfehlungenAbgeholt,  // S5b Teil 2
         vouchAnchors: idListe(vouchCfg.anchors).length, // S5 (init-Anker, ohne Netzadmin)

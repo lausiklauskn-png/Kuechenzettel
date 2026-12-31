@@ -373,8 +373,42 @@
     return snapshot;
   }
 
+  // --- Eine Kennung je Slot (2026-12-28) ------------------------------------
+  // getOrCreateIdentity sah erst nach und legte dann an. Zwei gleichzeitige
+  // Aufrufe (oder zwei Fenster) legten zwei Schlüssel an: die Visitenkarte trug
+  // den einen, gespeichert war der andere, und jede Unterschrift war falsch.
+  // Jetzt: im selben Fenster eine gemeinsame Zusage je Slot; zwischen Fenstern
+  // entscheidet SbkimStorage.update — wer zuerst speichert, gilt für beide.
+  var creating = new Map(); // slotKey → Promise
+
+  function samePublicKey(a, b) {
+    return !!(a && b && typeof a.x === "string" && a.x === b.x);
+  }
+
+  // Hat ein anderes Fenster den Schlüssel dieses Slots ersetzt oder entfernt,
+  // gilt der gemerkte nicht mehr. Liefert die gespeicherte Zeile.
+  async function refreshIdentity(slotKey) {
+    await ensureReady();
+    var row = await getStorage().get(KEYS_STORE, slotKey);
+    var cached = identityCache.get(slotKey);
+    if (cached && !(row && samePublicKey(row.publicKey, cached.publicKeyJwk))) identityCache.delete(slotKey);
+    return row;
+  }
+
   async function getOrCreateIdentity(key) {
     var slotKey = key || DEFAULT_IDENTITY_KEY;
+    var running = creating.get(slotKey);
+    if (!running) {
+      running = loadOrCreateIdentity(slotKey);
+      creating.set(slotKey, running);
+      var done = function () { creating.delete(slotKey); };
+      running.then(done, done);
+    }
+    var id = await running;
+    return { nodeId: id.nodeId, publicKeyJwk: id.publicKeyJwk };
+  }
+
+  async function loadOrCreateIdentity(slotKey) {
     var existing = await loadIdentity(slotKey);
     if (existing) {
       dispatchAliveOnce(existing.nodeId);
@@ -408,11 +442,18 @@
     // mit demselben slotKey überspringt existierende Stores.
     await ensureIdentityStores(slotKey);
 
-    await storage.put(KEYS_STORE, slotKey, {
-      keyId: slotKey,
-      privateKey: privateKeyJwk,
-      publicKey: publicKeyJwk,
-    });
+    var row = { keyId: slotKey, privateKey: privateKeyJwk, publicKey: publicKeyJwk };
+    if (typeof storage.update === "function") {
+      var kept = await storage.update(KEYS_STORE, slotKey, function (there) { return there ? undefined : row; });
+      if (!samePublicKey(kept && kept.publicKey, publicKeyJwk)) {
+        // Ein anderes Fenster war schneller: dessen Schlüssel gilt.
+        identityCache.delete(slotKey);
+        var first = await loadIdentity(slotKey);
+        return { nodeId: first.nodeId, publicKeyJwk: first.publicKeyJwk };
+      }
+    } else {
+      await storage.put(KEYS_STORE, slotKey, row); // Modul 01 vor 2026-12-28
+    }
 
     identityCache.set(slotKey, {
       nodeId: nodeId,
@@ -691,6 +732,7 @@
   async function generateOwnSpore(meta, key) {
     validateSporeMeta(meta);
     var slotKey = key || await getActiveIdentityKey();
+    await refreshIdentity(slotKey);
     var identity = await loadIdentity(slotKey);
     if (!identity) {
       await getOrCreateIdentity(slotKey);
@@ -764,8 +806,50 @@
     var slotKey = key || await getActiveIdentityKey();
     var storage = getStorage();
     var stored = await storage.get(SPORE_STORE, slotKey);
-    if (!stored) return null;
-    return stored.sporeJson || null;
+    if (!stored || !stored.sporeJson) return null;
+    return await matchSporeToKey(slotKey, stored.sporeJson);
+  }
+
+  // Geräte, auf denen der Wettlauf schon passiert ist: die Spore trägt einen
+  // anderen Schlüssel als den gespeicherten. Sein privater Teil ist nirgends mehr,
+  // also wird dieselbe Spore mit dem gespeicherten Schlüssel neu unterschrieben.
+  // Passen beide zusammen, fehlt ein Schlüssel oder ist etwas unklar, bleibt alles
+  // liegen, wie es ist. Schlüssel werden hier nie angelegt oder geändert.
+  async function matchSporeToKey(slotKey, spore) {
+    try {
+      var storage = getStorage();
+      var row = await refreshIdentity(slotKey);
+      if (typeof storage.update !== "function") return spore; // Modul 01 vor 2026-12-28
+      if (!row || !row.privateKey || !row.publicKey || typeof row.publicKey.x !== "string") return spore;
+      if (!spore.publicKey || typeof spore.publicKey.x !== "string") return spore;
+      if (samePublicKey(row.publicKey, spore.publicKey)) return spore;
+      var identity = await loadIdentity(slotKey);
+      if (!identity || !samePublicKey(identity.publicKeyJwk, row.publicKey)) return spore;
+
+      var unsigned = Object.assign({}, spore);
+      delete unsigned.signature;
+      unsigned.id = identity.nodeId;
+      unsigned.publicKey = identity.publicKeyJwk;
+      unsigned.createdAt = new Date().toISOString();
+      var sigBuf = await getSubtle().sign({ name: "Ed25519" }, identity.privateKey, canonicalJsonBytes(unsigned));
+      unsigned.signature = base64urlEncode(sigBuf);
+      var fresh = canonicalize(unsigned);
+      var wrap = { nodeId: identity.nodeId, sporeJson: fresh, signature: fresh.signature };
+
+      // Nur schreiben, wenn noch dieselbe Spore daliegt (sonst war jemand schneller).
+      var kept = await storage.update(SPORE_STORE, slotKey, function (now) {
+        return now && now.sporeJson && now.sporeJson.signature === spore.signature ? wrap : undefined;
+      });
+      if (typeof console !== "undefined" && console.info) {
+        console.info("MODUL 02 SPORE: Visitenkarte und Schlüssel von Slot '" + slotKey + "' passten nicht zusammen, neu unterschrieben.");
+      }
+      return (kept && kept.sporeJson) || spore;
+    } catch (err) {
+      if (typeof console !== "undefined" && console.warn) {
+        console.warn("MODUL 02 SPORE: Kennung von Slot '" + slotKey + "' nicht geprüft: " + (err && err.message ? err.message : err));
+      }
+      return spore;
+    }
   }
 
   // --- Sporen-Regeneration (Modul 18 Sub f, Brief 2026-06-28) ---------------
@@ -961,6 +1045,7 @@
 
   async function buildIdentityEntry(slotKey) {
     var storage = getStorage();
+    await getOwnSpore(slotKey); // eine unpassende Spore vorher richten
     var identity = await loadIdentity(slotKey);
     if (!identity) {
       throw makeError(

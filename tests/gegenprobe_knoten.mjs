@@ -17,8 +17,17 @@ const V = readFileSync(join(root, "assets/sbkim-init.js"), "utf8").match(/var V 
 const FAELLE = [
   { name: "Schublade fehlt im <head>", datei: "index.html",
     alt: '<script>window.SBKIM_DB_SUFFIX = "kuechenzettel";</script>\n', neu: "", rot: "K3" },
-  { name: "05b fehlt als eigene Zeile", datei: "index.html",
-    alt: `<script type="module" src="./modules/05b_nostr_relay.js?v=${V}"></script>\n`, neu: "", rot: "K8" },
+  { name: "05b wird nicht als ES-Modul geholt", datei: "assets/sbkim-init.js",
+    alt: 's.type = "module"; s.src = "./modules/05b', neu: 's.src = "./modules/05b', rot: "K8" },
+  { name: "der Knoten lädt auch ausgeschaltet", datei: "app/app.mjs", vorn: "import('../modules/05b_nostr_relay.js').catch(() => {});\n", rot: "A1" },
+  { name: "die erste Suche lädt das Sprachmodell", datei: "app/suche.mjs",
+    alt: "async function nachBedeutung(frage) {\n", neu: "async function nachBedeutung(frage) {\n  if (!bed.da) return TUN.bedja();\n", alt2: "if (S.frage && bed.da && bed.zu !== S.frage", neu2: "if (S.frage && bed.zu !== S.frage", rot: "A3" },
+  { name: "ohne Visitenkarte kommt die Entwickler-Meldung", datei: "assets/sbkim-init.js",
+    alt: "ohneKarteAbfangen(window.SbkimRendezvous); ", neu: "", rot: "A4" },
+  { name: "die Werkstatt geht nicht auf", datei: "assets/sbkim-init.js",
+    alt: "if (k) k.click();", neu: "", rot: "A5" },
+  { name: "der Knoten verrät Notizen", datei: "assets/siegel-inhalt.js",
+    alt: 'guestCategories: ["Alltag",', neu: 'guestCategories: ["Zwetschgenkern",', rot: "A8" },
   { name: "Siegel fehlt in der Kette", datei: "assets/sbkim-init.js",
     alt: '    ["",       "modules/16_siegel.js" + V],\n', neu: "", rot: "K6" },
   { name: "ein Modul fehlt im Vorrat", datei: "sw.js",
@@ -39,14 +48,14 @@ const FAELLE = [
 let gefangen = 0, durch = 0, falsch = 0, tot = 0;
 async function pruefe(f) {
   const quelle = readFileSync(join(root, f.datei), "utf8");
-  const n = quelle.split(f.alt).length - 1;
+  const n = f.vorn ? 1 : f.alt2 && quelle.split(f.alt2).length !== 2 ? 0 : quelle.split(f.alt).length - 1;
   if (n !== 1) { tot++; console.log("☠ TOTER ANKER (" + n + "×): " + f.name); return; }
   if (process.env.NUR_ANKER) { console.log("· Anker lebt: " + f.name); return; }
   const kopie = mkdtempSync(join(tmpdir(), "kz-gp-"));
   for (const d of ["index.html", "sw.js", "sicherheit.html", "manifest.webmanifest", "assets", "app", "kern", "modules", "comm-core", "icons", "tests"])
     if (existsSync(join(root, d))) cpSync(join(root, d), join(kopie, d), { recursive: true });
   if (existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(kopie, "node_modules"));
-  writeFileSync(join(kopie, f.datei), quelle.replace(f.alt, f.neu));
+  writeFileSync(join(kopie, f.datei), f.vorn ? f.vorn + quelle : quelle.replace(f.alt, () => f.neu).replace(f.alt2 ?? f.neu, () => f.neu2 ?? f.neu));
   const r = await new Promise((gut) => execFile(process.execPath, [join(kopie, "tests/knoten.test.mjs")], { encoding: "utf8", timeout: 240000 }, (e, stdout, stderr) => gut({ status: e ? (typeof e.code === "number" ? e.code : 1) : 0, stdout, stderr })));
   rmSync(kopie, { recursive: true, force: true });
   const ersteRot = (r.stdout || "").split("\n").find((z) => z.includes("✗ ROT"));
