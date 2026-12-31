@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       veroeffentlichen:
-        description: 'Als GitHub-Release veröffentlichen? Nur auf Klaus Wort: ja'
+        description: 'Veröffentlichen (Release und Update-Server)? Nur auf Klaus Wort: ja. nur-update-server: holt nur das Hochladen nach'
         type: choice
         default: nein
-        options: [nein, ja]
+        options: [nein, ja, nur-update-server]
   pull_request:
     paths: ['tools/signing/**', 'paket/android.mjs', 'paket/android/**', '.github/workflows/android-signiert.yml']
 permissions:
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   bauen:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && inputs.veroeffentlichen != 'nur-update-server')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -59,7 +59,7 @@ jobs:
           node tools/signing/cli.mjs init; node tools/signing/cli.mjs check
           v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
   signieren:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.veroeffentlichen != 'nur-update-server'
     needs: bauen
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -87,21 +87,12 @@ jobs:
           v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
       - uses: actions/upload-artifact@v4
         with: { name: notizblock-android-signiert, path: ausgabe/, if-no-files-found: error, retention-days: 30 }
-      - name: Update-Datei bauen, unterschreiben und gegen den Schlüssel in der App prüfen (vor dem Release)
+      - name: Update-Datei unterschreiben, gegen die App prüfen, am Server anmelden (alles vor dem Release)
         if: inputs.veroeffentlichen == 'ja'
         env:
-          SIGNIERSCHLUESSEL: ${{ secrets.UPDATE_SIGNING_KEY }}
-          HOCHLADESCHLUESSEL: ${{ secrets.UPDATE_UPLOAD_KEY }}
-        run: |
-          set -euo pipefail
-          feld() { node -p "require('./paket/android/update-ziel.json').$1"; }; PUB=$(feld schluessel); APP=$(feld app); DATEI=$(feld datei); V=$(node -p "require('./package.json').version")
-          if [ -z "$PUB" ]; then echo "::warning::Updates sind noch nicht eingerichtet (docs/UPDATES.md), der Update-Server wird übersprungen"; exit 0; fi
-          test -n "$SIGNIERSCHLUESSEL" || { echo "::error::Geheimnis UPDATE_SIGNING_KEY fehlt (Umgebung android-production)"; exit 1; }
-          test -n "$HOCHLADESCHLUESSEL" || { echo "::error::Geheimnis UPDATE_UPLOAD_KEY fehlt (Umgebung android-production)"; exit 1; }
-          umask 077; trap 'rm -f "$RUNNER_TEMP/sig.pem"' EXIT; mkdir -p hoch; cp "ausgabe/$DATEI-$V.apk" hoch/; chmod 644 hoch/*
-          node paket/android/update-feed.mjs "hoch/$DATEI-$V.apk" hoch/aktuell-android.json
-          printf '%s\n' "$SIGNIERSCHLUESSEL" > "$RUNNER_TEMP/sig.pem"; openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/sig.pem" -in hoch/aktuell-android.json -out "$RUNNER_TEMP/sig.bin"; { base64 -w0 "$RUNNER_TEMP/sig.bin"; echo; } > hoch/aktuell-android.json.sig
-          printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "$PUB" > "$RUNNER_TEMP/pub.pem"; openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/pub.pem" -in hoch/aktuell-android.json -sigfile "$RUNNER_TEMP/sig.bin"; chmod 644 hoch/*
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: bash paket/android/update-server.sh vorbereiten && bash paket/android/update-server.sh anmelden
       - name: Veröffentlichen
         if: inputs.veroeffentlichen == 'ja'
         env:
@@ -111,13 +102,26 @@ jobs:
       - name: Auf den Update-Server laden und von außen nachlesen
         if: inputs.veroeffentlichen == 'ja'
         env:
-          HOCHLADESCHLUESSEL: ${{ secrets.UPDATE_UPLOAD_KEY }}
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: bash paket/android/update-server.sh hochladen
+  # Scheiterte nur das Hochladen: baut und signiert nichts, nimmt die APK aus dem vorhandenen Release dieser Fassung.
+  nur-update-server:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.veroeffentlichen == 'nur-update-server'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: android-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: APK aus dem Release holen und nachrechnen
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          feld() { node -p "require('./paket/android/update-ziel.json').$1"; }; APP=$(feld app); DATEI=$(feld datei); V=$(node -p "require('./package.json').version")
-          test -f hoch/aktuell-android.json.sig || { echo "Kein Update-Server eingerichtet"; exit 0; }
-          umask 077; trap 'rm -f ~/.ssh/upload' EXIT; mkdir -p ~/.ssh
-          printf '%s\n' "$HOCHLADESCHLUESSEL" > ~/.ssh/upload; echo '167.233.204.72 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIhzSmN0kY2Vk2oem2u6dH8rq04A8UXVZyay2WWRjOmR' > ~/.ssh/known_hosts
-          rsync -rt --chmod=F644 --delete-after --delay-updates --include='aktuell-android.json' --include='aktuell-android.json.sig' --include="$DATEI-*.apk" --exclude='*' -e "ssh -i ~/.ssh/upload -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" hoch/ "root@167.233.204.72:$APP/"
-          B="https://family-projekt.de/updates/$APP"; curl -fsS "$B/aktuell-android.json" | cmp - hoch/aktuell-android.json; curl -fsS "$B/aktuell-android.json.sig" | cmp - hoch/aktuell-android.json.sig
-          curl -fsS "$B/$DATEI-$V.apk" | sha256sum | grep -q "$(sha256sum "hoch/$DATEI-$V.apk" | cut -d' ' -f1)"; echo "Auf dem Update-Server: $B/$DATEI-$V.apk"
+          v=$(node -p "require('./package.json').version"); gh release download "v$v" -D ausgabe -p "Notizblock-$v.apk" -p "Notizblock-$v.apk.sha256"; cd ausgabe && sha256sum -c "Notizblock-$v.apk.sha256"
+      - name: Unterschreiben, prüfen, anmelden, hochladen
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
+        run: for s in vorbereiten anmelden hochladen; do bash paket/android/update-server.sh "$s"; done
