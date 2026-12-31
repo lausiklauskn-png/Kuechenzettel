@@ -1,0 +1,49 @@
+/* Kleine gemeinsame Teile: Zeichen, Meldung, Fenster. */
+import { AKTE } from './zeichen-akte.mjs';
+export const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const P = { ...AKTE,
+  korb: '<path d="M3 10h18l-2 9.500H5ZM8 10l3-6M16 10l-3-6M9.500 13.500v3M14.500 13.500v3"/>',
+  rechner: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v3H8ZM8.500 14h.1M12 14h.1M15.500 14h.1M8.500 17.500h.1M12 17.500h.1M15.500 17.500h.1"/>',
+  blatt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 12h8M8 16h5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', weiter: '<path d="m9 5 7 7-7 7"/>', links: '<path d="m15 5-7 7 7 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
+  start: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+  laden: '<path d="M4 9h16l-1.500-5h-13ZM5 9v11h14V9M9 20v-6h6v6"/>',
+  rad: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>' };
+export const ic = (n) => { if (!P[n]) throw new Error('Zeichen fehlt: ' + n); return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`; };
+
+/* ---------- Tage ---------- */
+const zwei = (n) => String(n).padStart(2, '0');
+export const iso = (d) => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+export const plusTage = (n, d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+export const alsTag = (t) => new Date(t + 'T12:00');
+export function tagText(t) { const d = alsTag(t), h = new Date(), n = Math.round((d - alsTag(iso(h))) / 864e5); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n === -1 ? 'gestern' : d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() === h.getFullYear() ? {} : { year: 'numeric' }) }); }
+export const wann = (x) => (x.tag ? tagText(x.tag) + (x.zeit ? `, ${x.zeit} Uhr` : '') : '');
+export const neueId = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+/* ---------- Meldung ---------- */
+let uhr;
+export function toast(t, wort, tun) {
+  const o = $('#toast'); o.textContent = t; clearTimeout(uhr); o.classList.add('da');
+  if (wort) { const b = document.createElement('button'); b.type = 'button'; b.textContent = wort; b.onclick = () => { o.classList.remove('da'); tun(); }; o.append(' ', b); }
+  uhr = setTimeout(() => o.classList.remove('da'), wort ? 7000 : 4200);
+}
+/* ---------- Fenster ---------- */
+let davor = null, beimZu = null;
+export function fenster(titel, html, { zu: weg = null, fokus = true } = {}) {
+  if (!$('#fensterort').firstChild) davor = document.activeElement; const vorher = beimZu; beimZu = null; vorher?.(); beimZu = weg;
+  $('#menueort').innerHTML = '';
+  $('#fensterort').innerHTML = `<div class="schleier"><div class="fenster" role="dialog" aria-modal="true" aria-label="${esc(titel)}"><div class="fkopf"><h2>${esc(titel)}</h2><button type="button" class="rund k" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>${html}</div></div>`;
+  if (fokus) $('#fensterort :is(textarea,input:not([type=radio],[type=checkbox])),#fensterort .fenster button')?.focus({ preventScroll: true });
+}
+export const fensterOffen = () => !!$('#fensterort').firstChild || !!$('#menueort').firstChild;
+export function zu() { const f = beimZu; beimZu = null; f?.(); if (!fensterOffen()) return; $('#fensterort').innerHTML = ''; $('#menueort').innerHTML = ''; davor?.isConnected && davor.focus({ preventScroll: true }); }
+/** Ja oder Nein. */
+export const frage = (titel, satz, ja, nein = 'Abbrechen') => new Promise((gut) => { let w = false; fenster(titel, `<p>${esc(satz)}</p><div class="reihe"><button type="button" class="knopf rot" data-ja>${esc(ja)}</button><button type="button" class="knopf hell" data-a="zu">${esc(nein)}</button></div>`, { zu: () => gut(w) }); $('[data-ja]').onclick = () => { w = true; zu(); }; });
+export function herunter(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+/** Teilen über das Gerät; geht das nicht, liegt die Datei bei den Downloads. */
+export async function herausgeben(blob, name) {
+  const d = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [d] })) { try { await navigator.share({ files: [d], title: name }); return 'geteilt'; } catch (f) { if (f.name === 'AbortError') return ''; } }
+  herunter(blob, name); return 'geladen';
+}

@@ -1,5 +1,9 @@
-# Kuechenzettel
----
+# Notizblock
+
+Notizen, Erinnerungen, Kalender und Einkaufszettel. Schreiben, sprechen oder fotografieren, ohne Konto, alles auf dem eigenen Gerät. Früher hieß
+die App Küchenzettel; eigene Zettel und Nachrichten von damals bleiben erhalten.
+
+Öffnen: <https://lausiklauskn-png.github.io/Kuechenzettel/>
 
 ## Rechte
 
