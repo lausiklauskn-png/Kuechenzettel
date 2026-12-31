@@ -24,5 +24,6 @@ start 'Neustart'; s=$(sicht); echo "$s" | grep -q 'Was möchtest du festhalten' 
 bild 04-neustart
 # Gegenprobe: ohne Speicher darf der Zettel nicht mehr zu sehen sein, sonst misst die Probe oben nichts
 adb shell am force-stop "$P"; adb shell pm clear "$P"; sleep 4; start 'Geleert'; if sicht | grep -q 'Emulatorzettel'; then echo 'Gegenprobe: der Zettel ist nach dem Leeren noch zu sehen, die Probe taugt nichts'; exit 1; fi; bild 05-geleert; echo 'Gegenprobe: in Ordnung'
-test -n "$(adb shell pidof $P)"; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A 20 "FATAL EXCEPTION"; exit 1; fi
+test -n "$(adb shell pidof $P)"; # Nur Abstürze der App selbst: das Lesewerkzeug von Android stürzt beim Beenden manchmal ab
+if adb logcat -d | grep -q "Process: $P"; then adb logcat -d | grep -A 20 "Process: $P"; exit 1; fi
 echo 'Emulator: starten, schreiben, zurück, neu starten in Ordnung'

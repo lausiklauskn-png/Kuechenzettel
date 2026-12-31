@@ -31,6 +31,56 @@
 <link rel="stylesheet" href="./assets/akte.css">
 <link rel="stylesheet" href="./assets/app.css">
 <link rel="stylesheet" href="./assets/sbkim.css?v=11">
+<!-- vorab: alles, was der Start braucht, auf einmal statt nacheinander (tools/vorrat.mjs) -->
+<link rel="modulepreload" href="./app/abgleich-teile.mjs">
+<link rel="modulepreload" href="./app/app.mjs">
+<link rel="modulepreload" href="./app/basis.mjs">
+<link rel="modulepreload" href="./app/blatt.mjs">
+<link rel="modulepreload" href="./app/bon.mjs">
+<link rel="modulepreload" href="./app/deuten.mjs">
+<link rel="modulepreload" href="./app/einkauf.mjs">
+<link rel="modulepreload" href="./app/einstellungen.mjs">
+<link rel="modulepreload" href="./app/fassung.mjs">
+<link rel="modulepreload" href="./app/geld-satz.mjs">
+<link rel="modulepreload" href="./app/geld.mjs">
+<link rel="modulepreload" href="./app/geraet.mjs">
+<link rel="modulepreload" href="./app/kalender-geraet.mjs">
+<link rel="modulepreload" href="./app/kalender-tuer.mjs">
+<link rel="modulepreload" href="./app/kalender.mjs">
+<link rel="modulepreload" href="./app/kopf.mjs">
+<link rel="modulepreload" href="./app/lage.mjs">
+<link rel="modulepreload" href="./app/notizen.mjs">
+<link rel="modulepreload" href="./app/rechnen.mjs">
+<link rel="modulepreload" href="./app/rechner.mjs">
+<link rel="modulepreload" href="./app/rezepte.mjs">
+<link rel="modulepreload" href="./app/scan.mjs">
+<link rel="modulepreload" href="./app/sicherung.mjs">
+<link rel="modulepreload" href="./app/speicher.mjs">
+<link rel="modulepreload" href="./app/sprechen.mjs">
+<link rel="modulepreload" href="./app/tresor.mjs">
+<link rel="modulepreload" href="./app/umzug.mjs">
+<link rel="modulepreload" href="./app/zeichen-akte.mjs">
+<link rel="modulepreload" href="./kern/abgleich/gleich.mjs">
+<link rel="modulepreload" href="./kern/ausgabe/ics.mjs">
+<link rel="modulepreload" href="./kern/haushalt/artikel.mjs">
+<link rel="modulepreload" href="./kern/haushalt/bon.mjs">
+<link rel="modulepreload" href="./kern/haushalt/liste.mjs">
+<link rel="modulepreload" href="./kern/haushalt/rechnen.mjs">
+<link rel="modulepreload" href="./kern/haushalt/regeln.mjs">
+<link rel="modulepreload" href="./kern/import/bon.mjs">
+<link rel="modulepreload" href="./kern/modell/abteilungen.mjs">
+<link rel="modulepreload" href="./kern/modell/angebot.mjs">
+<link rel="modulepreload" href="./kern/modell/einkauf-sprache.mjs">
+<link rel="modulepreload" href="./kern/modell/einkauf-teile.mjs">
+<link rel="modulepreload" href="./kern/modell/einkauf.mjs">
+<link rel="modulepreload" href="./kern/modell/kosten.mjs">
+<link rel="modulepreload" href="./kern/modell/laeden.mjs">
+<link rel="modulepreload" href="./kern/modell/mengen.mjs">
+<link rel="modulepreload" href="./kern/modell/warengruppen.mjs">
+<link rel="modulepreload" href="./kern/oberflaeche/diktat.mjs">
+<link rel="modulepreload" href="./kern/oberflaeche/sprache.mjs">
+<link rel="modulepreload" href="./kern/zeit/tag.mjs">
+<!-- /vorab -->
 </head>
 <body>
 <div class="app">
@@ -57,7 +107,7 @@
   </div>
  </header>
  <nav class="nav" id="nav" aria-label="Bereiche"></nav>
- <main id="main"></main>
+ <main id="main"><p class="leer" role="status">Der Notizblock wird geöffnet …</p></main>
 </div>
 <button type="button" class="mikfrei" id="mikfrei" data-a="sprechen" aria-label="Sprechen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <div class="sg" id="sg"><button type="button" class="griff" id="griff" data-a="griff" aria-label="Seitenleiste"><i></i></button><div id="sgk" hidden></div></div>
