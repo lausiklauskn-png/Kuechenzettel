@@ -4,7 +4,7 @@
  * `i` ist der Inhalt: haben ihn zwei Geräte unabhängig geändert, bleiben beide Fassungen stehen. */
 import { merken, mischen as kernMischen, wegNehmen, schlank, wert, lebt, fest, offenAus } from '../kern/abgleich/gleich.mjs';
 export const AB_WERK = { Notizen: true, Kalender: true, Einkauf: true, Portemonnaie: true, Notizblatt: false };
-const HIER = new Set(['id', 'geaendert', 'weg', 'gemeldet', 'i', 't', 'st']), termin = (art) => /Erinnerung|Termin/.test(art || '');
+const HIER = new Set(['id', 'geaendert', 'weg', 'gemeldet', 'ankunft', 'i', 't', 'st']), termin = (art) => /Erinnerung|Termin/.test(art || '');
 const BEIWERK = { gw: 'weg', gg: 'gelernt', gl: 'liste', gf: 'faecher', go: 'orte' };
 const inhalt = { n: (x) => ({ name: x.t }), b: (x) => ({ name: '', st: x.st }) };
 const rest = (x) => Object.fromEntries(Object.entries(x).filter(([k, w]) => !HIER.has(k) && k[0] !== '_' && w !== undefined && w !== null));
@@ -40,8 +40,8 @@ export function anwenden(a, Z, an) {
     if (!lebt(d)) { if (x && !x.weg && an[schalter(id, x.art)]) { x.weg = x.geaendert = Date.now(); anders.add(AREAL[art]); } continue; }
     if (!an[schalter(id, wert(d, 'art'))]) continue; const v = offenAus(d); if (inhalt[art] && !v.i) continue; if (x && !x.weg && fest(alsDing(art, x)) === fest(v)) continue;
     const { i, ...felder } = v, neu = { ...felder, ...(art === 'n' ? { t: String(i.name ?? ''), bilder: felder.bilder || [], art: felder.art || 'Notiz', tag: felder.tag || '', zeit: felder.zeit || '' } : art === 'b' ? { st: Array.isArray(i.st) ? structuredClone(i.st) : [] } : {}), geaendert: juengste(d) }, ziel = x || { id: k };
-    if (x) for (const f of Object.keys(x)) if (f !== 'id' && f !== 'gemeldet' && !(f in neu)) delete x[f]; if (x && (x.tag !== neu.tag || x.zeit !== neu.zeit)) delete x.gemeldet;
-    Object.assign(ziel, structuredClone(neu)); if (!x) { L[art].push(ziel); da[art].set(k, ziel); } anders.add(AREAL[art]); }
+    if (x) for (const f of Object.keys(x)) if (f !== 'id' && f !== 'gemeldet' && f !== 'ankunft' && !(f in neu)) delete x[f]; if (x && (x.tag !== neu.tag || x.zeit !== neu.zeit)) delete x.gemeldet;
+    Object.assign(ziel, structuredClone(neu)); if (!x) { if (art === 'n' && ziel.tag) ziel.ankunft = Date.now(); /* app/kalender-geraet.mjs wartet damit */ L[art].push(ziel); da[art].set(k, ziel); } anders.add(AREAL[art]); }
   if (anders.has('notizen')) Z.notizen.sort((p, q) => (q.neu || 0) - (p.neu || 0)); if (anders.has('blaetter')) Z.blaetter.sort((p, q) => (p.neu || 0) - (q.neu || 0));
   if (an.Portemonnaie) for (const [id, k] of Object.entries(BEIWERK)) { const d = a.heft[id]; if (!d) continue; const v = offenAus(d), neu = id === 'gw' ? Object.keys(v).sort() : id === 'gf' ? v.v : v; if (neu && fest(id === 'gw' ? [...(Z.geld.weg || [])].sort() : Z.geld[k] || {}) !== fest(neu)) { Z.geld[k] = structuredClone(neu); anders.add('geld'); } }
   const { aus, von } = flachAlle(Z); a.hier = Object.keys(aus).filter((id) => erlaubt(id, a.heft, von[id], an)); a.an = { ...an }; return anders;

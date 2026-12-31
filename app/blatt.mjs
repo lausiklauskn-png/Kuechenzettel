@@ -1,6 +1,7 @@
 /* Notizblatt: einzelne A4-Blätter, auf denen Text und Bilder frei liegen. Lage und Breite stehen in Prozent des Blatts, damit es auf jedem Gerät gleich aussieht;
  * die Schrift (Noto Sans, vendor/fonts) misst sich an der Blattbreite. Darum gibt die Ausgabe Zeile für Zeile dasselbe wieder.
  * Z.blaetter = [{ id, st: [{ id, a: 't' | 'b', x, y, b, t? , bild?, v? (Höhe/Breite), text?, roh?, ecken?, filter? }], neu, geaendert, weg?, mk?: Markierungen (markieren.mjs) }]; worte an einem Bild: seine Wörter mit Rahmen, zum Markieren */
+import { seiteAuf, seiteZu } from './seitenleiste.mjs';
 import { $, $$, esc, ic, neueId, fenster, zu, toast, frage, einmal, luftHolen, herausgeben, herunter } from './basis.mjs';
 import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, VERLASSEN, LEISTE, buehne, merke } from './lage.mjs';
 import { adresse, datei, dateiRein, dateiListe, dateiWeg } from './speicher.mjs';
@@ -24,7 +25,9 @@ const aktuell = () => blatt() || neuesBlatt();
 let uhr; const gesichert = (b, gleich = true) => { b.geaendert = Date.now(); clearTimeout(uhr); if (gleich) merke('blaetter'); else uhr = setTimeout(() => merke('blaetter'), 400); };
 for (const art of ['pagehide', 'nb:sichern']) addEventListener(art, () => { clearTimeout(uhr); merke('blaetter'); });
 export const titel = (b) => b.st.find((s) => s.a === 't' && s.t.trim())?.t.trim().split('\n')[0].slice(0, 60) || 'Notizblatt', dateiName = (b, e) => titel(b).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 50) + '.' + e;
-const inhalt = (s, i) => (s.a === 'b' ? `<img data-bild="${esc(s.bild)}" alt="Bild auf dem Blatt" style="aspect-ratio:1/${s.v || 1}">` : `<div class="bt ${i === 0 && !s.klein ? 'kopfzeile' : ''}" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text auf dem Blatt">${esc(s.t)}</div>`);
+/* s.gr = Schriftgröße in Punkt, wie in Word: das Blatt ist A4, also 595,28 Punkt breit. Ohne sie gilt die gewohnte: 24 in der ersten Zeile des Blatts, sonst 15,5. */
+const PUNKT = 100 / 595.28, groesse = (s) => (s.gr ? `style="font-size:${(s.gr * PUNKT).toFixed(4)}cqw"` : ''), grWahl = () => (Z.wahl.blSchrift ? { gr: Z.wahl.blSchrift } : {});
+const inhalt = (s, i) => (s.a === 'b' ? `<img data-bild="${esc(s.bild)}" alt="Bild auf dem Blatt" style="aspect-ratio:1/${s.v || 1}">` : `<div class="bt ${i === 0 && !s.klein && !s.gr ? 'kopfzeile' : ''}" ${groesse(s)} contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text auf dem Blatt">${esc(s.t)}</div>`);
 const stelle = (s) => `left:${s.x}%;top:${s.y}%;width:${s.b}%`;
 /** Alle Blätter klein, zu verschieben: breit links neben dem Blatt, schmal im Fenster */
 const vorschauen = (l, b) => `<div class="nbz" data-ordnung="blaetter">${l.map((x, i) => `<button type="button" class="nbmini" data-o="${x.id}" data-a="blwahl" data-id="${x.id}" aria-pressed="${x === b}" aria-label="Blatt ${i + 1}: ${esc(titel(x))}">${x.st.find((s) => s.a === 'b') && !x.st.some((s) => s.t?.trim()) ? `<img data-bild="${esc(x.st.find((s) => s.a === 'b').bild)}" alt="">` : esc(x.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140)) || (x.mk?.length ? 'gezeichnet' : 'leer')}</button>`).join('')}<button type="button" class="nbmini neu" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>`;
@@ -39,13 +42,13 @@ const stueck = () => blatt()?.st.find((s) => s.id === S.stueck);
 function frei() { const p = $('#papier'); if (!p) { const s = blatt()?.st || []; return s.length ? Math.min(80, Math.max(...s.map((x) => x.y)) + 12) : 6; } const h = p.getBoundingClientRect(), u = $$('[data-st]', p).reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom - h.top), 0); return u ? Math.min(90, (u / h.height) * 100 + 2) : 6; }
 
 /* ---------- Text ---------- */
-const textDazu = (t, y = frei(), b = 86) => { const s = { id: neueId(), a: 't', x: 7, y, b, t }; aktuell().st.push(s); S.stueck = s.id; return s; };
-TUN.bltext = () => { const s = textDazu(''); gesichert(aktuell()); buehne.zeig(); $(`[data-st="${s.id}"] .bt`).focus(); };
-TUN.blneu = () => { M.fertig(); neuesBlatt([{ id: neueId(), a: 't', x: 7, y: 6, b: 86, t: '' }]); S.stueck = ''; gesichert(blatt()); buehne.zeig(); $('#papier .bt').focus(); };
+const textDazu = (t, y = frei(), b = 86) => { const s = { id: neueId(), a: 't', x: 7, y, b, t, ...grWahl() }; aktuell().st.push(s); S.stueck = s.id; return s; };
+TUN.bltext = () => { const s = textDazu(''); gesichert(aktuell()); buehne.zeig(); $(`[data-st="${s.id}"] .bt`).focus(); schriftAuf(); };
+TUN.blneu = () => { M.fertig(); neuesBlatt([{ id: neueId(), a: 't', x: 7, y: 6, b: 86, t: '', ...grWahl() }]); S.stueck = ''; gesichert(blatt()); buehne.zeig(); $('#papier .bt').focus(); };
 TUN.blwahl = (e) => { S.blatt = e.dataset.id; S.stueck = ''; zu(); buehne.zeig(); };
 /** Die Werkzeuge stehen in der beweglichen Leiste am Rand (seitenleiste.mjs), nie über dem Text. */
 LEISTE.blatt = () => (S.mk && blatt() ? M.leiste() : blatt() ? [[{ a: 'blspeichern', i: 'diskette', t: 'Speichern als' }, { a: 'blteilen', i: 'teilen', t: 'Teilen' }],
-  [{ a: 'bltext', i: 'text', t: 'Text' }, { a: 'blfoto', i: 'kamera', t: 'Foto' }, { a: 'bldatei', i: 'hinein', t: 'Import' }, { a: 'blgerade', i: 'gerade', t: 'Gerade ziehen' }, { a: 'bllesen', i: 'lesen', t: 'Text lesen' }, { a: 'markieren', i: 'marker', t: 'Markieren' }, { a: 'sprechen', i: 'mikro', t: 'Sprechen' }, { a: 'bldrucken', i: 'drucker', t: 'Drucken' }, { a: 'blansicht', t: 'Ansicht des Blatts', html: '<b class="schriftzeichen">A··A</b>' }],
+  [{ a: 'bltext', i: 'text', t: 'Text' }, { a: 'blschrift', t: `Schriftgröße: ${punkte()} Punkt`, html: `<b class="schriftzeichen">${punkte()}<small>pt</small></b>` }, { a: 'blfoto', i: 'kamera', t: 'Foto' }, { a: 'bldatei', i: 'hinein', t: 'Import' }, { a: 'blgerade', i: 'gerade', t: 'Gerade ziehen' }, { a: 'bllesen', i: 'lesen', t: 'Text lesen' }, { a: 'markieren', i: 'marker', t: 'Markieren' }, { a: 'sprechen', i: 'mikro', t: 'Sprechen' }, { a: 'bldrucken', i: 'drucker', t: 'Drucken' }, { a: 'blansicht', t: 'Ansicht des Blatts', html: '<b class="schriftzeichen">A··A</b>' }],
   [{ a: 'blweg', i: 'blattweg', t: 'Blatt wegwerfen', rot: true }]] : [[{ a: 'blneu', i: 'plus', t: 'Neues Blatt' }, { a: 'bldatei', i: 'hinein', t: 'Import' }]]);
 TUN.blnach = (e) => { const l = da(), b = l[l.indexOf(blatt()) + +e.dataset.n]; if (!b) return; S.blatt = b.id; S.stueck = ''; buehne.zeig(); };
 /** Schmal: alle Blätter im Fenster, antippen wählt, ziehen ordnet */
@@ -53,8 +56,19 @@ TUN.blalle = () => fenster('Alle Blätter', `<div id="blalle">${vorschauen(da(),
 document.addEventListener('input', (e) => { const x = e.target.closest?.('#papier [data-st]'); if (!x) return; const b = blatt(), s = b.st.find((y) => y.id === x.dataset.st); const alt = s.t; s.t = e.target.innerText.replace(/\n$/, ''); if (b.mk) { M.textNeu(b, s.id, alt, s.t); M.zeichnen(); } gesichert(b, false); });
 document.addEventListener('focusin', (e) => { const x = e.target.closest?.('#papier [data-st]'); if (x) waehle(x.dataset.st); });
 document.addEventListener('focusout', (e) => { if (!e.target.matches?.('#papier .bt')) return; const m = $('.nbmini[aria-pressed=true]'), b = blatt(); if (m && b && !m.querySelector('img')) m.textContent = b.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140) || 'leer'; const p = $('#papier'); if (p && e.target.getBoundingClientRect().bottom > p.getBoundingClientRect().bottom + 2) toast('Der Text ist länger als das Blatt.', 'Rest auf ein neues Blatt', () => umbrechen(e.target.closest('[data-st]')?.dataset.st || S.stueck)); });
-const waehle = (id) => { S.stueck = id; for (const e of $$('#papier .st')) e.classList.toggle('an', e.dataset.st === id); buehne.mik?.(); };
+const waehle = (id) => { S.stueck = id; for (const e of $$('#papier .st')) e.classList.toggle('an', e.dataset.st === id); buehne.mik?.(); punkteZeigen(); };
 TUN.blstweg = (e) => { const b = blatt(), i = b.st.findIndex((s) => s.id === e.dataset.id), s = b.st[i]; b.st.splice(i, 1); const mk = M.mitStueck(b, s.id); S.stueck = ''; gesichert(b); buehne.zeig(); toast(s.a === 'b' ? 'Bild entfernt.' : 'Text entfernt.', 'Rückgängig', () => { b.st.splice(i, 0, s); M.wiederDazu(b, mk); gesichert(b); buehne.zeig(); }); };
+/* ---------- Schriftgröße: neben dem T klappt eine Reihe zur Seite auf. Sie gilt für das gewählte Textfeld und für alle, die danach kommen. ---------- */
+const GROESSEN = [6, 8, 10, 12, 14, 16, 18, 24, 32], textStueck = () => { const s = stueck(); return s?.a === 't' ? s : null; };
+/** Die Größe des gewählten Textfelds; ist keins gewählt, die gemerkte */
+function punkte() { const s = textStueck(), b = blatt(); return s ? s.gr || (istKopf(b, s) ? 24 : 15) : Z.wahl.blSchrift || 15; }
+function punkteZeigen() { const n = punkte(); for (const x of $$('#sgseite [data-gr]')) x.setAttribute('aria-pressed', +x.dataset.gr === n); const k = $('#sgk [data-a=blschrift]'); if (!k) return; const t = `Schriftgröße: ${n} Punkt`; k.querySelector('b').firstChild.data = n; k.querySelector('span').textContent = t; k.setAttribute('aria-label', t); }
+export function schriftAuf() { const n = punkte(); seiteAuf('blschrift', 'Schriftgröße in Punkt', GROESSEN.map((x) => `<button type="button" data-a="blgr" data-gr="${x}" aria-pressed="${x === n}" aria-label="${x} Punkt">${x}</button>`).join('')); }
+TUN.blschrift = () => { if (!seiteZu('blschrift')) schriftAuf(); };
+TUN.blgr = (e) => {
+  const gr = +e.dataset.gr, s = textStueck(), b = blatt(); Z.wahl.blSchrift = gr; merke('wahl');
+  if (s) { s.gr = gr; gesichert(b); const t = $(`#papier [data-st="${s.id}"] .bt`); if (t) { t.classList.remove('kopfzeile'); t.style.fontSize = `${(gr * PUNKT).toFixed(4)}cqw`; } if (b.mk) M.zeichnen(); } punkteZeigen();
+};
 const blattWeg = (b) => { const offen = b === blatt(), neu = () => { buehne.zeig(); if ($('#blalle')) { $('#blalle').innerHTML = vorschauen(da(), blatt()); NACH.bilder($('#blalle')); } }; b.weg = Date.now(); gesichert(b); if (offen) { S.stueck = ''; S.blatt = ''; } neu(); toast('Blatt weggeworfen.', 'Rückgängig', () => { delete b.weg; if (offen) S.blatt = b.id; gesichert(b); neu(); }); };
 TUN.blweg = () => blattWeg(blatt()); WERFEN.blaetter = (k) => { const b = Z.blaetter.find((x) => x.id === k); if (b) blattWeg(b); };
 
@@ -68,25 +82,25 @@ function zeilen(e, ende = Infinity) { const aus = [], r = document.createRange()
 async function aufteilen(t, st, weiter = () => true) {
   await document.fonts.load('16px Notizblatt'); const w = document.createElement('div'); w.className = 'messblatt'; const aus = [], r = document.createRange(); let ab = 0, erst = true, zeit = performance.now();
   const blattVoll = (stueck, s) => {   /* → Stelle, an der die erste Zeile beginnt, die nicht mehr aufs Blatt passt; -1: alles passt */
-    w.innerHTML = `<div class="papier">${s.kopf ? '' : '<div class="st"></div>'}<div class="st" style="${stelle(s)}"><div class="bt ${s.kopf ? 'kopfzeile' : ''}"></div></div></div>`; const e = w.querySelector('.bt'); e.textContent = stueck; const n = e.firstChild; if (!n) return -1; const u = w.firstChild.getBoundingClientRect(), rand = u.top + u.height * 0.955, L = stueck.length;
+    w.innerHTML = `<div class="papier">${s.kopf ? '' : '<div class="st"></div>'}<div class="st" style="${stelle(s)}"><div class="bt ${s.kopf ? 'kopfzeile' : ''}" ${groesse(s)}></div></div></div>`; const e = w.querySelector('.bt'); e.textContent = stueck; const n = e.firstChild; if (!n) return -1; const u = w.firstChild.getBoundingClientRect(), rand = u.top + u.height * 0.955, L = stueck.length;
     if (e.getBoundingClientRect().bottom <= rand) return -1;
     const zeichen = (i) => { while (i < L && (stueck[i] === '\n' || (stueck.charCodeAt(i) & 0xfc00) === 0xdc00)) i++; return i; };
     const drunter = (i) => { i = zeichen(i); if (i >= L) return true; r.setStart(n, i); r.setEnd(n, Math.min(L, i + ((stueck.charCodeAt(i) & 0xfc00) === 0xd800 ? 2 : 1))); const k = r.getClientRects(), q = k[k.length - 1]; return !!q && q.bottom > rand; };
     let u0 = 0, o = L; while (u0 < o) { const m = (u0 + o) >> 1; if (drunter(m)) o = m; else u0 = m + 1; } const i = zeichen(u0); return i >= L ? -1 : i;
   };
   document.body.append(w); try { while (ab < t.length) {
-    const s = erst ? st : { x: 7, y: 6, b: 86, kopf: st.kopf }; let n = 6000, stueck, i; do { stueck = t.slice(ab, ab + n); i = blattVoll(stueck, s); n *= 4; } while (i < 0 && ab + stueck.length < t.length && stueck.length < 400000);
+    const s = erst ? st : { x: 7, y: 6, b: 86, kopf: st.kopf, gr: st.gr }; let n = 6000, stueck, i; do { stueck = t.slice(ab, ab + n); i = blattVoll(stueck, s); n *= 4; } while (i < 0 && ab + stueck.length < t.length && stueck.length < 400000);
     if (i === 0 && !(erst && st.y > 6)) i = Math.max(1, stueck.search(/\n/)); const e = i < 0 ? stueck.length : i; aus.push(t.slice(ab, ab + e).trimEnd()); ab += e; if (t[ab] === '\n') ab++; erst = false;
     if (performance.now() - zeit > 40) { w.remove(); await luftHolen(); if (!weiter(aus.length)) return null; document.body.append(w); zeit = performance.now(); }
   } } finally { w.remove(); } return aus;
 }
-const istKopf = (b, s) => s === b.st[0] && !s.klein;
+const istKopf = (b, s) => s === b.st[0] && !s.klein && !s.gr;
 /** Legt die Teile hinter dem Blatt b an, in ihrer Reihenfolge. */
-function dahinter(b, teile, klein) { const l = da(), n = l[l.indexOf(b) + 1], o = platz(b), jetzt = Date.now(), schritt = n ? (platz(n) - o) / (teile.length + 1) : 1; return teile.map((t, i) => { const s = { id: neueId(), a: 't', x: 7, y: 6, b: 86, t, ...(klein ? { klein: 1 } : {}) }, x = { id: neueId(), st: [s], neu: jetzt, geaendert: jetzt, o: n ? o + schritt * (i + 1) : Math.max(jetzt, o) + i + 1 }; Z.blaetter.push(x); return { b: x, st: s.id }; }); }
+function dahinter(b, teile, klein, gr) { const l = da(), n = l[l.indexOf(b) + 1], o = platz(b), jetzt = Date.now(), schritt = n ? (platz(n) - o) / (teile.length + 1) : 1; return teile.map((t, i) => { const s = { id: neueId(), a: 't', x: 7, y: 6, b: 86, t, ...(klein ? { klein: 1 } : {}), ...(gr ? { gr } : {}) }, x = { id: neueId(), st: [s], neu: jetzt, geaendert: jetzt, o: n ? o + schritt * (i + 1) : Math.max(jetzt, o) + i + 1 }; Z.blaetter.push(x); return { b: x, st: s.id }; }); }
 /** Was unter den Blattrand ragt, kommt auf neue Blätter. */
 const umbrechen = einmal(async (id) => {
   const b = blatt(), s = b?.st.find((x) => x.id === id); if (!s) return; const vorher = s.t, teile = await mitStand('Rest auf neue Blätter', (weiter) => aufteilen(vorher, { ...s, kopf: istKopf(b, s) }, weiter)); if (!teile || teile.length < 2 || s.t !== vorher) return buehne.zeig();
-  const klein = !istKopf(b, s); s.t = teile[0]; if (!s.t) b.st = b.st.filter((x) => x !== s); const neu = dahinter(b, teile.slice(1), klein); M.verteilen(b, s.id, vorher, teile, [{ b, st: s.id }, ...neu]); gesichert(b); buehne.zeig();
+  const klein = !istKopf(b, s); s.t = teile[0]; if (!s.t) b.st = b.st.filter((x) => x !== s); const neu = dahinter(b, teile.slice(1), klein, s.gr); M.verteilen(b, s.id, vorher, teile, [{ b, st: s.id }, ...neu]); gesichert(b); buehne.zeig();
 });
 /** Zeigt nach einem Augenblick, wie weit es ist, mit „Abbrechen“. tun(weiter, stand) bekommt die Frage, ob es weitergehen soll. → Ergebnis oder null (abgebrochen) */
 async function mitStand(wort, tun) {
@@ -95,8 +109,8 @@ async function mitStand(wort, tun) {
 }
 /** Text unter das Vorhandene; was nicht mehr passt, läuft auf neue Blätter. Gespeichert wird erst, wenn alles verteilt ist. mehr.klein: ganz in Textgröße (aus einer Datei) */
 async function textEin(t, { klein = false, weiter } = {}) {
-  let b = blatt(), y = frei(); if (!b || y > 85) y = 6; const neu = !b || (y === 6 && b.st.some((s) => s.a === 'b' || s.t.trim())), leer = !neu && istLeer(b); if (leer) y = 6; const st = { x: 7, y, b: 86, kopf: !klein && (neu || leer) };
-  const teile = await aufteilen(t, st, weiter); if (!teile) return null; if (neu) b = neuesBlatt(); else if (leer) b.st = []; const s = { id: neueId(), a: 't', x: 7, y, b: 86, t: teile[0] || '', ...(klein ? { klein: 1 } : {}) }; if (s.t || teile.length < 2) { b.st.push(s); S.stueck = s.id; } if (teile.length > 1) dahinter(b, teile.slice(1), klein || !st.kopf); gesichert(b); buehne.zeig(); return s;
+  let b = blatt(), y = frei(); if (!b || y > 85) y = 6; const neu = !b || (y === 6 && b.st.some((s) => s.a === 'b' || s.t.trim())), leer = !neu && istLeer(b); if (leer) y = 6; const { gr } = klein ? {} : grWahl(), st = { x: 7, y, b: 86, kopf: !klein && !gr && (neu || leer), gr };
+  const teile = await aufteilen(t, st, weiter); if (!teile) return null; if (neu) b = neuesBlatt(); else if (leer) b.st = []; const s = { id: neueId(), a: 't', x: 7, y, b: 86, t: teile[0] || '', ...(klein ? { klein: 1 } : {}), ...(gr ? { gr } : {}) }; if (s.t || teile.length < 2) { b.st.push(s); S.stueck = s.id; } if (teile.length > 1) dahinter(b, teile.slice(1), klein || !st.kopf, gr); gesichert(b); buehne.zeig(); return s;
 }
 
 /** Ein neues Blatt mit diesem Text (Befehl am Mikrofon). */
@@ -177,7 +191,7 @@ const gelesen = (b) => [...b.st].sort((x, y) => x.y - y.y || x.x - y.x);
 async function machen(art, blaetter) {
   if (art === 'txt') return new Blob(['\uFEFF' + blaetter.map((b) => gelesen(b).map((s) => (s.a === 't' ? s.t : s.text || '')).filter((t) => t.trim()).join('\n\n')).join('\n\n')], { type: 'text/plain;charset=utf-8' });
   const D = await import('./dokument.mjs'); if (art === 'pdf') { const seiten = await Promise.all(blaetter.map(ausmessen)), { blob, ersetzt } = await D.pdfSchreiben(seiten, titel(blaetter[0])); if (ersetzt) toast(`${ersetzt} Zeichen (zum Beispiel Smileys) gibt es in der PDF-Schrift nicht, dort steht ein Fragezeichen.`); return blaetter.some(M.hatMarken) ? new Blob([await M.inPdf(await blob.arrayBuffer(), seiten.map((s) => s.mk))], { type: 'application/pdf' }) : blob; }
-  if (art === 'docx') { const seiten = []; for (const b of blaetter) { const l = []; for (const s of gelesen(b)) { if (s.a === 't') { if (s.t.trim()) l.push({ text: s.t, gross: istKopf(b, s) }); } else { const d = await datei(s.bild); if (d) l.push({ bild: new Uint8Array(await d.blob.arrayBuffer()), breite: Math.min(1, s.b / 100), hoehe: Math.min(1, s.b / 100) * s.v }); if (s.text) l.push({ text: s.text }); } } seiten.push(l); } return D.wordSchreiben(seiten, titel(blaetter[0])); }
+  if (art === 'docx') { const seiten = []; for (const b of blaetter) { const l = []; for (const s of gelesen(b)) { if (s.a === 't') { if (s.t.trim()) l.push({ text: s.t, gross: istKopf(b, s), gr: s.gr }); } else { const d = await datei(s.bild); if (d) l.push({ bild: new Uint8Array(await d.blob.arrayBuffer()), breite: Math.min(1, s.b / 100), hoehe: Math.min(1, s.b / 100) * s.v }); if (s.text) l.push({ text: s.text }); } } seiten.push(l); } return D.wordSchreiben(seiten, titel(blaetter[0])); }
   const Bild = await import('./scan.mjs'), c = Bild.leinwand(1654, 2339), x = c.getContext('2d'), B = c.width, { stuecke, mk } = await ausmessen(blaetter[0]); x.fillStyle = '#fff'; x.fillRect(0, 0, B, c.height); for (const o of stuecke) { if (o.blob) { const i = await createImageBitmap(o.blob); x.drawImage(i, o.x * B, o.y * B, o.b * B, o.h * B); } else { x.font = `${o.g * B}px Notizblatt`; x.fillStyle = `rgb(${o.farbe.map((v) => Math.round(v * 255))})`; x.fillText(o.t, o.x * B, o.y * B); } } M.aufLeinwand(x, B, mk); return Bild.alsJpeg(c, 0.9);
 }
 const ARTEN = [['pdf', 'PDF'], ['docx', 'Word (DOCX)'], ['txt', 'Text (TXT)'], ['jpg', 'Bild (JPG)']];

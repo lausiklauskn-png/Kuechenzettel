@@ -15,4 +15,4 @@ installieren. **Die Zettel bleiben:** der Speicher hängt an `lausiklauskn-png.g
 
 Berichte, Archive, Messreihen und Kommentare (Sage `docs/`, Kimhub, Kimboard, Kochfreunde, `comm-core/`) bleiben: sie beschreiben, was damals galt.
 
-Die Kennungen `kuechenzettel` (Knoten, Vorrat, `backupPrefix`) und `kz_…` (alte Einträge im Browser) werden **nicht** umbenannt. Die Karte in den Märkten heißt ab jetzt `eigen-notizblock`; die alte Adresse der Detailseite leitet dorthin weiter, die Messreihe zieht mit um.
+Die Kennungen `kuechenzettel` (Knoten, Vorrat, `backupPrefix`) und `kz_…` (alte Einträge im Browser) werden **nicht** umbenannt. Wo sie in Dateinamen zu lesen wären (Sicherung der Kennung), setzt `app/knoten-datei.mjs` seit 1.0.1 den neuen Namen ein; alte Dateien gehen weiter, gelesen wird der Inhalt. Die Karte in den Märkten heißt ab jetzt `eigen-notizblock`; die alte Adresse der Detailseite leitet dorthin weiter, die Messreihe zieht mit um.

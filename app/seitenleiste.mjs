@@ -30,11 +30,24 @@ function stellen() {
 }
 buehne.rand = leisteRand; addEventListener('resize', leisteRand);
 /* Betritt man einen Bereich, stehen seine Werkzeuge von selbst da; mit Beschriftung nur, solange man sie braucht. */
-export const randNeu = () => { S.sgWorte = false; };
+export const randNeu = () => { S.sgWorte = false; seiteZu(); };
 TUN.griff = () => { if (!gruppen().length) S.sgWorte = !S.sgWorte; else { S.sgWorte = false; setze({ stand: lage().stand === 'zu' ? 'zeichen' : 'zu' }); merke('wahl'); } leisteRand(); };
 TUN.sgpfeil = () => { S.sgWorte = !S.sgWorte; leisteRand(); $('#sgpfeil').focus({ preventScroll: true }); };
 /** Escape: die Beschriftung geht zu. → true, wenn etwas zuging */
-export const randZu = () => { if (!S.sgWorte) return false; S.sgWorte = false; leisteRand(); return true; };
+export const randZu = () => { if (seiteZu()) return true; if (!S.sgWorte) return false; S.sgWorte = false; leisteRand(); return true; };
+
+/* ---------- Eine Reihe, die neben einem Knopf zur Seite aufklappt. Sie liegt nicht als Fenster davor: geschrieben und getippt wird weiter. ---------- */
+/** a: der Knopf in der Leiste, html: die Knöpfe darin */
+export function seiteAuf(a, name, html) {
+  seiteZu(); const k = $(`#sgk [data-a=${a}]`), e = document.createElement('div'); e.id = 'sgseite'; e.dataset.zu = a; e.setAttribute('role', 'group'); e.setAttribute('aria-label', name); e.innerHTML = html; document.body.append(e); k?.setAttribute('aria-expanded', 'true');
+  const r = (k?.offsetParent ? k : $('#griff')).getBoundingClientRect(), s = $('#sg').getBoundingClientRect(), links = lage().links, platz = Math.max(60, (links ? innerWidth - s.right : s.left) - 14); e.style.maxWidth = platz + 'px'; e.style.left = (links ? s.right + 6 : s.left - 6 - e.offsetWidth) + 'px'; e.style.top = Math.max(8, Math.min(innerHeight - e.offsetHeight - 8, r.top + r.height / 2 - e.offsetHeight / 2)) + 'px';
+}
+/** → true, wenn die Reihe zu diesem Knopf offen war */
+export function seiteZu(a) { const e = $('#sgseite'); if (!e) return false; const war = !a || e.dataset.zu === a; e.remove(); $('#sgk [aria-expanded=true]')?.removeAttribute('aria-expanded'); return war; }
+/* Der Text behält den Cursor, wenn man eine Größe antippt. Wer schreibt oder woanders hintippt, braucht die Reihe nicht mehr. */
+document.addEventListener('mousedown', (e) => { if (e.target.closest?.('#sgseite,#sgk [data-a=blschrift]')) e.preventDefault(); }, true);
+document.addEventListener('pointerdown', (e) => { if ($('#sgseite') && !e.target.closest?.('#sgseite,#sgk [data-a=blschrift]')) seiteZu(); }, true);
+document.addEventListener('input', () => seiteZu(), true); addEventListener('resize', () => seiteZu());
 
 /* ---------- Verschieben: am Griff sofort, sonst nach langem Drücken. Tippen und Rollen verschieben nie. ---------- */
 let hinweis = null; const hinweisWeg = () => { hinweis?.remove(); hinweis = null; };

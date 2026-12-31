@@ -1,6 +1,9 @@
 package de.familyprojekt.notizblock;
 
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -36,6 +39,14 @@ public class GeraetPlugin extends Plugin {
         if (neu.fontScale <= 0) return;
         groesse = neu.fontScale;
         getBridge().getWebView().evaluateJavascript("window.__nbSchrift && __nbSchrift()", null);
+    }
+
+    /** Der Text der Zwischenablage für „Einfügen“ im Menü der rechten Maustaste: die WebView gibt ihn der Seite nicht. */
+    @PluginMethod public void ablage(PluginCall call) {
+        ClipboardManager m = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData d = m == null ? null : m.getPrimaryClip();
+        CharSequence t = d == null || d.getItemCount() == 0 ? "" : d.getItemAt(0).coerceToText(getContext());
+        call.resolve(new JSObject().put("text", t == null ? "" : t.toString()));
     }
 
     private boolean erlaubt() { return getPermissionState("mikrofon") == PermissionState.GRANTED; }
