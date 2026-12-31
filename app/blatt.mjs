@@ -1,8 +1,8 @@
 /* Notizblatt: einzelne A4-Blätter, auf denen Text und Bilder frei liegen. Lage und Breite stehen in Prozent des Blatts, damit es auf jedem Gerät gleich aussieht;
  * die Schrift (Noto Sans, vendor/fonts) misst sich an der Blattbreite. Darum gibt die Ausgabe Zeile für Zeile dasselbe wieder.
  * Z.blaetter = [{ id, st: [{ id, a: 't' | 'b', x, y, b, t? , bild?, v? (Höhe/Breite), text?, roh?, ecken?, filter? }], neu, geaendert, weg? }] */
-import { $, $$, esc, ic, neueId, fenster, zu, toast, herausgeben, herunter } from './basis.mjs';
-import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, buehne, merke } from './lage.mjs';
+import { $, $$, esc, ic, neueId, fenster, zu, toast, frage, einmal, luftHolen, herausgeben, herunter } from './basis.mjs';
+import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, VERLASSEN, buehne, merke } from './lage.mjs';
 import { adresse, datei, dateiRein, dateiListe, dateiWeg } from './speicher.mjs';
 import { android, drucken } from './geraet.mjs';
 import { WEITERE, jeKennung } from './sicherung.mjs';
@@ -14,17 +14,21 @@ const HOCH = 297 / 210;   /* Höhe eines Blatts in Teilen seiner Breite */
 export const da = () => Z.blaetter.filter((b) => !b.weg).sort((a, b) => platz(a) - platz(b));
 ABLEGEN.blaetter = (k, reihe) => { einreihen(Z.blaetter, k, reihe); merke('blaetter'); };
 const blatt = () => { const l = da(); return l.find((b) => b.id === S.blatt) || l.at(-1); };
-const neuesBlatt = (st = []) => { const b = { id: neueId(), st, neu: Date.now(), geaendert: Date.now() }; Z.blaetter.push(b); S.blatt = b.id; return b; };
+const istLeer = (b) => b.st.every((s) => s.a === 't' && !s.t.trim());
+/** Ein Blatt zum Beschreiben. Liegt schon ein leeres da, wird das genommen: ein zweites leeres braucht niemand. */
+const neuesBlatt = (st = []) => { let b = da().find(istLeer); if (b) { delete b.o; Object.assign(b, { st, neu: Date.now(), geaendert: Date.now() }); } else Z.blaetter.push(b = { id: neueId(), st, neu: Date.now(), geaendert: Date.now() }); S.blatt = b.id; return b; };
+/** Beim Verlassen: leere Blätter, die herumliegen, gehen still weg (mit Merker, damit es auch die anderen Geräte erfahren). Das offene bleibt. */
+VERLASSEN.blatt = () => { const offen = blatt(), l = da().filter((b) => b !== offen && istLeer(b)); if (!l.length) return; for (const b of l) b.weg = b.geaendert = Date.now(); merke('blaetter'); };
 const aktuell = () => blatt() || neuesBlatt();
 let uhr; const gesichert = (b, gleich = true) => { b.geaendert = Date.now(); clearTimeout(uhr); if (gleich) merke('blaetter'); else uhr = setTimeout(() => merke('blaetter'), 400); };
 for (const art of ['pagehide', 'nb:sichern']) addEventListener(art, () => { clearTimeout(uhr); merke('blaetter'); });
 export const titel = (b) => b.st.find((s) => s.a === 't' && s.t.trim())?.t.trim().split('\n')[0].slice(0, 60) || 'Notizblatt', dateiName = (b, e) => titel(b).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 50) + '.' + e;
-const inhalt = (s, i) => (s.a === 'b' ? `<img data-bild="${esc(s.bild)}" alt="Bild auf dem Blatt" style="aspect-ratio:1/${s.v || 1}">` : `<div class="bt ${i === 0 ? 'kopfzeile' : ''}" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text auf dem Blatt">${esc(s.t)}</div>`);
+const inhalt = (s, i) => (s.a === 'b' ? `<img data-bild="${esc(s.bild)}" alt="Bild auf dem Blatt" style="aspect-ratio:1/${s.v || 1}">` : `<div class="bt ${i === 0 && !s.klein ? 'kopfzeile' : ''}" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text auf dem Blatt">${esc(s.t)}</div>`);
 const stelle = (s) => `left:${s.x}%;top:${s.y}%;width:${s.b}%`;
 ANSICHT.blatt = () => {
-  const l = da(), b = blatt(); if (!b) return `<div class="wkopf"><h1>Notizblatt</h1></div><div class="liste"><div class="leer"><p>Ein leeres Blatt für Text, Fotos und Dateien.</p><div class="reihe" style="justify-content:center"><button type="button" class="knopf" data-a="blneu">${ic('plus')}Neues Blatt</button></div></div></div>`;
+  const l = da(), b = blatt(); if (!b) return `<div class="wkopf"><h1>Notizblatt</h1></div><div class="liste"><div class="leer"><p>Ein leeres Blatt für Text, Fotos und Dateien.</p><div class="reihe" style="justify-content:center"><button type="button" class="knopf" data-a="blneu">${ic('plus')}Neues Blatt</button><button type="button" class="knopf hell" data-a="bldatei">${ic('hinein')}Import</button></div><p class="klein">Import: PDF, Word, Bilder, Text und Webseiten</p></div></div>`;
   return `<div class="wkopf"><h1>Notizblatt</h1><button type="button" class="knopf hell" data-a="blspeichern">Speichern als</button><button type="button" class="knopf" data-a="blteilen">${ic('hinaus')}Teilen</button></div><div class="nb"><div class="nbz" data-ordnung="blaetter">${l.map((x, i) => `<button type="button" class="nbmini" data-o="${x.id}" data-a="blwahl" data-id="${x.id}" aria-pressed="${x === b}" aria-label="Blatt ${i + 1}: ${esc(titel(x))}">${x.st.find((s) => s.a === 'b') && !x.st.some((s) => s.t?.trim()) ? `<img data-bild="${esc(x.st.find((s) => s.a === 'b').bild)}" alt="">` : esc(x.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140)) || 'leer'}</button>`).join('')}<button type="button" class="nbmini neu" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>
-  <div><div class="nbw">${[['bltext', 'text', 'Text'], ['blfoto', 'kamera', 'Foto'], ['bldatei', 'datei', 'Datei'], ['blgerade', 'gerade', 'Gerade'], ['bllesen', 'lesen', 'Text lesen'], ['sprechen', 'mikro', 'Sprechen'], ['bldrucken', 'drucker', 'Drucken'], ['blgross', S.blGross ? 'kleiner' : 'groesser', S.blGross ? 'Kleiner' : 'Größer']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${a === 'blgross' ? 'class="nurklein"' : ''}>${ic(i)}${t}</button>`).join('')}<button type="button" class="muell" data-a="blweg">${ic('muell')}Wegwerfen</button></div>
+  <div><div class="nbw">${[['bltext', 'text', 'Text'], ['blfoto', 'kamera', 'Foto'], ['bldatei', 'hinein', 'Import'], ['blgerade', 'gerade', 'Gerade'], ['bllesen', 'lesen', 'Text lesen'], ['sprechen', 'mikro', 'Sprechen'], ['bldrucken', 'drucker', 'Drucken'], ['blgross', S.blGross ? 'kleiner' : 'groesser', S.blGross ? 'Kleiner' : 'Größer']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${a === 'blgross' ? 'class="nurklein"' : ''}>${ic(i)}${t}</button>`).join('')}<button type="button" class="muell" data-a="blweg">${ic('muell')}Wegwerfen</button></div>
   <div class="tischplatte ${S.blGross ? 'gross' : ''}"><div class="papier" id="papier" data-id="${b.id}">${b.st.map((s, i) => `<div class="st ${s.a === 'b' ? 'bild' : ''} ${s.id === S.stueck ? 'an' : ''}" data-st="${s.id}" style="${stelle(s)}">${inhalt(s, i)}<button type="button" class="g" data-griff aria-label="Verschieben">✥</button><button type="button" class="w" data-a="blstweg" data-id="${s.id}" aria-label="Entfernen">✕</button><button type="button" class="r" data-breite aria-label="Größe ändern">⤡</button></div>`).join('')}</div></div></div></div>`;
 };
 const stueck = () => blatt()?.st.find((s) => s.id === S.stueck);
@@ -47,16 +51,42 @@ TUN.blweg = () => { const b = blatt(); b.weg = Date.now(); gesichert(b); S.stuec
 /** Ein unsichtbares Blatt in fester Breite; dort wird umbrochen und gemessen. */
 async function messblatt(b, tun) { await document.fonts.load('16px Notizblatt'); const w = document.createElement('div'); w.className = 'messblatt'; w.innerHTML = `<div class="papier">${b.st.map((s, i) => `<div class="st" data-i="${i}" style="${stelle(s)}">${s.a === 't' ? inhalt(s, i) : ''}</div>`).join('')}</div>`; document.body.append(w); try { return tun(w.firstChild); } finally { w.remove(); } }
 /** Die Zeilen eines Texts, wie der Browser sie umbricht: [{ t, von (Stelle im Text), oben, unten, links }] in Punkten des Messblatts. */
-function zeilen(e) { const aus = [], r = document.createRange(), n = e.firstChild; if (!n) return aus; const t = n.data; let z = null; for (let i = 0; i < t.length;) { const l = String.fromCodePoint(t.codePointAt(i)).length; if (t[i] === '\n') { z = null; i++; continue; } r.setStart(n, i); r.setEnd(n, i + l); const k = r.getClientRects(), q = k[k.length - 1]; if (q && (!z || (q.width && q.top > z.unten - 2))) aus.push(z = { t: '', von: i, oben: q.top, unten: q.bottom, links: q.left }); if (z) z.t += t.slice(i, i + l); i += l; } return aus; }
-/** Was unter den Blattrand ragt, kommt auf ein neues Blatt. */
-async function umbrechen(id) {
-  let b = blatt(), s = b?.st.find((x) => x.id === id); if (!s) return;
-  for (let n = 0; n < 200; n++) { const ab = await messblatt(b, (p) => { const u = p.getBoundingClientRect(), z = zeilen(p.querySelector(`[data-i="${b.st.indexOf(s)}"] .bt`)), i = z.findIndex((x) => x.unten > u.top + u.height * 0.955); return i > 0 ? z[i].von : i === 0 ? 0 : -1; }); if (ab < 0 || (ab === 0 && s.y <= 6)) break;
-    const rest = s.t.slice(ab).replace(/^\n/, ''); s.t = s.t.slice(0, ab).trimEnd(); gesichert(b, false); if (!s.t) b.st = b.st.filter((x) => x !== s); s = { id: neueId(), a: 't', x: 7, y: 6, b: 86, t: rest }; const l = da(), n = l[l.indexOf(b) + 1], o = platz(b); b = { id: neueId(), st: [s], neu: Date.now(), geaendert: Date.now(), o: n ? (o + platz(n)) / 2 : Math.max(Date.now(), o + 1) }; Z.blaetter.push(b); }
-  await merke('blaetter'); buehne.zeig();
+function zeilen(e, ende = Infinity) { const aus = [], r = document.createRange(), n = e.firstChild; if (!n) return aus; const t = n.data; let z = null; for (let i = 0; i < t.length;) { const l = String.fromCodePoint(t.codePointAt(i)).length; if (t[i] === '\n') { z = null; i++; continue; } r.setStart(n, i); r.setEnd(n, i + l); const k = r.getClientRects(), q = k[k.length - 1]; if (q && (!z || (q.width && q.top > z.unten - 2))) { if (q.top > ende) break; aus.push(z = { t: '', von: i, oben: q.top, unten: q.bottom, links: q.left }); } if (z) z.t += t.slice(i, i + l); i += l; } return aus; }
+/** Teilt einen Text auf Blätter auf → [Text je Blatt]. st: Lage und Art des ersten Stücks. Gemessen wird je Blatt nur, was darauf passen kann, und zwischen den Blättern kommt die Oberfläche dran:
+ * so dauert ein langer Text nur länger und hält nichts an. weiter(nr) → false bricht ab (→ null). */
+async function aufteilen(t, st, weiter = () => true) {
+  await document.fonts.load('16px Notizblatt'); const w = document.createElement('div'); w.className = 'messblatt'; const aus = [], r = document.createRange(); let ab = 0, erst = true, zeit = performance.now();
+  const blattVoll = (stueck, s) => {   /* → Stelle, an der die erste Zeile beginnt, die nicht mehr aufs Blatt passt; -1: alles passt */
+    w.innerHTML = `<div class="papier">${s.kopf ? '' : '<div class="st"></div>'}<div class="st" style="${stelle(s)}"><div class="bt ${s.kopf ? 'kopfzeile' : ''}"></div></div></div>`; const e = w.querySelector('.bt'); e.textContent = stueck; const n = e.firstChild; if (!n) return -1; const u = w.firstChild.getBoundingClientRect(), rand = u.top + u.height * 0.955, L = stueck.length;
+    if (e.getBoundingClientRect().bottom <= rand) return -1;
+    const zeichen = (i) => { while (i < L && (stueck[i] === '\n' || (stueck.charCodeAt(i) & 0xfc00) === 0xdc00)) i++; return i; };
+    const drunter = (i) => { i = zeichen(i); if (i >= L) return true; r.setStart(n, i); r.setEnd(n, Math.min(L, i + ((stueck.charCodeAt(i) & 0xfc00) === 0xd800 ? 2 : 1))); const k = r.getClientRects(), q = k[k.length - 1]; return !!q && q.bottom > rand; };
+    let u0 = 0, o = L; while (u0 < o) { const m = (u0 + o) >> 1; if (drunter(m)) o = m; else u0 = m + 1; } const i = zeichen(u0); return i >= L ? -1 : i;
+  };
+  document.body.append(w); try { while (ab < t.length) {
+    const s = erst ? st : { x: 7, y: 6, b: 86, kopf: st.kopf }; let n = 6000, stueck, i; do { stueck = t.slice(ab, ab + n); i = blattVoll(stueck, s); n *= 4; } while (i < 0 && ab + stueck.length < t.length && stueck.length < 400000);
+    if (i === 0 && !(erst && st.y > 6)) i = Math.max(1, stueck.search(/\n/)); const e = i < 0 ? stueck.length : i; aus.push(t.slice(ab, ab + e).trimEnd()); ab += e; if (t[ab] === '\n') ab++; erst = false;
+    if (performance.now() - zeit > 40) { w.remove(); await luftHolen(); if (!weiter(aus.length)) return null; document.body.append(w); zeit = performance.now(); }
+  } } finally { w.remove(); } return aus;
 }
-/** Text unter das Vorhandene; was nicht mehr passt, läuft auf neue Blätter. */
-async function textEin(t) { const y = frei(); if (y > 85) neuesBlatt(); const s = textDazu(t, y > 85 ? 6 : y); gesichert(aktuell()); await umbrechen(s.id); return s; }
+const istKopf = (b, s) => s === b.st[0] && !s.klein;
+/** Legt die Teile hinter dem Blatt b an, in ihrer Reihenfolge. */
+function dahinter(b, teile, klein) { const l = da(), n = l[l.indexOf(b) + 1], o = platz(b), jetzt = Date.now(), schritt = n ? (platz(n) - o) / (teile.length + 1) : 1; teile.forEach((t, i) => Z.blaetter.push({ id: neueId(), st: [{ id: neueId(), a: 't', x: 7, y: 6, b: 86, t, ...(klein ? { klein: 1 } : {}) }], neu: jetzt, geaendert: jetzt, o: n ? o + schritt * (i + 1) : Math.max(jetzt, o) + i + 1 })); }
+/** Was unter den Blattrand ragt, kommt auf neue Blätter. */
+const umbrechen = einmal(async (id) => {
+  const b = blatt(), s = b?.st.find((x) => x.id === id); if (!s) return; const vorher = s.t, teile = await mitStand('Rest auf neue Blätter', (weiter) => aufteilen(vorher, { ...s, kopf: istKopf(b, s) }, weiter)); if (!teile || teile.length < 2 || s.t !== vorher) return buehne.zeig();
+  const klein = !istKopf(b, s); s.t = teile[0]; if (!s.t) b.st = b.st.filter((x) => x !== s); dahinter(b, teile.slice(1), klein); gesichert(b); buehne.zeig();
+});
+/** Zeigt nach einem Augenblick, wie weit es ist, mit „Abbrechen“. tun(weiter, stand) bekommt die Frage, ob es weitergehen soll. → Ergebnis oder null (abgebrochen) */
+async function mitStand(wort, tun) {
+  let ab = false, offen = false, fertig = false; const beginn = performance.now(), stand = (t) => { if (ab || fertig || performance.now() - beginn < 350) return; if (!offen) { offen = true; fenster(wort, '<p role="status" id="blstand"></p><div class="reihe"><button type="button" class="knopf hell" data-a="zu">Abbrechen</button></div>', { zu: () => { if (!fertig) ab = true; } }); } const e = $('#blstand'); if (e) e.textContent = t; };
+  try { const r = await tun((n, t) => { stand(t || `Blatt ${n} …`); return !ab; }, stand); return ab ? null : r; } finally { fertig = true; if (offen && !ab) zu(); }
+}
+/** Text unter das Vorhandene; was nicht mehr passt, läuft auf neue Blätter. Gespeichert wird erst, wenn alles verteilt ist. mehr.klein: ganz in Textgröße (aus einer Datei) */
+async function textEin(t, { klein = false, weiter } = {}) {
+  let b = blatt(), y = frei(); if (!b || y > 85) y = 6; const neu = !b || (y === 6 && b.st.some((s) => s.a === 'b' || s.t.trim())), leer = !neu && istLeer(b); if (leer) y = 6; const st = { x: 7, y, b: 86, kopf: !klein && (neu || leer) };
+  const teile = await aufteilen(t, st, weiter); if (!teile) return null; if (neu) b = neuesBlatt(); else if (leer) b.st = []; const s = { id: neueId(), a: 't', x: 7, y, b: 86, t: teile[0] || '', ...(klein ? { klein: 1 } : {}) }; if (s.t || teile.length < 2) { b.st.push(s); S.stueck = s.id; } if (teile.length > 1) dahinter(b, teile.slice(1), klein || !st.kopf); gesichert(b); buehne.zeig(); return s;
+}
 
 /** Ein neues Blatt mit diesem Text (Befehl am Mikrofon). */
 export const aufNeuesBlatt = (t) => { neuesBlatt(); return textEin(t); };
@@ -67,15 +97,31 @@ function bildDazu(d, { x = 7, y, b = 60 } = {}) {   /* passt es nicht mehr unter
   const vorgabe = y !== undefined; if (!vorgabe) y = frei(); b = Math.min(b, 100 - x); const h = () => (b * d.v) / HOCH; if (!vorgabe && h() > 97 - y) { if (97 - y < 35) { neuesBlatt(); y = 4; } b = Math.min(b, ((97 - y) * HOCH) / d.v); } else if (y + h() > 98) { b = Math.min(b, (94 * HOCH) / d.v); y = Math.max(2, 98 - h()); }
   const s = { id: neueId(), a: 'b', x, y, b, ...d }; aktuell().st.push(s); S.stueck = s.id; return s;
 }
-export async function dateienRein(l, ort = {}) {
-  const { lesen } = await import('./scan.mjs'); let n = 0; for (const f of l) { const name = f.name || '', bytes = async () => new Uint8Array(await f.arrayBuffer()); try {
-    if (/\.pdf$/i.test(name) || f.type === 'application/pdf') { const D = await import('./dokument.mjs'); toast('PDF wird geöffnet …'); const erst = aktuell(), leer = !erst.st.some((s) => s.a === 'b' || s.t.trim()); await D.pdfLesen(await bytes(), async (c, text, nr, von) => { const d = await bildAblegen(c, text ? { text } : {}); if (von === 1 && !leer) bildDazu(d, { b: 70, ...ort }); else { const b = nr === 1 && leer ? erst : null; const s = { id: neueId(), a: 'b', x: 0, y: 0, b: Math.min(100, (100 * HOCH) / d.v), ...d }; if (b) b.st = [s]; else { const neu = { id: neueId(), st: [s], neu: Date.now(), geaendert: Date.now() }; Z.blaetter.push(neu); S.blatt = neu.id; } S.stueck = ''; } }); if (leer) S.blatt = erst.id; }
-    else if (/\.docx$/i.test(name)) { const D = await import('./dokument.mjs'), w = await D.wordLesen(await bytes()); if (w.text) await textEin(w.text); for (const b of w.bilder.slice(0, 30)) try { const c = await lesen(b, 1600); if (frei() > 70) neuesBlatt(); bildDazu(await bildAblegen(c)); buehne.zeig(); } catch { /* ein Bildformat, das der Browser nicht kennt */ } }
-    else if (/^text\/|json|xml/.test(f.type) || /\.(txt|md|csv|log)$/i.test(name)) await textEin((await f.text()).replace(/\r\n?/g, '\n').slice(0, 200000));
-    else if (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(name)) bildDazu(await bildAblegen(await lesen(f, 1800)), { b: 50, ...(n ? {} : ort) });
-    else { toast(/\.docx?$|\.odt$|\.rtf$/i.test(name) ? 'Dieses alte Word-Format kann ich nicht lesen. Speichere es in Word als .docx oder PDF.' : `„${name}“ kann ich nicht öffnen. Es gehen Bilder, PDF, Word (.docx) und Text.`); continue; } n++;
-  } catch (e) { console.warn(e); toast(/password/i.test(e?.name) ? `„${name}“ ist mit einem Passwort geschützt.` : `„${name}“ ließ sich nicht öffnen.`); } }
-  if (n) { gesichert(aktuell()); buehne.zeig(); } return n;
+const VIEL = 20, HOECHSTENS = 200000;
+const quelltext = async (t, name, weiter, stand) => {   /* ein Text aus einer Datei; wird er sehr lang, erst fragen */
+  t = t.replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trimEnd(); const gekuerzt = t.length > HOECHSTENS; if (gekuerzt) t = t.slice(0, HOECHSTENS); if (!t.trim()) return 0; const n = Math.ceil(Math.max(t.length / 2300, (t.match(/\n/g) || []).length / 36));
+  if (n > VIEL && !(await frage('Import', `„${name}“ ist lang: Das werden etwa ${n} Blätter.${gekuerzt ? ' Mehr geht nicht auf einmal, der Rest der Datei bleibt weg.' : ''}`, 'Importieren', 'Abbrechen', ''))) return null; stand('Wird verteilt …'); return (await textEin(t, { klein: true, weiter })) ? 1 : null;
+};
+/** Dateien aufs Blatt. Jede wird erst ganz gelesen und dann auf einmal abgelegt; wer abbricht, behält nichts Halbes. */
+export const dateienRein = einmal(async (l, ort = {}) => {
+  const [{ lesen }, E] = await Promise.all([import('./scan.mjs'), import('./einlesen.mjs')]); let n = 0, hinweis = '';
+  for (const f of l) { const name = f.name || 'Datei', bilder = []; try {
+    const bytes = new Uint8Array(await f.arrayBuffer()), art = E.artVon(name, f.type || '', bytes); let ging = 1;
+    if (art === 'pdf') { const D = await import('./dokument.mjs'), seiten = []; ging = await mitStand('Import', async (weiter, stand) => { stand('PDF wird geöffnet …'); await D.pdfLesen(bytes, async (c, text, nr, von) => { const d = await bildAblegen(c, text ? { text } : {}); bilder.push(d.bild); seiten.push(d); await luftHolen(); return weiter(nr, `Seite ${nr} von ${von} …`); }); return 1; }); if (ging) seitenDazu(seiten, ort); }
+    else if (art === 'word' || art === 'html') { const w = art === 'word' ? await (await import('./dokument.mjs')).wordLesen(bytes) : E.htmlLesen(E.alsText(bytes, true)); if (!w.text && !w.bilder.length) { toast(`In „${name}“ steht kein lesbarer Text.`); continue; }
+      if (w.text) ging = await mitStand('Import', (weiter, stand) => quelltext(w.text, name, weiter, stand)); if (ging) for (const b of w.bilder.slice(0, 30)) try { const c = await lesen(b, 1600), d = await bildAblegen(c); if (frei() > 70) neuesBlatt(); bildDazu(d); buehne.zeig(); } catch { /* ein Bildformat, das der Browser nicht kennt */ }
+      if (ging && w.baut && w.text.length < 400 && bytes.length > 20000) hinweis = 'Diese Webseite baut sich erst beim Öffnen auf. Übernommen ist nur, was fest darin steht.'; }
+    else if (art === 'text') { ging = await mitStand('Import', (weiter, stand) => quelltext(E.alsText(bytes), name, weiter, stand)); if (ging === 0) { toast(`„${name}“ ist leer.`); continue; } }
+    else if (art === 'bild') bildDazu(await bildAblegen(await lesen(f, 1800)), { b: 50, ...(n ? {} : ort) });
+    else { toast(art === 'altword' ? 'Dieses alte Word-Format kann ich nicht lesen. Speichere es in Word als .docx oder PDF.' : `„${name}“ kann ich nicht öffnen. Es gehen PDF, Word (.docx), Bilder, Text und Webseiten.`); continue; }
+    if (ging === null) { for (const b of bilder) await dateiWeg(b); toast('Import abgebrochen.'); break; } n++;
+  } catch (e) { console.warn(e); for (const b of bilder) await dateiWeg(b).catch(() => {}); toast(/password/i.test(e?.name) ? `„${name}“ ist mit einem Passwort geschützt.` : `„${name}“ ließ sich nicht öffnen.`); } }
+  if (n) { gesichert(aktuell()); buehne.zeig(); if (hinweis) toast(hinweis); } return n;
+});
+/** Die Seiten einer PDF: eine einzelne kommt unter das Vorhandene, mehrere bekommen je ein eigenes Blatt. */
+function seitenDazu(seiten, ort) {
+  const erst = blatt(); if (seiten.length === 1 && erst && !istLeer(erst)) { bildDazu(seiten[0], { b: 70, ...ort }); return; }
+  let erstes = ''; const jetzt = Date.now(); seiten.forEach((d, i) => { const st = [{ id: neueId(), a: 'b', x: 0, y: 0, b: Math.min(100, (100 * HOCH) / d.v), ...d }]; if (!i) erstes = neuesBlatt(st).id; else Z.blaetter.push({ id: neueId(), st, neu: jetzt + i, geaendert: jetzt }); }); S.blatt = erstes; S.stueck = '';
 }
 TUN.bldatei = () => $('#blattdatei').click();
 $('#blattdatei').addEventListener('change', async (e) => { const l = [...e.target.files]; e.target.value = ''; if (S.ansicht !== 'blatt') buehne.geh('blatt'); await dateienRein(l); });
@@ -94,12 +140,12 @@ export async function fotoFenster(c, wohin, { ecken = null, filter = 'farbe', li
 async function fotoZeigen() {
   const f = F, M = await import('./scan.mjs'); if (!f) return; if (f.zeigt === 'aus') f.aus = await M.geradeZiehen(f.c, f.ecken, f.filter); if (F !== f || !$('#tisch')) return; const t = $('#tisch'); t.innerHTML = ''; const c = f.zeigt === 'aus' ? f.aus : f.c; c.className = 'fotobild'; t.append(c);
   if (f.zeigt === 'ecken') { const s = document.createElement('div'); s.className = 'eckenfeld'; s.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon/></svg>${f.ecken.map((_, i) => `<button type="button" class="ecke" data-ecke="${i}" aria-label="Ecke ${['oben links', 'oben rechts', 'unten rechts', 'unten links'][i]}"></button>`).join('')}`; t.append(s); eckenStellen(); new ResizeObserver(eckenStellen).observe(c); }
-  const satz = f.zeigt === 'ecken' ? (f.gefunden && !f.gefunden.sicher && f.gefunden.quelle !== 'ganz' ? 'Ich bin mir nicht sicher. Zieh die Ecken auf den Blattrand.' : 'Zieh die Ecken auf den Blattrand.') : f.gefunden?.quelle === 'ganz' ? 'Kein Blattrand gefunden, das ganze Foto bleibt.' : '';
+  const satz = f.zeigt === 'ecken' ? (f.gefunden && !f.gefunden.sicher && f.gefunden.quelle !== 'ganz' ? 'Ich bin mir nicht sicher. Zieh die Ecken auf den Blattrand.' : 'Zieh die Ecken auf den Blattrand.') : f.gefunden?.quelle === 'ganz' ? 'Kein Blattrand gefunden, das ganze Foto bleibt.' : f.wie === 'hand' ? 'Nach deinen Ecken gerade gezogen.' : f.gefunden?.sicher ? 'Automatisch gerade gezogen.' : '';
   $('#fotounten').innerHTML = `${satz ? `<p class="klein">${satz}</p>` : ''}${f.text !== undefined && f.zeigt === 'aus' ? `<textarea class="feld" id="fototext" aria-label="Gelesener Text">${esc(f.text)}</textarea>` : ''}${f.zeigt === 'aus' ? `<div class="chips">${[['farbe', 'Farbe'], ['dokument', 'Grau'], ['sw', 'Schwarzweiß'], ['original', 'Wie fotografiert']].map(([k, n]) => `<button type="button" class="chip" data-a="fotofilter" data-k="${k}" aria-pressed="${f.filter === k}">${n}</button>`).join('')}</div>` : ''}<div class="reihe">${f.zeigt === 'ecken' ? '<button type="button" class="knopf" data-a="fotoziehen">Gerade ziehen</button>' : `<button type="button" class="knopf" data-a="fotoauf">${f.wohin.wort || 'Auf das Blatt'}</button>${f.text === undefined ? (f.wohin.text ? '<button type="button" class="knopf hell" data-a="fotolesen">Text lesen</button>' : '') : '<button type="button" class="knopf hell" data-a="fototextauf">Nur den Text</button>'}<button type="button" class="knopf hell" data-a="fotoecken">Ecken ändern</button>`}</div>`;
 }
 function eckenStellen() { const f = F, s = $('.eckenfeld'), c = $('.fotobild'); if (!f || !s || !c) return; Object.assign(s.style, { left: c.offsetLeft + 'px', top: c.offsetTop + 'px', width: c.offsetWidth + 'px', height: c.offsetHeight + 'px' }); s.querySelector('polygon').setAttribute('points', f.ecken.map(([x, y]) => `${(x / f.c.width) * 100},${(y / f.c.height) * 100}`).join(' ')); $$('.ecke', s).forEach((e, i) => { e.style.left = (f.ecken[i][0] / f.c.width) * 100 + '%'; e.style.top = (f.ecken[i][1] / f.c.height) * 100 + '%'; }); }
 TUN.fotofilter = (e) => { F.filter = e.dataset.k; fotoZeigen(); }; TUN.fotoecken = () => { F.zeigt = 'ecken'; fotoZeigen(); };
-TUN.fotoziehen = async () => { const { skript } = await import('./scan.mjs'); await skript('scan/scan-bild.js'); const o = window.WFP.ScanBild.sortiere(F.ecken); if (!window.WFP.ScanBild.taugt(o, F.c.width, F.c.height)) return toast('So ergeben die Ecken kein Blatt.'); F.ecken = o; F.zeigt = 'aus'; F.gefunden = null; delete F.text; if (F.filter === 'original') F.filter = 'farbe'; fotoZeigen(); };
+TUN.fotoziehen = async () => { const { skript } = await import('./scan.mjs'); await skript('scan/scan-bild.js'); const o = window.WFP.ScanBild.sortiere(F.ecken); if (!window.WFP.ScanBild.taugt(o, F.c.width, F.c.height)) return toast('So ergeben die Ecken kein Blatt.'); F.ecken = o; F.zeigt = 'aus'; F.gefunden = null; F.wie = 'hand'; delete F.text; if (F.filter === 'original') F.filter = 'farbe'; fotoZeigen(); };
 TUN.fotolesen = async () => { const f = F, u = $('#fotounten'); u.innerHTML = '<p class="leer" role="status">Der Text wird gelesen … Beim ersten Mal dauert es etwas länger.</p>'; try { const M = await import('./scan.mjs'), q = f.filter === 'original' ? await M.geradeZiehen(f.c, f.ecken, 'farbe') : f.aus, t = await M.textLesen(q); if (F !== f) return; if (!t) { toast('Darauf habe ich keinen Text gefunden.'); return fotoZeigen(); } f.text = t; } catch (e) { console.warn(e); toast('Der Text ließ sich nicht lesen.'); } if (F === f) fotoZeigen(); };
 TUN.fotoauf = async (e) => { const f = F; if (f.fertig) return; f.fertig = true; e.disabled = true; e.textContent = 'Einen Moment …'; const t = $('#fototext')?.value ?? f.text; f.wohin.auf(f.aus, { ecken: f.ecken, filter: f.filter, ...(t ? { text: t } : {}) }); }; TUN.fototextauf = () => F.wohin.text($('#fototext').value);
 /** Aufs Blatt: das gerade Bild, daneben das Foto selbst, damit sich die Ecken später noch ändern lassen. */
@@ -113,13 +159,13 @@ TUN.blgerade = () => mitBild(false); TUN.bllesen = () => mitBild(true);
 /* ---------- Hinaus ---------- */
 const HAUPT = [11 / 255, 49 / 255, 84 / 255], TINTE = [20 / 255, 39 / 255, 58 / 255];
 /** Alles, was auf einem Blatt steht, mit Lage in Teilen der Blattbreite, in der Reihenfolge des Blatts. */
-async function ausmessen(b) { const st = [], M = await import('./scan.mjs'), lagen = await messblatt(b, (p) => { const r = p.getBoundingClientRect(); return [...p.children].map((e, i) => { const t = e.querySelector('.bt'); if (!t) return null; const g = parseFloat(getComputedStyle(t).fontSize) / r.width; return zeilen(t).map((z) => ({ t: z.t.trimEnd(), x: (z.links - r.left) / r.width, y: ((z.oben + z.unten) / 2 - r.top) / r.width + g * 0.36, g, farbe: i === 0 ? HAUPT : TINTE })); }); });
+async function ausmessen(b) { const st = [], M = await import('./scan.mjs'), lagen = await messblatt(b, (p) => { const r = p.getBoundingClientRect(); return [...p.children].map((e, i) => { const t = e.querySelector('.bt'); if (!t) return null; const g = parseFloat(getComputedStyle(t).fontSize) / r.width; return zeilen(t, r.bottom).map((z) => ({ t: z.t.trimEnd(), x: (z.links - r.left) / r.width, y: ((z.oben + z.unten) / 2 - r.top) / r.width + g * 0.36, g, farbe: t.classList.contains('kopfzeile') ? HAUPT : TINTE })); }); });
   for (const [i, s] of b.st.entries()) { if (s.a === 't') st.push(...lagen[i].filter((z) => z.t)); else { const d = await datei(s.bild); if (d) { const blob = d.blob.type === 'image/jpeg' ? d.blob : await M.alsJpeg(await M.lesen(d.blob)); st.push({ blob, bytes: new Uint8Array(await blob.arrayBuffer()), x: s.x / 100, y: (s.y / 100) * HOCH, b: s.b / 100, h: (s.b / 100) * s.v }); } } } return st; }
 const gelesen = (b) => [...b.st].sort((x, y) => x.y - y.y || x.x - y.x);
 async function machen(art, blaetter) {
   if (art === 'txt') return new Blob(['\uFEFF' + blaetter.map((b) => gelesen(b).map((s) => (s.a === 't' ? s.t : s.text || '')).filter((t) => t.trim()).join('\n\n')).join('\n\n')], { type: 'text/plain;charset=utf-8' });
   const D = await import('./dokument.mjs'); if (art === 'pdf') { const { blob, ersetzt } = await D.pdfSchreiben(await Promise.all(blaetter.map(async (b) => ({ stuecke: await ausmessen(b) }))), titel(blaetter[0])); if (ersetzt) toast(`${ersetzt} Zeichen (zum Beispiel Smileys) gibt es in der PDF-Schrift nicht, dort steht ein Fragezeichen.`); return blob; }
-  if (art === 'docx') { const seiten = []; for (const b of blaetter) { const l = []; for (const s of gelesen(b)) { if (s.a === 't') { if (s.t.trim()) l.push({ text: s.t, gross: s === b.st[0] }); } else { const d = await datei(s.bild); if (d) l.push({ bild: new Uint8Array(await d.blob.arrayBuffer()), breite: Math.min(1, s.b / 100), hoehe: Math.min(1, s.b / 100) * s.v }); if (s.text) l.push({ text: s.text }); } } seiten.push(l); } return D.wordSchreiben(seiten, titel(blaetter[0])); }
+  if (art === 'docx') { const seiten = []; for (const b of blaetter) { const l = []; for (const s of gelesen(b)) { if (s.a === 't') { if (s.t.trim()) l.push({ text: s.t, gross: istKopf(b, s) }); } else { const d = await datei(s.bild); if (d) l.push({ bild: new Uint8Array(await d.blob.arrayBuffer()), breite: Math.min(1, s.b / 100), hoehe: Math.min(1, s.b / 100) * s.v }); if (s.text) l.push({ text: s.text }); } } seiten.push(l); } return D.wordSchreiben(seiten, titel(blaetter[0])); }
   const M = await import('./scan.mjs'), c = M.leinwand(1654, 2339), x = c.getContext('2d'), B = c.width; x.fillStyle = '#fff'; x.fillRect(0, 0, B, c.height); for (const o of await ausmessen(blaetter[0])) { if (o.blob) { const i = await createImageBitmap(o.blob); x.drawImage(i, o.x * B, o.y * B, o.b * B, o.h * B); } else { x.font = `${o.g * B}px Notizblatt`; x.fillStyle = `rgb(${o.farbe.map((v) => Math.round(v * 255))})`; x.fillText(o.t, o.x * B, o.y * B); } } return M.alsJpeg(c, 0.9);
 }
 const ARTEN = [['pdf', 'PDF'], ['docx', 'Word (DOCX)'], ['txt', 'Text (TXT)'], ['jpg', 'Bild (JPG)']];
@@ -144,8 +190,13 @@ document.addEventListener('keydown', (e) => { const x = e.target.closest?.('#pap
 /* ---------- Mit den anderen Werkzeugen ---------- */
 KACHELN.push(() => { const n = da().length; return { ziel: 'blatt', titel: 'Notizblätter', unter: n ? titel(da().at(-1)) : 'noch keins', zahl: n }; });
 DEUTER.unshift((t, ansicht) => { if (ansicht !== 'blatt' || /^\s*(?:erinner|(?:neuer\s+)?termin(?:\s|:)|einkauf|notiz(?:\s|:)|tagebuch)/i.test(t)) return ''; textEin(t[0].toLocaleUpperCase('de') + t.slice(1)); return 'Steht auf dem Blatt.'; });
-/** Eine Notiz wird ein Blatt. */
-TUN.nblatt = async () => { const t = $('#ntext').value, id = $('#ntext').dataset.id, n = Z.notizen.find((x) => x.id === id), { lesen } = await import('./scan.mjs'); neuesBlatt([{ id: neueId(), a: 't', x: 7, y: 6, b: 86, t: t.split('\n')[0] }]); const rest = t.split('\n').slice(1).join('\n').trim(); buehne.geh('blatt'); if (rest) await textEin(rest); for (const b of n?.bilder || []) { const d = await datei(b); if (d) { bildDazu(await bildAblegen(await lesen(d.blob, 1800))); buehne.zeig(); } } gesichert(aktuell()); buehne.zeig(); };
+/** Eine Notiz wird ein Blatt. Der Zettel merkt sich, welches: beim zweiten Mal geht dieses auf, statt dass ein Doppel entsteht. */
+const notizAufsBlatt = einmal(async (t, n) => {
+  const b = neuesBlatt([{ id: neueId(), a: 't', x: 7, y: 6, b: 86, t: t.split('\n')[0] }]), rest = t.split('\n').slice(1).join('\n').trim(); if (n) { n.blatt = b.id; n.geaendert = Date.now(); merke('notizen'); } S.stueck = ''; gesichert(b); buehne.geh('blatt'); if (rest) await textEin(rest);
+  if (n?.bilder?.length) { const { lesen } = await import('./scan.mjs'); for (const x of n.bilder) { const d = await datei(x); if (d) { bildDazu(await bildAblegen(await lesen(d.blob, 1800))); buehne.zeig(); } } } gesichert(aktuell()); buehne.zeig();
+});
+TUN.nblatt = () => { const f = $('#ntext'); if (!f) return; const t = f.value, n = Z.notizen.find((x) => x.id === f.dataset.id), alt = n?.blatt && da().find((b) => b.id === n.blatt); if (!alt) return notizAufsBlatt(t, n);
+  S.blatt = alt.id; S.stueck = ''; buehne.geh('blatt'); toast('Steht schon auf einem Notizblatt.', 'Noch einmal anlegen', () => notizAufsBlatt(t, n)); };
 dateienBenutzt.push(() => Z.blaetter.flatMap((b) => b.st.flatMap((s) => [s.bild, s.roh])));
 /** Dateien, die zu nichts mehr gehören (Weggeworfenes, abgebrochene Fotos), nach einem Tag wegräumen; weggeworfene Blätter nach dreißig. */
 export async function aufraeumen() {

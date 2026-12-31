@@ -2,11 +2,11 @@
 import { skript, leinwand } from './scan.mjs';
 const V = new URL('../vendor/', import.meta.url).href;
 /* ---------- PDF lesen ---------- */
-/** Jede Seite als Leinwand mit ihrem Text. seite(canvas, text, nr, gesamt) wird der Reihe nach gerufen. */
+/** Jede Seite als Leinwand mit ihrem Text. seite(canvas, text, nr, gesamt) wird der Reihe nach gerufen; gibt sie false zurück, ist Schluss. */
 export async function pdfLesen(bytes, seite) {
   await skript('pdfjs/pdf.min.js'); const L = window.pdfjsLib; L.GlobalWorkerOptions.workerSrc = V + 'pdfjs/pdf.worker.min.js'; const auftrag = L.getDocument({ data: bytes, isEvalSupported: false }), pdf = await auftrag.promise;
   try { for (let n = 1; n <= pdf.numPages; n++) { const p = await pdf.getPage(n), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(3, 1600 / Math.max(v0.width, v0.height)) }), c = leinwand(v.width, v.height), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await p.render({ canvasContext: x, viewport: v }).promise;
-    const t = await p.getTextContent(); let text = ''; for (const i of t.items) text += i.str + (i.hasEOL ? '\n' : ''); await seite(c, text.replace(/[ \t]+\n/g, '\n').trim(), n, pdf.numPages); p.cleanup(); } } finally { auftrag.destroy(); }
+    const t = await p.getTextContent(); let text = ''; for (const i of t.items) text += i.str + (i.hasEOL ? '\n' : ''); if (await seite(c, text.replace(/[ \t]+\n/g, '\n').trim(), n, pdf.numPages) === false) { p.cleanup(); break; } p.cleanup(); } } finally { auftrag.destroy(); }
 }
 /* ---------- Word lesen ---------- */
 async function entpacken(bytes) {

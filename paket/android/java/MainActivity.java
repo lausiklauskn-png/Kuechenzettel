@@ -18,6 +18,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SchwebePlugin.class);
         registerPlugin(de.familyprojekt.dateiorganizer.DoUpdatesPlugin.class);
         super.onCreate(state);
+        if (getBridge() != null) Wacht.an(this);
+        // Nur in der Prüf-App und nur, wenn der Emulator es über adb einschaltet: die Probe darf in die Seite schauen.
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && "1".equals(android.provider.Settings.Global.getString(getContentResolver(), "notizblock_probe"))) android.webkit.WebView.setWebContentsDebuggingEnabled(true);
         FensterRaender.anInhalt(this);
         TastenStreifen.anwenden(this);
         // Zurück: erst fragt die App selbst (Fenster zu, vorige Ansicht); auf der Startseite geht sie in den Hintergrund.

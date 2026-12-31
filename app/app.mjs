@@ -1,6 +1,6 @@
 /* Notizblock – der Rahmen: laden, zeichnen, Tippen und Ziehen verteilen. Die Werkzeuge stehen je in einer eigenen Datei und tragen sich in lage.mjs ein. */
 import { $, $$, esc, ic, zu, toast, fensterOffen } from './basis.mjs';
-import { Z, S, ANSICHT, TUN, FORMULAR, NACH, KACHELN, DEUTER, WERKZEUGE, buehne, merke, GEMERKT } from './lage.mjs';
+import { Z, S, ANSICHT, TUN, FORMULAR, NACH, VERLASSEN, KACHELN, DEUTER, WERKZEUGE, buehne, merke, GEMERKT } from './lage.mjs';
 import { oeffnen, lies, beiFremd } from './speicher.mjs';
 import { da, zettel, notizDeuter, schreiben, entwurf } from './notizen.mjs';
 import './kalender.mjs';
@@ -36,7 +36,7 @@ ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1>${such
 FORMULAR.schnell = async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); };
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
-buehne.zeig = () => { if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
+let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); };
 buehne.geh = (z) => { if (z === 'sprechen') { zu(); (TUN.sprechleiste || TUN.festhalten)(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
 TUN.zu = zu; TUN.geh = (e) => { if (e.dataset.ziel === 'start') frageWeg(); buehne.geh(e.dataset.ziel); };
 addEventListener('popstate', (e) => { zu(); hoerAuf(); S.kvoll = false; S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });

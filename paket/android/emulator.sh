@@ -2,7 +2,7 @@
 # Im Emulator: installieren, starten, einen Zettel schreiben, Zurück-Taste, neu starten, Zettel noch da. Gelesen wird die Oberfläche über die Bedienhilfen von Android.
 set -euo pipefail
 P=de.familyprojekt.notizblock.debug; mkdir -p bilder
-adb install -r ausgabe/*.apk
+adb install -r ausgabe/*.apk; adb shell settings put global notizblock_probe 1
 bild() { adb exec-out screencap -p > "bilder/$1.png"; }
 # Immer frisch: das alte Abbild kommt vorher weg. Gelingt kein neues, ist nichts zu sehen (nie das von vorhin).
 sicht() { adb shell rm -f /sdcard/s.xml; adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out 'cat /sdcard/s.xml 2>/dev/null' || true; }
@@ -38,6 +38,16 @@ adb shell dumpsys activity services "$P" | grep -i 'types=' | head -2
 f=$(echo "$k" | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); adb shell input tap $f; sleep 1.5; bild 07-feld; b=$(fenster); echo "Knopf $k, Feld $b"
 test "$(echo "$b" | tr -c '0-9\n' ' ' | awk '{print $3-$1}')" -gt "$(( 2 * $(echo "$k" | tr -c '0-9\n' ' ' | awk '{print $3-$1}') ))" || { echo 'Das Feld klappt nicht auf'; exit 1; }
 adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity" > /dev/null; weg || { bild fehlt; echo 'Zurück in der App steht der Knopf noch da'; exit 1; }; echo 'Mikrofon über anderen Apps: in Ordnung'
+# In der Seite selbst nachsehen (nur in der Prüf-App, eingeschaltet oben über adb)
+seite() { node "$(dirname "$0")/seite.mjs" "$P" "$1"; }
+# Große Systemschrift: die App folgt ihr, der Kalender bleibt so groß wie in der Privaten Akte, und auf dem Notizblatt ändert sich nichts
+MASS='(async () => { const r = (q) => Math.round(document.querySelector(q).getBoundingClientRect().height * 10) / 10; __nb.buehne.geh("start"); await new Promise((g) => setTimeout(g, 400)); const start = r("#main h1"); __nb.buehne.geh("kalender"); await new Promise((g) => setTimeout(g, 400)); const t = document.createRange(); t.selectNodeContents(document.querySelector(".kalkopf b")); const kal = Math.round(t.getBoundingClientRect().width); const d = document.createElement("div"); d.style.cssText = "position:absolute;width:300px"; d.innerHTML = "<div class=papier><div class=st style=\"width:80%\"><div class=bt>Ein Satz, der auf dem Blatt immer an derselben Stelle umbricht.</div></div></div>"; document.body.append(d); const blatt = r(".papier .bt"); d.remove(); __nb.buehne.geh("start"); return [start, kal, blatt]; })()'
+klein=$(seite "$MASS"); adb shell settings put system font_scale 1.45; sleep 5; gross=$(seite "$MASS"); bild 08-grosse-schrift; adb shell settings put system font_scale 1.0; sleep 4
+echo "Überschrift, Kalender, Blatt bei 100 %: $klein, bei 145 %: $gross"
+node -e 'const [k, g] = process.argv.slice(1).map((x) => JSON.parse(x)); if (!(g[0] > k[0] * 1.2)) throw new Error("die App folgt der Systemschrift nicht"); if (Math.abs(g[1] - k[1]) > 2) throw new Error("der Kalender wächst mit"); if (Math.abs(g[2] - k[2]) > 1) throw new Error("das Notizblatt wächst mit");' "$klein" "$gross"; echo 'Große Schrift: in Ordnung'
+# Die Seite stürzt ab oder bleibt stehen: nie ein schwarzes Fenster, das Gespeicherte ist wieder da
+seite absturz; sleep 3; warte 'Emulatorzettel'; echo 'Nach einem Absturz der Seite: wieder da'
+seite fest; for _ in 1 2 3 4 5 6 7 8; do adb shell input tap 500 1200; sleep 2.5; if sicht | grep -qi 'reagiert nicht'; then break; fi; done; warte 'reagiert nicht'; bild 09-reagiert-nicht; o=$(ort 'text="Neu laden"\|text="NEU LADEN"'); test -n "$o"; adb shell input tap $o; sleep 3; warte 'Emulatorzettel'; echo 'Nach einem Stillstand: gefragt, neu geladen, wieder da'
 # Gegenprobe: ohne Speicher darf der Zettel nicht mehr zu sehen sein, sonst misst die Probe oben nichts
 adb shell am force-stop "$P"; adb shell pm clear "$P"; sleep 4; start 'Geleert'; if sicht | grep -q 'Emulatorzettel'; then echo 'Gegenprobe: der Zettel ist nach dem Leeren noch zu sehen, die Probe taugt nichts'; exit 1; fi; bild 05-geleert; echo 'Gegenprobe: in Ordnung'
 test -n "$(adb shell pidof $P)"; # Nur Abstürze der App selbst: das Lesewerkzeug von Android stürzt beim Beenden manchmal ab

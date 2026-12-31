@@ -9,6 +9,7 @@ const P = { ...AKTE,
   blatt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 12h8M8 16h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', weiter: '<path d="m9 5 7 7-7 7"/>', links: '<path d="m15 5-7 7 7 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
   doppellinks: '<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>', doppelrechts: '<path d="m6 17 5-5-5-5M13 17l5-5-5-5"/>', voll: '<path d="M15 4h5v5M9 20H4v-5M20 4l-7 7M4 20l7-7"/>', vollaus: '<path d="M4 14h6v6M20 10h-6V4M14 10l6-6M4 20l6-6"/>',
+  hinein: '<path d="M12 3v11M7.500 9.500 12 14l4.500-4.500M4 15v5h16v-5"/>',
   start: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
   rezept: '<path d="M5 20h14M6 17V9a6 6 0 0 1 12 0v8ZM9 5l-1-2M15 5l1-2M12 4V2"/>', glas: '<path d="M5 4h14l-7 9ZM12 13v7M8 20h8M8 7h8"/>',
   gerade: '<path d="m4 8 11-4 5 12-11 4Z" stroke-dasharray="2.500 2.500"/><path d="M7 6h10v12H7Z"/>', lesen: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M12 9v7"/>', text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
@@ -50,7 +51,11 @@ export function fenster(titel, html, { zu: weg = null, fokus = true, klasse = ''
 export const fensterOffen = () => !!$('#fensterort').firstChild || !!$('#menueort').firstChild;
 export function zu() { const f = beimZu; beimZu = null; f?.(); if (!fensterOffen()) return; $('#fensterort').innerHTML = ''; $('#menueort').innerHTML = ''; davor?.isConnected && davor.focus({ preventScroll: true }); }
 /** Ja oder Nein. */
-export const frage = (titel, satz, ja, nein = 'Abbrechen') => new Promise((gut) => { let w = false; fenster(titel, `<p>${esc(satz)}</p><div class="reihe"><button type="button" class="knopf rot" data-ja>${esc(ja)}</button><button type="button" class="knopf hell" data-a="zu">${esc(nein)}</button></div>`, { zu: () => gut(w) }); $('[data-ja]').onclick = () => { w = true; zu(); }; });
+export const frage = (titel, satz, ja, nein = 'Abbrechen', art = 'rot') => new Promise((gut) => { let w = false; fenster(titel, `<p>${esc(satz)}</p><div class="reihe"><button type="button" class="knopf ${art}" data-ja>${esc(ja)}</button><button type="button" class="knopf hell" data-a="zu">${esc(nein)}</button></div>`, { zu: () => gut(w) }); $('[data-ja]').onclick = () => { w = true; zu(); }; });
+/** Nur ein Lauf auf einmal: ein zweiter Tipp, während der erste noch arbeitet, tut nichts. Für alles, was nach einem await etwas anlegt. */
+export const einmal = (f) => { let laeuft = null; return (...a) => laeuft || (laeuft = (async () => { try { return await f(...a); } finally { laeuft = null; } })()); };
+/** Die Oberfläche kurz drankommen lassen */
+export const luftHolen = () => new Promise((g) => { const k = new MessageChannel(); k.port1.onmessage = () => { k.port1.close(); g(); }; k.port2.postMessage(0); });
 /** Eine Datei ablegen: bei den Downloads, in der Android-App über den Speichern-Dialog. → 'geladen', 'gespeichert' oder '' (abgebrochen) */
 export async function herunter(blob, name) { const ort = await amGeraet(blob, name); if (ort !== null) return ort && 'gespeichert'; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return 'geladen'; }
 /** Teilen über das Gerät; geht das nicht, liegt die Datei bei den Downloads. */

@@ -8,7 +8,7 @@ export const Z = {
 export const S = { ansicht: 'start', filter: 'alle', ktag: '', kd: new Date(), laden: '' };
 /** Werkzeuge: Kennung → { zeichen, name, farben: [hell, dunkel], ton: [k1, k2, k3, schrift, akz, fl] } in der Reihenfolge der Leiste. */
 export const WERKZEUGE = {};
-export const ANSICHT = {}, TUN = {}, FORMULAR = {}, NACH = {};
+export const ANSICHT = {}, TUN = {}, FORMULAR = {}, NACH = {}, VERLASSEN = {};
 /** Kacheln auf der Startseite: () => { ziel, titel, unter, zahl } */
 export const KACHELN = [];
 /** Satzdeuter für das Mikrofon, der Reihe nach: (text, ansicht) => Promise<Antwort|''> */
