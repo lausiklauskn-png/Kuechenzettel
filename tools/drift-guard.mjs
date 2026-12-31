@@ -28,6 +28,11 @@ const EXPECTED = [
   { file: "comm-core/vendor/21_spracheingabe.js",  sha: "020ca26ff52f2ed726f6344bd3ac55eb52e3472a7f97bdd41bdd0d54132777ba", src: "Sage-Protokol/src/modules/21_spracheingabe.js" },
   { file: "comm-core/vendor/20_schluessel_safe.js", sha: "e7e25c9070e93f8267171d2b626109cfd90cb481c2781242f5f7dfc203f031f3", src: "Sage-Protokol/src/modules/20_schluessel_safe.js" },
 ];
+// Gemeinsamer Rechenkern: gezogen und geprüft wird mit tools/kern-holen.mjs, die Prüfsummen stehen daneben.
+const HER = JSON.parse(readFileSync(join(ROOT, "kern/HERKUNFT.json"), "utf8"));
+for (const [f, sha] of Object.entries(HER.dateien)) EXPECTED.push({ file: "kern/" + f, sha, src: f.startsWith("haushalt/") ? "Private-Akte/src/" + f : "Mein-Rezeptbuch/kern/" + f });
+const VEN = JSON.parse(readFileSync(join(ROOT, "vendor/HERKUNFT.json"), "utf8"));
+for (const [f, sha] of Object.entries(VEN.dateien)) EXPECTED.push({ file: "vendor/" + f, sha, src: "Workflow-PDF (tools/vendor-holen.mjs)" });
 
 let ok = 0, bad = 0;
 for (const e of EXPECTED) {

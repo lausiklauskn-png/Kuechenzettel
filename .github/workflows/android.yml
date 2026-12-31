@@ -1,0 +1,74 @@
+name: Android-App
+
+# Der Notizblock als APK, aus derselben Seite wie die PWA (Muster: Private Akte, android.yml).
+# Prüf-Bau mit dem Wegwerf-Schlüssel des Baurechners: zum Ausprobieren. Er heißt „.debug“ und lässt sich NICHT über eine frühere APK installieren.
+# Signiert (Schlüssel von Klaus) baut android-signiert.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'paket/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('paket/android/package-lock.json', 'paket/android.mjs') }}
+      - name: Proben ohne Browser
+        run: npm test
+      - name: Projekt zusammenstellen
+        run: node paket/android.mjs
+      - name: Bauen
+        working-directory: paket/aus/android/android
+        run: ./gradlew --no-daemon --max-workers=2 assembleDebug
+      - name: APK prüfen und benennen
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version"); apk=paket/aus/android/android/app/build/outputs/apk/debug/app-debug.apk
+          a=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1); "$a" dump badging "$apk" | tee /tmp/apk.txt | head -3
+          grep -q "name='de.familyprojekt.notizblock.debug'" /tmp/apk.txt; grep -q "versionName='$v-debug'" /tmp/apk.txt; grep -q "application-label:'Notizblock'" /tmp/apk.txt
+          unzip -l "$apk" | grep -q 'assets/public/app/app.mjs'
+          mkdir -p ausgabe; cp "$apk" "ausgabe/Notizblock-$v-pruef.apk"; (cd ausgabe && sha256sum *.apk > SHA256SUMS); ls -l ausgabe
+      - uses: actions/upload-artifact@v4
+        with: { name: notizblock-android-pruef, path: ausgabe/, if-no-files-found: error, retention-days: 30 }
+  emulator:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: notizblock-android-pruef, path: ausgabe }
+      - name: KVM einschalten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Im Emulator installieren, starten, bedienen
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash paket/android/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: notizblock-emulator-bilder, path: bilder/, if-no-files-found: warn, retention-days: 14 }

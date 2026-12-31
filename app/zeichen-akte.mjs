@@ -1,0 +1,21 @@
+// Strich-Zeichen der Privaten Akte (app.js @ 26eb807). Erzeugt von tools/akte-stil.mjs, nicht von Hand ändern.
+export const AKTE = {
+  geld: "<path d=\"M20 7V4H5a3 3 0 0 0 0 6h16v10H5a3 3 0 0 1-3-3V7M21 11h-6v6h6\"/>",
+  kamera: "<path d=\"M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>",
+  datei: "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 2v6h6\"/>",
+  pdf: "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 2v6h6M8 17v-4h1.2a1.2 1.2 0 0 1 0 2.400H8m4.500 1.600v-4h.8a2 2 0 0 1 0 4Zm4 0v-4h2m-2 2h1.500\"/>",
+  scan: "<path d=\"M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M3 12h18\"/>",
+  stift: "<path d=\"M4 20h4L20 8l-4-4L4 16Z\"/>",
+  muell: "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6\"/>",
+  glocke: "<path d=\"M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/>",
+  notiz: "<path d=\"M5 3h14v14l-4 4H5Z\"/><path d=\"M15 21v-4h4M8 8h8M8 12h6\"/>",
+  buch: "<path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z\"/><path d=\"M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5\"/>",
+  kalender: "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4m8-4v4M8 14h3v3H8Z\"/>",
+  drucker: "<path d=\"M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><rect x=\"7\" y=\"14\" width=\"10\" height=\"7\" rx=\"1\"/>",
+  schild: "<path d=\"M12 2 4 5v6c0 5 3.400 9.300 8 11 4.600-1.700 8-6 8-11V5Z\"/><path d=\"m8.500 12 2.500 2.500 4.500-5\"/>",
+  mehr: "<circle cx=\"5\" cy=\"12\" r=\"1.400\"/><circle cx=\"12\" cy=\"12\" r=\"1.400\"/><circle cx=\"19\" cy=\"12\" r=\"1.400\"/>",
+  mikro: "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3\"/>",
+  hinaus: "<path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/>",
+  haken: "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
+  zurueck: "<path d=\"M19 12H5M12 5l-7 7 7 7\"/>",
+};

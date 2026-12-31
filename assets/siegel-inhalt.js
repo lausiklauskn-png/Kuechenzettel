@@ -12,14 +12,14 @@
 (function () {
   "use strict";
   window.SBKIM_SIEGEL_WIZ = {
-    domain: "Rezepte/Kochen/Notizen",
+    domain: "Notizen/Kalender/Einkauf",
     endpoint: "https://lausiklauskn-png.github.io/Kuechenzettel/",
     nodeType: "hybrid",
-    nodeName: "Küchenzettel",
-    domainDescription: "Küchenzettel ist eine Rezept-Notiz-App im SBKIM-Mycel und ein eigener Knoten. ZWECK: Rezepte als schnelle Zettel aufschreiben, wiederfinden und nachkochen: Zutaten, Schritte, Zeit und Schwierigkeit, Kategorien wie Schnell, Auflauf, Salate, Süßes und Suppen, Favoriten, Foto-Notiz von der Kamera und Diktieren statt Tippen. Dazu ein offen benannter Bereich für Ende-zu-Ende-verschlüsselte Nachrichten mit eigenem Passwort. FORSCHUNG UND PROTOKOLL: Küchenzettel gehört zum SBKIM-Protokoll (Semantisches Bidirektionales KI-Matching), der offenen Spezifikation aus dem Sage-Protokol. Es ist selbst ein Knoten: eigene signierte Spore, eigene Kennung, und mit dem Netz verbindet es sich nur auf ausdrücklichen Klick. WAS ES NICHT IST: kein Rezept-Portal und kein Shop; es lädt keine Rezepte hoch. Die Zettel bleiben im Browser des Geräts. FÜR WEN: für alle, die zu Hause kochen und ihre Rezepte schnell notieren und wiederfinden wollen.",
-    domainKeywords: ["SBKIM", "SBKIM-Protokoll", "Sage-Protokol", "Mycel", "Knoten", "Küchenzettel", "Rezept", "Rezepte", "Kochen", "Notizen", "Zutaten", "Kategorien", "Favoriten", "Foto-Notiz", "Diktieren", "verschlüsselte Nachrichten", "offline", "Daten bleiben auf dem Gerät"],
-    stammCategories: ["Rezepte", "Kochen", "Notizen"],
-    guestCategories: ["Küche", "Essen", "Siegel"],
+    nodeName: "Notizblock",
+    domainDescription: "Notizblock ist eine App für Notizen, Erinnerungen, Kalender und Einkaufszettel im SBKIM-Mycel und ein eigener Knoten. ZWECK: Zettel schreiben, sprechen oder fotografieren und wiederfinden; Erinnerungen und Termine stehen von selbst im Kalender; Einkaufszettel nach Läden und Abteilungen mit Mengen und Maßen. Dazu ein offen benannter Bereich für Ende-zu-Ende-verschlüsselte Nachrichten mit eigenem Passwort. FORSCHUNG UND PROTOKOLL: Notizblock gehört zum SBKIM-Protokoll (Semantisches Bidirektionales KI-Matching), der offenen Spezifikation aus dem Sage-Protokol. Er ist selbst ein Knoten: eigene signierte Spore, eigene Kennung, und mit dem Netz verbindet er sich nur auf ausdrücklichen Klick. WAS ER NICHT IST: kein Cloud-Speicher und kein Shop; er lädt keine Zettel hoch, sie bleiben im Browser des Geräts. FÜR WEN: für alle, die im Alltag schnell etwas festhalten wollen. Früher hieß die App Küchenzettel.",
+    domainKeywords: ["SBKIM", "SBKIM-Protokoll", "Sage-Protokol", "Mycel", "Knoten", "Notizblock", "Notizen", "Erinnerung", "Termin", "Kalender", "Tagebuch", "Einkaufszettel", "Einkaufsliste", "Foto-Notiz", "Sprechen", "verschlüsselte Nachrichten", "offline", "Daten bleiben auf dem Gerät"],
+    stammCategories: ["Notizen", "Kalender", "Einkauf"],
+    guestCategories: ["Alltag", "Haushalt", "Siegel"],
     backupPrefix: "kuechenzettel-backup",
   };
 })();

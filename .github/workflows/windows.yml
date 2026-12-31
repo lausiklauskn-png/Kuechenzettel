@@ -1,0 +1,42 @@
+name: Windows-App
+
+# Der Notizblock für Windows: Tauri 2 / WebView2 (Muster: Private Akte, windows.yml). Baut den Installer, installiert ihn, startet ihn, entfernt ihn wieder. Ohne Signatur.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'paket/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Zeilenenden nicht umwandeln (sonst stimmen die Prüfsummen nicht)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --ignore-scripts --prefix paket/windows
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: 'paket/windows/src-tauri -> target', cache-on-failure: true }
+      - run: node paket/web.mjs
+      - name: Installer bauen
+        working-directory: paket/windows
+        run: npm run tauri -- build --bundles nsis
+      - name: Installieren, starten, entfernen
+        run: ./paket/windows/pruefen.ps1
+      - name: Installer mit Prüfsumme bereitlegen
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version"); mkdir -p ausgabe
+          cp paket/windows/src-tauri/target/release/bundle/nsis/*-setup.exe "ausgabe/Notizblock-Windows-$v-setup.exe"; (cd ausgabe && sha256sum *.exe > SHA256SUMS); ls -l ausgabe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: notizblock-windows, path: ausgabe/, if-no-files-found: error, retention-days: 30 }

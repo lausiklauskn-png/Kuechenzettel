@@ -1,0 +1,32 @@
+{
+ "workflow-pdf": "acbbfbec4b673c120688ab49ed3514a42f53b17b",
+ "dateien": {
+  "fontkit-LICENSE.txt": "9855615bf84733e86e0b527971ed2c1e479c6c9aef2e003d9229154ea688191e",
+  "fontkit.umd.min.js": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6",
+  "fonts/NotoSans-Regular.ttf": "f3961a9cde016d41a4879aecda1474d3a36d6bf54fa0e4643de029cc2248b0e8",
+  "fonts/OFL.txt": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+  "pdf-lib.min.js": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f",
+  "pdfjs/pdf.min.js": "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c",
+  "pdfjs/pdf.worker.min.js": "38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2",
+  "scan/blatt.js": "88e8ae8c03b662ce7f8bbfe0401cd0c5c59ca78a5b788b747518ace1d90a7188",
+  "scan/scan-bild.js": "96da5878d68d42e4e66ad48247bba998e543a4249a7074c38bcb58852b0dc739",
+  "scan/seite-putzen.js": "abd1289681dd5a4b2abd097dd43cc14370a02cc30acc494cebd7609a659d90e8",
+  "scan/zip.js": "5c5a721c9a13aa551f453b3d42f9c4fcbe49555276a70ff53959e01caba0dce3",
+  "scanic/LICENSE-scanic.txt": "6a229290ec93f6d725561f6789c9226f4837f4fc515d17f6418202fa1bd49ae2",
+  "scanic/doccornernet_lean.ort": "732eb8d02d83cc63efb3f9467f01e0c458205a89b2547de3870bc6db1a80c8b3",
+  "scanic/ort-wasm-simd-threaded.mjs": "d6841aca121bba413020e1de9009c9e557cc8b424cc4b5d3ebfd8c5e0fec4fce",
+  "scanic/ort-wasm-simd-threaded.wasm": "8acb4d26fe0537379e83478e52b20e681035ca70a3eca45f2a147c19e1241f87",
+  "scanic/scanic-mlDetector.js": "d3e37f0e1b2a298f157bb221798cb15718c99fa1a854d71980f3a3652dcd71e3",
+  "scanic/scanic-ort.wasm.min.js": "6d185727fae93105c8b91a1334c9c6767464776875a5937b48b9b5c41c348e6c",
+  "scanic/scanic.js": "4f4f494d291d8a18daf2833e6b68ac4e8f712f150331a85c1e4b3d227ef24680",
+  "tesseract/LICENSE-Apache-2.0.txt": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+  "tesseract/lang/deu.traineddata": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+  "tesseract/tesseract-core-lstm.wasm.js": "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680",
+  "tesseract/tesseract-core-relaxedsimd-lstm.wasm.js": "861a536cf9ef8e63cb644d57bab39c388f37f7d6b6f60024b741c5f6b39a59b3",
+  "tesseract/tesseract-core-simd-lstm.wasm.js": "c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38",
+  "tesseract/tesseract.min.js": "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e",
+  "tesseract/tesseract.min.js.LICENSE.txt": "cdf963ced7d25a0f98901a547647b4d6e2dbe0197fd78c87a059a87b0e542fe2",
+  "tesseract/worker.min.js": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
+  "tesseract/worker.min.js.LICENSE.txt": "45f54171aeaa1d10c0c1a66f374b7bba1f02472b1487fbe892eec04f840002ac"
+ }
+}

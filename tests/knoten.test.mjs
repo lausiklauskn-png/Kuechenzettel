@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, join, extname } from "node:path";
+import { chromium } from "./_browser.mjs";
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), "..");
 let gruen = 0, rot = 0;
@@ -73,9 +74,9 @@ console.log("── Teil 1 · ohne Browser");
     .filter((f) => !core.some((u) => u.split("?")[0] === f));
   ok("K11 jedes Modul, Klebstoff, Identität, Stil und sicherheit.html stehen im Vorrat", fehlt.length === 0, fehlt.join(", "));
   ok("K12 noble steht ohne ?v= im Vorrat (05b holt es per import ohne Zusatz)", core.includes("modules/noble-secp256k1.js"));
-  ok("K13 Cache erhöht (kuechenzettel-v3 oder später)", Number((sw.match(/CACHE_VERSION = "kuechenzettel-v(\d+)"/) || [])[1]) >= 3);
+  ok("K13 Cache erhöht (kuechenzettel-v12 oder später)", Number((sw.match(/CACHE_VERSION = "kuechenzettel-v(\d+)"/) || [])[1]) >= 12);
   ok("K14 keine fremde Herkunft (allowedOrigins leer)", /allowedOrigins:\s*\[\]/.test(glue));
-  ok("K15 Siegel-Band „KÜCHENZETTEL“ im Badge-Platz der Kopfleiste", /ribbonText:\s*"KÜCHENZETTEL"/.test(glue) && /badgeSelector:\s*"#siegel-platz"/.test(glue));
+  ok("K15 Siegel-Band „NOTIZBLOCK“ im Badge-Platz der Kopfleiste", /ribbonText:\s*"NOTIZBLOCK"/.test(glue) && /badgeSelector:\s*"#siegel-platz"/.test(glue));
   ok("K16 beim Start keine Identität erzwungen (kein ensureIdentity)", !/ensureIdentity\s*\(/.test(glue.replace(/\/\*[\s\S]*?\*\//g, "")));
   ok("K17 Gerätename über den Klebstoff ins Verbinden-Panel, nur als Text", /setAttribute\("data-sbkim-geraetename"/.test(glue) && /getElementById\("sbkim-rdv-panel"\)/.test(glue) && !/innerHTML/.test(glue));
   const leiste = ['id="netzleiste"', 'id="lamp-alive"', 'id="lamp-traffic"', 'id="lamp-fremd"', 'id="siegel-platz"', "data-sbkim-mycel-platz"];
@@ -84,9 +85,9 @@ console.log("── Teil 1 · ohne Browser");
   const fenster = {}; new Function("window", lies("assets/siegel-inhalt.js"))(fenster);
   const W = fenster.SBKIM_SIEGEL_WIZ || {};
   const d = String(W.domainDescription || "");
-  ok("K20 Beschreibung beginnt mit dem eigenen Namen und nennt Zweck, SBKIM, Mycel, Sage-Protokol, Knoten", d.startsWith("Küchenzettel") && ["ZWECK", "SBKIM", "Mycel", "Sage-Protokol", "Knoten"].every((w) => d.includes(w)));
+  ok("K20 Beschreibung beginnt mit dem eigenen Namen und nennt Zweck, SBKIM, Mycel, Sage-Protokol, Knoten", d.startsWith("Notizblock") && ["ZWECK", "SBKIM", "Mycel", "Sage-Protokol", "Knoten"].every((w) => d.includes(w)));
   ok("K21 Beschreibung trägt keine Mailadresse, keine Anschrift, keine Telefonnummer", !/@|\d{5}\s|\+?\d[\d ]{7,}/.test(d));
-  ok("K22 Endpunkt ist die eigene Adresse", W.endpoint === "https://lausiklauskn-png.github.io/Kuechenzettel/" && W.nodeName === "Küchenzettel");
+  ok("K22 Endpunkt ist die eigene Adresse", W.endpoint === "https://lausiklauskn-png.github.io/Kuechenzettel/" && W.nodeName === "Notizblock");
 }
 
 let pw;
@@ -94,13 +95,10 @@ try { pw = await import("playwright-core"); } catch {
   console.log("⊘ Teil 2 nicht lauffähig: playwright-core fehlt (npm install). " + gruen + " grün · " + rot + " ROT ohne Browser.");
   process.exit(rot ? 1 : 2);
 }
-const kandidaten = ["/opt/pw-browsers/chromium", "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"];
-let exe = null;
-try { for (const d of (await import("node:fs")).readdirSync("/opt/pw-browsers")) kandidaten.push("/opt/pw-browsers/" + d + "/chrome-linux/chrome"); } catch {}
-exe = kandidaten.find((p) => existsSync(p) && !p.endsWith("/chromium")) || null;
+const exe = chromium();
 if (!exe) { console.log("⊘ Teil 2 nicht lauffähig: kein Chromium gefunden."); process.exit(rot ? 1 : 2); }
 
-const TYP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
+const TYP = { ".mjs": "text/javascript", ".webp": "image/webp", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 const server = createServer((q, a) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname);
@@ -132,19 +130,19 @@ try {
       module: ["SbkimStorage", "SbkimSpore", "SbkimEmbedding", "SbkimMatch", "SbkimAnastomose", "SbkimNostrRelay", "SbkimApoptose",
         "SbkimMembrane", "SbkimSiegel", "SbkimRendezvous", "SbkimRendezvousUI"].filter((g) => !window[g]),
       siegel: !!document.querySelector("#siegel-platz #sbkim-siegel-badge"),
-      zettel: document.querySelectorAll(".zettel").length,
+      zettel: document.querySelectorAll("#main .suche").length,
       suffix: window.SBKIM_DB_SUFFIX,
     }));
     ok(`B3 ${breite}: alle Pflicht-Module sind geladen`, m.module.length === 0, m.module.join(", "));
     ok(`B4 ${breite}: das Siegel steht im Platz der Kopfleiste`, m.siegel);
-    ok(`B5 ${breite}: die Rezept-Zettel erscheinen weiter`, m.zettel >= 3, String(m.zettel));
+    ok(`B5 ${breite}: die App selbst steht`, m.zettel === 1, String(m.zettel));
     const box = await page.evaluate(() => { const r = document.getElementById("lampen").getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
     ok(`B6 ${breite}: die Lampen stehen ganz im Schirm`, box.l >= 0 && box.r <= box.w, JSON.stringify(box));
     const drin = await page.evaluate(() => { const k = document.getElementById("lampen").getBoundingClientRect();
       return [...document.querySelectorAll("#lampen .lamp")].map((l) => l.getBoundingClientRect()).filter((r) => r.width > 0)
         .every((r) => r.left >= k.left - 0.5 && r.right <= k.right + 0.5); });
     ok(`B11 ${breite}: die Lampen passen in ihren Knopf (er erbt nicht die feste Breite der Kopfknöpfe)`, drin);
-    const knoepfe = await page.evaluate(() => [...document.querySelectorAll("header .hd > *")].map((e) => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, l: r.left, r: r.right }; }).filter((k) => k.r > innerWidth + 0.5 || k.l < -0.5));
+    const knoepfe = await page.evaluate(() => [...document.querySelectorAll("header.hd > *, header .kopfknoepfe > *, header .werk")].map((e) => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, l: r.left, r: r.right, w: r.width }; }).filter((k) => k.w && (k.r > innerWidth + 0.5 || k.l < -0.5)));
     ok(`B10 ${breite}: kein Teil der Kopfleiste ragt aus dem Schirm`, knoepfe.length === 0, JSON.stringify(knoepfe));
     if (breite < 1100) {
       await page.click("#lampen");

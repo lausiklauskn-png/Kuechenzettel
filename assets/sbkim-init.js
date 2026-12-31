@@ -1,5 +1,5 @@
 /* ============================================================================
- * Küchenzettel — SBKIM-Andock (Klebstoff zwischen Seite und Modulen).
+ * Notizblock (vorher Küchenzettel) — SBKIM-Andock (Klebstoff zwischen Seite und Modulen).
  * Sammel-Brief 2026-10-15, Schritt 4b (Klaus 2026-10-15: andocken).
  *
  * Kopiert von `Mein-In-and-Out-Book/assets/sbkim-init.js` (Bauart Sende-Prüfer:
@@ -25,7 +25,7 @@
 
   var NETZ = {
     dbSuffix: "kuechenzettel",
-    nodeName: "Küchenzettel",
+    nodeName: "Notizblock",
     repoUrl: "https://github.com/lausiklauskn-png/Kuechenzettel",
     /* Fremde Seiten, die per postMessage mit diesem Knoten reden dürfen:
        KEINE. Alles andere weist Modul 15 ab und meldet es an der FREMD-Lampe. */
@@ -87,7 +87,7 @@
   if (!window.SBKIM_MODEL_ROOT) window.SBKIM_MODEL_ROOT = "https://family-projekt.de/models/";
 
   /* ---- Die Kette, kanonische Reihenfolge (Sage docs/PFLICHT_MODULE.md) ---- */
-  var V = "?v=10";
+  var V = "?v=11";
   var KANON = [
     ["",       "modules/01_storage.js" + V],
     ["",       "modules/02_spore.js" + V],
@@ -179,7 +179,7 @@
       }
       if (window.SbkimSiegel) {
         /* `ribbonText` ist Pflicht — ohne ihn bleibt das Band im Wappen leer. */
-        window.SbkimSiegel.init({ badgeSelector: "#siegel-platz", mountModal: true, repoUrl: NETZ.repoUrl, ribbonText: "KÜCHENZETTEL" });
+        window.SbkimSiegel.init({ badgeSelector: "#siegel-platz", mountModal: true, repoUrl: NETZ.repoUrl, ribbonText: "NOTIZBLOCK" });
       }
       if (window.SbkimApoptose) { try { await window.SbkimApoptose.init(); } catch (_e) {} }
       if (window.SbkimAnastomose) { try { await window.SbkimAnastomose.init(); } catch (_e) {} }
@@ -195,7 +195,7 @@
         try { if (window.SbkimRendezvous && window.SbkimRendezvous.configure) window.SbkimRendezvous.configure({ nodeName: anzeigeName() }); } catch (_e) {}
       });
     } catch (e) {
-      if (window.console && console.warn) console.warn("[Küchenzettel-SBKIM] Andock übersprungen:", e);
+      if (window.console && console.warn) console.warn("[Notizblock-SBKIM] Andock übersprungen:", e);
     } finally {
       window.KZ_KNOTEN_BEREIT = true;
     }

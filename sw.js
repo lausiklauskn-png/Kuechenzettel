@@ -1,17 +1,21 @@
 /*
- * Kochfreunde — Service Worker (offline-first App-Schale).
- * Cache-first für die eigene Schale (die App läuft ohne Netz weiter);
- * fremde Origins (nichts hier) werden nie abgefangen. Bei Schalen-Änderung
- * CACHE_VERSION erhöhen. WebSocket-Relais-Verkehr geht am SW vorbei (er
- * fängt nur GET-Navigations-/Asset-Requests ab).
+ * Notizblock — Service Worker (offline zuerst). Der ganze Vorrat gehört zu EINER Fassung: die Dateien in app/ und kern/ holen sich
+ * gegenseitig ohne ?v=, darum wird nie gemischt. Wer eine Datei aus dem Vorrat ändert, erhöht CACHE_VERSION; die App meldet dann
+ * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit der Vorrat der Küchenzettel-Zeit aufgeräumt wird.
+ * Relais-Verkehr (WebSocket) und fremde Adressen gehen hier vorbei.
  */
-const CACHE_VERSION = "kuechenzettel-v11";
+const CACHE_VERSION = "kuechenzettel-v20";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png",
+  "./assets/akte.css", "./assets/app.css", "./assets/nachrichten.css", "./assets/bilder/logo.webp", "./assets/bilder/wasserzeichen.webp",
+  /* Die App und der Küchen-Kern (byte-gleich aus Mein Rezeptbuch) */
+  "./app/abgleich-akte.mjs", "./app/abgleich-teile.mjs", "./app/abgleich.mjs", "./app/app.mjs", "./app/basis.mjs", "./app/bibliothek.mjs", "./app/blatt.mjs", "./app/bon.mjs", "./app/deuten.mjs", "./app/dokument.mjs", "./app/einkauf.mjs", "./app/einstellungen.mjs", "./app/fassung.mjs", "./app/geld-satz.mjs", "./app/geld.mjs", "./app/geraet.mjs", "./app/kalender-geraet.mjs", "./app/kalender-tuer.mjs", "./app/kalender.mjs", "./app/kopf.mjs", "./app/lage.mjs", "./app/nachrichten.mjs", "./app/notizen.mjs", "./app/rechnen.mjs", "./app/rechner.mjs", "./app/recht.mjs", "./app/rezepte.mjs", "./app/scan.mjs", "./app/sicherung.mjs", "./app/speicher.mjs", "./app/sprechen.mjs", "./app/tresor.mjs", "./app/umzug.mjs", "./app/zeichen-akte.mjs",
+  "./kern/abgleich/abgleich.mjs", "./kern/abgleich/briefkasten.mjs", "./kern/abgleich/gleich.mjs", "./kern/abgleich/kueche.mjs", "./kern/abgleich/regal.mjs", "./kern/abgleich/tuer.mjs", "./kern/ausgabe/ics.mjs", "./kern/haushalt/artikel.mjs", "./kern/haushalt/blatt.mjs", "./kern/haushalt/bon.mjs", "./kern/haushalt/gleich-akte.mjs", "./kern/haushalt/gleich.mjs", "./kern/haushalt/liste.mjs", "./kern/haushalt/rechnen.mjs", "./kern/haushalt/regeln.mjs", "./kern/import/bon.mjs", "./kern/import/scan.mjs", "./kern/import/text.mjs", "./kern/import/web.mjs", "./kern/ki/claude.mjs", "./kern/ki/ocr.mjs", "./kern/ki/reinigung.mjs", "./kern/modell/abteilungen.mjs", "./kern/modell/angebot.mjs", "./kern/modell/doppel.mjs", "./kern/modell/einkauf-sprache.mjs", "./kern/modell/einkauf-teile.mjs", "./kern/modell/einkauf.mjs", "./kern/modell/kategorien-fest.mjs", "./kern/modell/kategorien.mjs", "./kern/modell/kosten.mjs", "./kern/modell/laeden.mjs", "./kern/modell/mengen.mjs", "./kern/modell/notiz.mjs", "./kern/modell/ordner.mjs", "./kern/modell/plan.mjs", "./kern/modell/rezept.mjs", "./kern/modell/warengruppen.mjs", "./kern/modell/zustand.mjs", "./kern/oberflaeche/bild.mjs", "./kern/oberflaeche/diktat.mjs", "./kern/oberflaeche/sprache.mjs", "./kern/oberflaeche/spracherkennung.mjs", "./kern/pruefung/datei.mjs", "./kern/sicherung/sicherung.mjs", "./kern/teilen/qr.mjs", "./kern/zeit/tag.mjs",
+  /* Schrift und Werkzeuge fürs Notizblatt. Scanner und Texterkennung (rund 18 MB) kommen erst beim ersten Gebrauch in den Vorrat. */
+  "./vendor/fonts/NotoSans-Regular.ttf", "./vendor/pdf-lib.min.js", "./vendor/fontkit.umd.min.js", "./vendor/scan/zip.js", "./vendor/scan/scan-bild.js", "./vendor/scan/blatt.js", "./vendor/pdfjs/pdf.min.js", "./vendor/pdfjs/pdf.worker.min.js",
   "./comm-core/comm-core.js",
   "./comm-core/relay-transport.js",
   "./comm-core/vendor/noble-secp256k1.js",
@@ -20,16 +24,16 @@ const SHELL = [
   "./comm-core/vendor/20_schluessel_safe.js",
   "./comm-core/vendor/21_spracheingabe.js",
   /* SBKIM-Knoten (Sage PFLICHT_MODULE, Falle 4): alles im Vorrat. noble ohne ?v= — 05b holt es per import ohne Zusatz. */
-  "./assets/sbkim.css?v=10", "./assets/sbkim-init.js?v=10", "./assets/siegel-inhalt.js?v=10", "./modules/noble-secp256k1.js",
-  "./modules/01_storage.js?v=10", "./modules/02_spore.js?v=10", "./modules/03_embedding.js?v=10", "./modules/04_match.js?v=10",
-  "./modules/05_anastomose.js?v=10", "./modules/05b_nostr_relay.js?v=10", "./modules/07_apoptose.js?v=10", "./modules/15_membran.js?v=10",
-  "./modules/16_siegel.js?v=10", "./modules/16b_andock_wizard.js?v=10", "./modules/23_rendezvous.js?v=10", "./modules/23_rendezvous_ui.js?v=10",
+  "./assets/sbkim.css?v=11", "./assets/sbkim-init.js?v=11", "./assets/siegel-inhalt.js?v=11", "./modules/noble-secp256k1.js",
+  "./modules/01_storage.js?v=11", "./modules/02_spore.js?v=11", "./modules/03_embedding.js?v=11", "./modules/04_match.js?v=11",
+  "./modules/05_anastomose.js?v=11", "./modules/05b_nostr_relay.js?v=11", "./modules/07_apoptose.js?v=11", "./modules/15_membran.js?v=11",
+  "./modules/16_siegel.js?v=11", "./modules/16b_andock_wizard.js?v=11", "./modules/23_rendezvous.js?v=11", "./modules/23_rendezvous_ui.js?v=11",
   "./sicherheit.html",
   "./assets/installieren.js?v=1",
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
  * Pfad. Auf lausiklauskn-png.github.io liegen rund zwanzig Apps; ein Filter
@@ -58,10 +62,13 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return; // nie fremde Origins
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE_VERSION).then(c => { try { c.put(e.request, copy); } catch (x) {} });
+    caches.open(CACHE_VERSION).then(c => c.match(e.request, { ignoreSearch: e.request.mode === "navigate" })).then(hit => hit || fetch(e.request).then(res => {
+      if (res.status === 200) { const copy = res.clone(); caches.open(CACHE_VERSION).then(c => c.put(e.request, copy)).catch(() => {}); }
       return res;
-    }).catch(() => caches.match("./index.html")))
+    }).catch(() => e.request.mode === "navigate" ? caches.match("./index.html") : Response.error()))
   );
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then(l => l[0] ? l[0].focus() : self.clients.openWindow("./")));
 });

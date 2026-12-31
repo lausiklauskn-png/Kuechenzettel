@@ -1,0 +1,1 @@
+{ "$schema": "../gen/schemas/desktop-schema.json", "identifier": "default", "description": "Die Seite bekommt keinen Zugriff auf Befehle des Rechners", "windows": ["main"], "permissions": [] }

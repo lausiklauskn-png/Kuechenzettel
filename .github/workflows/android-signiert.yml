@@ -1,0 +1,93 @@
+name: Android-App signiert
+
+# Die APK mit der festen eigenen Signatur (Muster: Private Akte, android-signiert.yml): jede neue installiert sich über die vorige, die Zettel bleiben.
+#  - von Hand, nur von main, Umgebung android-production, Freigabe NOTIZBLOCK_SIGNING_UNLOCK (docs/SIGNIERUNG.md). Veröffentlicht wird nur mit „ja“.
+#  - bei PRs, die das Signieren berühren: derselbe Weg mit einer Wegwerf-Identität, nur als Probe, kein Download.
+on:
+  workflow_dispatch:
+    inputs:
+      veroeffentlichen:
+        description: 'Als GitHub-Release veröffentlichen? Nur auf Klaus Wort: ja'
+        type: choice
+        default: nein
+        options: [nein, ja]
+  pull_request:
+    paths: ['tools/signing/**', 'paket/android.mjs', 'paket/android/**', '.github/workflows/android-signiert.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-signiert-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bauen:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm test && node --test tools/signing/test-identity.mjs tools/signing/test-unlock-file.mjs
+      - run: node paket/android.mjs
+      - name: Bauen, ohne Schlüssel
+        working-directory: paket/aus/android/android
+        run: ./gradlew --no-daemon --max-workers=2 assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: unsignierte-apk, path: paket/aus/android/android/app/build/outputs/apk/release/app-release-unsigned.apk, if-no-files-found: error, retention-days: 1 }
+  probe:
+    if: github.event_name == 'pull_request'
+    needs: bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: unsignierte-apk, path: roh }
+      - name: Mit einer Wegwerf-Identität signieren und prüfen
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' > /dev/null   # fest: neuere Fassungen schreiben die Prüfausgabe anders
+          b="$ANDROID_HOME/build-tools/36.0.0"; export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"
+          rm -f signing/android-release.enc.json signing/android-certificate.json; mkdir -p signing ausgabe   # nur in dieser Arbeitskopie: die Probe nimmt nie die echte Identität
+          export NOTIZBLOCK_SIGNING_UNLOCK=$(openssl rand -hex 32)
+          node tools/signing/cli.mjs init; node tools/signing/cli.mjs check
+          v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
+  signieren:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: android-production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: unsignierte-apk, path: roh }
+      - name: Mit der festen Identität signieren und prüfen
+        env:
+          NOTIZBLOCK_SIGNING_UNLOCK: ${{ secrets.NOTIZBLOCK_SIGNING_UNLOCK }}
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          for f in signing/android-release.enc.json signing/android-certificate.json; do test -f "$f" || { echo "::error::Fehlt: $f. Erst die Schritte in docs/SIGNIERUNG.md."; exit 1; }; done
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' > /dev/null   # fest: neuere Fassungen schreiben die Prüfausgabe anders
+          b="$ANDROID_HOME/build-tools/36.0.0"; export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"; mkdir -p ausgabe
+          node tools/signing/cli.mjs check
+          v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: notizblock-android-signiert, path: ausgabe/, if-no-files-found: error, retention-days: 30 }
+      - name: Veröffentlichen
+        if: inputs.veroeffentlichen == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version"); gh release create "v$v" ausgabe/* --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."

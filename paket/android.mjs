@@ -1,0 +1,36 @@
+/* Baut das Android-Projekt in paket/aus/android zusammen: Capacitor erzeugt es frisch, dieses Werkzeug setzt Seite, Bausteine, Rechte, Zeichen und Fassung ein.
+ * Lauf: node paket/android.mjs   (danach in paket/aus/android/android: ./gradlew assembleDebug; braucht Java 21 und das Android-SDK, siehe .github/workflows/android.yml) */
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
+import { join } from "node:path";
+import { WURZEL, fassung, web } from "./web.mjs";
+const HIER = join(WURZEL, "paket/android"), AUS = join(WURZEL, "paket/aus/android"), ID = "de.familyprojekt.notizblock", P = join(AUS, "android"), H = join(P, "app/src/main"), V = fassung(), [a, b, c] = V.split(".").map(Number), NUMMER = a * 10000 + b * 100 + c;
+const tausch = (f, ...paare) => { let t = readFileSync(f, "utf8"); for (const [von, zu] of paare) { if (!(von instanceof RegExp ? von.test(t) : t.includes(von))) throw new Error(`Stelle nicht gefunden in ${f}: ${von}`); t = t.replace(von, zu); } writeFileSync(f, t); };
+const lauf = (w, l) => execFileSync(w, l, { cwd: AUS, stdio: ["ignore", "ignore", "inherit"] });
+rmSync(AUS, { recursive: true, force: true }); mkdirSync(AUS, { recursive: true }); const r = web(join(AUS, "www")); for (const f of ["package.json", "package-lock.json"]) copyFileSync(join(HIER, f), join(AUS, f));
+writeFileSync(join(AUS, "capacitor.config.json"), JSON.stringify({ appId: ID, appName: "Notizblock", webDir: "www", loggingBehavior: "none", server: { androidScheme: "https" }, android: { allowMixedContent: false, webContentsDebuggingEnabled: false }, plugins: { CapacitorHttp: { enabled: false }, SystemBars: { insetsHandling: "disable", initialViewportFitValueHint: "auto", style: "LIGHT" } } }, null, 1));
+/* Die Hülle hält die Seite selbst von den Leisten frei (FensterRaender); viewport-fit=cover braucht nur die PWA. */
+tausch(join(AUS, "www/index.html"), [/,\s*viewport-fit=cover/, ""]);
+lauf("npm", ["ci", "--no-audit", "--no-fund"]); lauf("npx", ["--no-install", "cap", "add", "android"]);
+/* Bausteine */
+const J = join(H, "java/de/familyprojekt"); for (const f of readdirSync(join(HIER, "java"))) if (f.endsWith(".java")) copyFileSync(join(HIER, "java", f), join(J, "notizblock", f)); cpSync(join(HIER, "java/fenster"), join(J, "fenster"), { recursive: true });
+/* Rechte: jedes wird erst gefragt, wenn man die Sache benutzt */
+tausch(join(H, "AndroidManifest.xml"), ['android:allowBackup="true"', 'android:allowBackup="false"\n        android:fullBackupContent="false"\n        android:usesCleartextTraffic="false"'], ["navigation|density", "navigation|density|fontScale|fontWeightAdjustment|layoutDirection|colorMode|touchscreen|grammaticalGender|mcc|mnc"], ['android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"'],
+  ['<uses-permission android:name="android.permission.INTERNET" />', `${["INTERNET", "ACCESS_NETWORK_STATE", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "READ_CALENDAR", "WRITE_CALENDAR"].map((x) => `<uses-permission android:name="android.permission.${x}" />`).join("\n    ")}
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+    </queries>`]);
+tausch(join(P, "app/build.gradle"), [/versionCode \d+/, `versionCode ${NUMMER}`], [/versionName "[^"]*"/, `versionName "${V}"`], ["    buildTypes {", "    buildTypes {\n        debug {\n            applicationIdSuffix \".debug\"\n            versionNameSuffix \"-debug\"\n        }"]);
+/* Zeichen (von Klaus freigegeben) und helle Leisten */
+const L = join(WURZEL, "docs/vorschau/logo"), R = join(H, "res"); for (const d of readdirSync(join(L, "pro"))) if (d.startsWith("mipmap-")) cpSync(join(L, "pro", d), join(R, d), { recursive: true });
+for (const n of ["ic_launcher", "ic_launcher_round"]) writeFileSync(join(R, `mipmap-anydpi-v26/${n}.xml`), '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n');
+for (const d of readdirSync(R)) if (d.startsWith("drawable")) rmSync(join(R, d), { recursive: true }); mkdirSync(join(R, "drawable"));
+writeFileSync(join(R, "values/colors.xml"), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="colorPrimary">#0B3154</color>\n    <color name="colorPrimaryDark">#0B3154</color>\n    <color name="colorAccent">#087F7A</color>\n    <color name="leisten_grund">#F8FAFD</color>\n</resources>\n');
+tausch(join(R, "values/styles.xml"), ['<item name="android:background">@null</item>', '<item name="android:background">@null</item>\n        <item name="android:windowBackground">@color/leisten_grund</item>\n        <item name="android:statusBarColor">@color/leisten_grund</item>\n        <item name="android:navigationBarColor">@color/leisten_grund</item>'], ['<item name="android:background">@drawable/splash</item>', '<item name="windowSplashScreenBackground">@color/leisten_grund</item>\n        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>']);
+/* Maven Central drosselt die Baurechner (429): zuerst Googles Spiegel, wie in der Privaten Akte */
+const SPIEGEL = 'maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }'; writeFileSync(join(P, "build.gradle"), readFileSync(join(P, "build.gradle"), "utf8").replaceAll("mavenCentral()", `${SPIEGEL}\n        mavenCentral()`)); writeFileSync(join(P, "settings.gradle"), `gradle.beforeProject { p ->\n    p.buildscript.repositories.google()\n    p.buildscript.repositories.${SPIEGEL}\n}\n${readFileSync(join(P, "settings.gradle"), "utf8")}`);
+rmSync(join(P, "app/src/test"), { recursive: true, force: true }); rmSync(join(P, "app/src/androidTest"), { recursive: true, force: true });
+lauf("npx", ["--no-install", "cap", "copy", "android"]); console.log(`Android-Projekt ${V} (${NUMMER}) mit ${r.n} Dateien, ${r.mb} MB`);

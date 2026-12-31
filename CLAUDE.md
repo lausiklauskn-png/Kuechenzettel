@@ -1,46 +1,74 @@
 **🔬 Regel: Forschung nur in Kimhub (Klaus 2026-10-31: „einheitlich alles in Kimhub … in den einzelnen Repos soll keine Forschungseinträge sein“):** jeder Forschungseintrag (Sitzungs-Befunde, Messungen, Stunden-Auswertungen, Forschungsnotizen) kommt nach **Kimhub `forschung/messungen/`**; in diesem Repo werden keine Forschungseinträge geführt und keine Forschungsdateien angelegt. Öffentliche Forschungs**aufgaben** stehen in Sage-Protokol.
 
-# Küchenzettel — Sitzungs-Anker
+# Notizblock (vorher Küchenzettel) — Sitzungs-Anker
 
-Installierbare PWA (`index.html`, kein Build-Schritt). **SBKIM-Knoten seit 2026-10-15**
-(Klaus: andocken; Sage Sammel-Brief Schritt 4b): Schublade `kuechenzettel`, 13 Module
-byte-1:1 aus Sage in `modules/`, Klebstoff `assets/sbkim-init.js`, Identität
-`assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17).
-Der Nachrichten-Teil (`comm-core/`) ist davon getrennt und bleibt unberührt.
+Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Etappen: [`docs/BRIEF_NOTIZBLOCK-BAU.md`](docs/BRIEF_NOTIZBLOCK-BAU.md),
+Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
+
+**SBKIM-Knoten seit 2026-10-15**: Schublade `kuechenzettel` (bleibt so), 13 Module byte-1:1 aus Sage in `modules/`, Klebstoff
+`assets/sbkim-init.js`, Identität `assets/siegel-inhalt.js`, feste Lampen-Leiste in der Kopfzeile (kein Modul 17).
+
+## Aufbau
+
+| Wo | Was |
+|---|---|
+| `app/app.mjs` | Rahmen: laden, zeichnen, Tippen und Ziehen verteilen |
+| `app/lage.mjs` | `Z` (gespeichert) und `S` (nur zu sehen); Werkzeuge tragen sich in `WERKZEUGE`, `ANSICHT`, `TUN`, `FORMULAR`, `KACHELN`, `DEUTER` ein |
+| `app/speicher.mjs` | IndexedDB `notizblock`: Bereiche in `stand`, Bilder und Dateien in `dateien` |
+| `app/notizen.mjs`, `kalender.mjs`, `einkauf.mjs`, `sprechen.mjs` … | je Werkzeug eine Datei |
+| `app/nachrichten.mjs` | verschlüsselte Nachrichten, unter Einstellungen; derselbe Schlüssel wie früher (`kz_state_v1`) |
+| `app/geld.mjs`, `rechner.mjs`, `rezepte.mjs`, `bibliothek.mjs` | Portemonnaie, Rechner, Aus Rezept einkaufen, gemeinsame Bibliothek (**liest nur**, eine Probe zählt die Schreibzugriffe) |
+| `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
+| `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
+| `app/geraet.mjs`, `kalender-geraet.mjs`, `paket/` | was die Android- und Windows-App mehr kann; Hüllen und Bau: [`docs/APK-UND-WINDOWS.md`](docs/APK-UND-WINDOWS.md). Das Android-Projekt entsteht bei jedem Bau neu, geändert wird `paket/android.mjs` |
+| `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf>`. ⛔ nie hier ändern |
+| `kern/` | Küchen-Kern aus Mein-Rezeptbuch (byte-gleich) und Haushaltsbuch der Privaten Akte (`haushalt/`, nur ohne Typen). ⛔ nie hier ändern, neu ziehen mit `node tools/kern-holen.mjs <rezeptbuch> <private-akte>`; Prüfsummen in `kern/HERKUNFT.json` |
+| `assets/akte.css`, `app/zeichen-akte.mjs` | aus der Privaten Akte, erzeugt mit `node tools/akte-stil.mjs <pfad>`. ⛔ nie von Hand; nach neuen Klassen neu erzeugen |
+| `assets/app.css` | nur was die Private Akte nicht hat |
 
 ## Prüfen
 
 ```bash
-npm test                 # tools/drift-guard.mjs + tests/comm-core.test.mjs
-npm run test:browser     # Hülle + Knoten im echten Browser (playwright-core)
-npm run gegenprobe       # nimmt jede Knoten-Zusicherung einzeln weg
+npm install playwright-core   # einmal
+npm test                      # Drift-Guard, comm-core, reine Rechnung, Vorrat vollständig
+npm run test:browser          # App, Nachrichten und Knoten im echten Browser, nebeneinander
+node tests/akte-echt.mjs <private-akte>   # Abgleich gegen die echte Private Akte und den Kern des Rezeptbuchs
+npm run gegenprobe            # nimmt jede Zusicherung einzeln weg
+npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 ```
 
 ## Was hier leicht kaputtgeht
 
+- **Alte Daten bleiben liegen:** `kz_recipes` und `kz_state_v1` im localStorage nie löschen. Eigene Rezept-Zettel kommen einmal als Notizen
+  herüber (`app/umzug.mjs`).
+- **Nichts Erfundenes:** ein Termin ohne gesagten Tag bekommt keinen, die App fragt. Was noch nicht gebaut ist, hat keinen Knopf.
+- **Vorrat = eine Fassung** (Abweichung von NETZWEIT § 3b „Seiten Netz-zuerst“, mit Grund): `app/` und `kern/` holen sich gegenseitig ohne `?v=`,
+  Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu die Meldung „Eine neue Fassung ist da“ und „App neu laden“ in den
+  Einstellungen (statt ⟳ in der Kopfleiste). Neue Dateien trägt `node tools/vorrat.mjs` in `sw.js` ein; `tests/rechnen.test.mjs` merkt es.
+- **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
+- **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.
+- **Abgleich:** Stand und Merker immer zusammen mit `sichereAlle` schreiben. Formate (`notizblock-abgleich-1`, `kueche-abgleich-1`, `private-akte-abgleich-1`) nie ändern, sonst findet kein verbundenes Gerät sein Fach. Neue Felder an Zettel, Blatt oder Buchung reisen von selbst mit; was nur hier gilt, gehört in `HIER` (`abgleich-teile.mjs`).
+- **Neue Dateien im Speicher** meldet, wer sie benutzt, in `dateienBenutzt` an; sonst räumt `aufraeumen` sie nach einem Tag weg.
+- `package.json` und `app/fassung.mjs` nennen dieselbe Fassung.
 - **`comm-core/` ist eine byte-1:1-Kopie** — der Drift-Guard (`tools/drift-guard.mjs`,
   Teil von `npm test`) wacht darüber. Reift die Quelle, wird sie **dort** gepflegt und
   neu kopiert, nicht hier abgewandelt.
 - **Cache-Bump:** `CACHE_VERSION` in `sw.js` (`kuechenzettel-vN`) erhöhen, wenn eine
   Datei aus dem Vorrat sich ändert. Sonst liefert der Service-Worker die alte Fassung.
-- Icons werden von `tools/gen-icons.mjs` erzeugt, nicht von Hand.
+- Logo und Symbole kommen aus `docs/vorschau/logo/` (von Klaus freigegeben, nicht ändern).
 - **SBKIM-Module** in `modules/` sind Kanon aus Sage — nie hier ändern; nachgezogen wird
   mit Sages `tools/kanon-verteilen.mjs`, der auch die Pins in `tests/knoten.test.mjs` hebt.
   `modules/noble-secp256k1.js` ist dieselbe Datei wie `comm-core/vendor/…` (sha
   `8f3879ca`); 05b holt sie per relativem Import neben sich.
 - **`window.SBKIM_DB_SUFFIX` steht im `<head>`** vor jedem Skript; nie ändern.
-- Am Handy ist die Kopfleiste knapp: unter 640 px weicht der Untertitel, unter 380 px die
-  Nadel (`assets/sbkim.css`, gemessen bei 320/360/412 px).
+- Am Handy ist die Kopfleiste knapp; gemessen bei 320, 360 und 1280 px (`tests/knoten.test.mjs`, B10).
 
 ## ⬇ Installieren-Knopf (2026-10-18)
 
 Klaus: *„Den Installieren-Button überall fest einbauen … Wenn es kein Einstellungsfeld gibt, dann oben ins Menü."*
-Küchenzettel hat keine Einstellungen, deshalb steht ⬇ in der Kopfleiste vor 💬 (`data-vor="msgBtn"`, nur das Zeichen).
+⬇ steht in der Kopfleiste vor dem Knopf „Alle Knöpfe“ (`data-vor="mehrknopf"`, nur das Zeichen).
 `assets/installieren.js` ist byte-1:1 aus Sage-Protokol (SHA-256 `e0644084…c3c3`) — dort pflegen, hier neu kopieren.
-Als installierte App verschwindet er. Unter 340 px werden die Kopf-Knöpfe 29 px breit und der Abstand 4 px, sonst
-reicht die Zeile nicht (gemessen 320/360/412 px). Im Vorrat (`?v=1`), Cache `kuechenzettel-v11`.
-⚠ Benannt, nicht angefasst: drei Fälle in `tests/gegenprobe_knoten.mjs` (K8, K11, K13) zielen noch auf `?v=3`/`v3` und
-sind damit tote Anker. ⚠ Am Tablet/Handy nicht gemessen.
+Als installierte App verschwindet er. ⚠ Am Tablet/Handy nicht gemessen.
 
 ## Netzweit
 
