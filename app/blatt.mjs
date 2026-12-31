@@ -2,7 +2,7 @@
  * die Schrift (Noto Sans, vendor/fonts) misst sich an der Blattbreite. Darum gibt die Ausgabe Zeile für Zeile dasselbe wieder.
  * Z.blaetter = [{ id, st: [{ id, a: 't' | 'b', x, y, b, t? , bild?, v? (Höhe/Breite), text?, roh?, ecken?, filter? }], neu, geaendert, weg? }] */
 import { $, $$, esc, ic, neueId, fenster, zu, toast, frage, einmal, luftHolen, herausgeben, herunter } from './basis.mjs';
-import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, VERLASSEN, buehne, merke } from './lage.mjs';
+import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, VERLASSEN, LEISTE, buehne, merke } from './lage.mjs';
 import { adresse, datei, dateiRein, dateiListe, dateiWeg } from './speicher.mjs';
 import { android, drucken } from './geraet.mjs';
 import { WEITERE, jeKennung } from './sicherung.mjs';
@@ -12,7 +12,7 @@ WERKZEUGE.blatt = { zeichen: 'blatt', name: 'Notizblatt', farben: ['#e2596b', '#
 Z.blaetter = []; WEITERE.blaetter = { zusammen: jeKennung };
 const HOCH = 297 / 210;   /* Höhe eines Blatts in Teilen seiner Breite */
 export const da = () => Z.blaetter.filter((b) => !b.weg).sort((a, b) => platz(a) - platz(b));
-ABLEGEN.blaetter = (k, reihe) => { einreihen(Z.blaetter, k, reihe); merke('blaetter'); };
+ABLEGEN.blaetter = (k, reihe) => { einreihen(Z.blaetter, k, reihe); merke('blaetter'); if ($('#blalle')) { $('#blalle').innerHTML = vorschauen(da(), blatt()); NACH.bilder($('#blalle')); } };
 const blatt = () => { const l = da(); return l.find((b) => b.id === S.blatt) || l.at(-1); };
 const istLeer = (b) => b.st.every((s) => s.a === 't' && !s.t.trim());
 /** Ein Blatt zum Beschreiben. Liegt schon ein leeres da, wird das genommen: ein zweites leeres braucht niemand. */
@@ -25,11 +25,13 @@ for (const art of ['pagehide', 'nb:sichern']) addEventListener(art, () => { clea
 export const titel = (b) => b.st.find((s) => s.a === 't' && s.t.trim())?.t.trim().split('\n')[0].slice(0, 60) || 'Notizblatt', dateiName = (b, e) => titel(b).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 50) + '.' + e;
 const inhalt = (s, i) => (s.a === 'b' ? `<img data-bild="${esc(s.bild)}" alt="Bild auf dem Blatt" style="aspect-ratio:1/${s.v || 1}">` : `<div class="bt ${i === 0 && !s.klein ? 'kopfzeile' : ''}" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text auf dem Blatt">${esc(s.t)}</div>`);
 const stelle = (s) => `left:${s.x}%;top:${s.y}%;width:${s.b}%`;
+/** Alle Blätter klein, zu verschieben: breit links neben dem Blatt, schmal im Fenster */
+const vorschauen = (l, b) => `<div class="nbz" data-ordnung="blaetter">${l.map((x, i) => `<button type="button" class="nbmini" data-o="${x.id}" data-a="blwahl" data-id="${x.id}" aria-pressed="${x === b}" aria-label="Blatt ${i + 1}: ${esc(titel(x))}">${x.st.find((s) => s.a === 'b') && !x.st.some((s) => s.t?.trim()) ? `<img data-bild="${esc(x.st.find((s) => s.a === 'b').bild)}" alt="">` : esc(x.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140)) || 'leer'}</button>`).join('')}<button type="button" class="nbmini neu" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>`;
 ANSICHT.blatt = () => {
   const l = da(), b = blatt(); if (!b) return `<div class="wkopf"><h1>Notizblatt</h1></div><div class="liste"><div class="leer"><p>Ein leeres Blatt für Text, Fotos und Dateien.</p><div class="reihe" style="justify-content:center"><button type="button" class="knopf" data-a="blneu">${ic('plus')}Neues Blatt</button><button type="button" class="knopf hell" data-a="bldatei">${ic('hinein')}Import</button></div><p class="klein">Import: PDF, Word, Bilder, Text und Webseiten</p></div></div>`;
-  return `<div class="wkopf"><h1>Notizblatt</h1><button type="button" class="knopf hell" data-a="blspeichern">Speichern als</button><button type="button" class="knopf" data-a="blteilen">${ic('hinaus')}Teilen</button></div><div class="nb"><div class="nbz" data-ordnung="blaetter">${l.map((x, i) => `<button type="button" class="nbmini" data-o="${x.id}" data-a="blwahl" data-id="${x.id}" aria-pressed="${x === b}" aria-label="Blatt ${i + 1}: ${esc(titel(x))}">${x.st.find((s) => s.a === 'b') && !x.st.some((s) => s.t?.trim()) ? `<img data-bild="${esc(x.st.find((s) => s.a === 'b').bild)}" alt="">` : esc(x.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140)) || 'leer'}</button>`).join('')}<button type="button" class="nbmini neu" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>
-  <div><div class="nbw">${[['bltext', 'text', 'Text'], ['blfoto', 'kamera', 'Foto'], ['bldatei', 'hinein', 'Import'], ['blgerade', 'gerade', 'Gerade'], ['bllesen', 'lesen', 'Text lesen'], ['sprechen', 'mikro', 'Sprechen'], ['bldrucken', 'drucker', 'Drucken']].map(([a, i, t]) => `<button type="button" data-a="${a}">${ic(i)}${t}</button>`).join('')}<button type="button" data-a="blansicht" aria-label="Ansicht des Blatts vergrößern oder verkleinern"><b class="schriftzeichen">A··A</b><span>${Math.round((Z.wahl.blattAnsicht || 1) * 100)} %</span></button><button type="button" class="muell" data-a="blweg">${ic('muell')}Wegwerfen</button></div>
-  <div class="tischplatte ${Z.wahl.blattAnsicht > 1 ? 'gross' : ''}" style="--bz:${Z.wahl.blattAnsicht || 1}"><div class="papier" id="papier" data-id="${b.id}">${b.st.map((s, i) => `<div class="st ${s.a === 'b' ? 'bild' : ''} ${s.id === S.stueck ? 'an' : ''}" data-st="${s.id}" style="${stelle(s)}">${inhalt(s, i)}<button type="button" class="g" data-griff aria-label="Verschieben">✥</button><button type="button" class="w" data-a="blstweg" data-id="${s.id}" aria-label="Entfernen">✕</button><button type="button" class="r" data-breite aria-label="Größe ändern">⤡</button></div>`).join('')}</div></div></div></div>`;
+  return `<div class="wkopf"><h1>Notizblatt</h1></div><div class="nb">${vorschauen(l, b)}
+  <div class="nbreihe"><button type="button" class="rund k" data-a="blnach" data-n="-1" aria-label="Blatt davor" ${l[0] === b ? 'disabled' : ''}>${ic('links')}</button><button type="button" class="chip" data-a="blalle" aria-label="Alle Blätter zeigen">${l.indexOf(b) + 1} von ${l.length}</button><button type="button" class="rund k" data-a="blnach" data-n="1" aria-label="Blatt danach" ${l.at(-1) === b ? 'disabled' : ''}>${ic('weiter')}</button><button type="button" class="rund k" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>
+  <div><div class="tischplatte ${Z.wahl.blattAnsicht > 1 ? 'gross' : ''}" style="--bz:${Z.wahl.blattAnsicht || 1}"><div class="papier" id="papier" data-id="${b.id}">${b.st.map((s, i) => `<div class="st ${s.a === 'b' ? 'bild' : ''} ${s.id === S.stueck ? 'an' : ''}" data-st="${s.id}" style="${stelle(s)}">${inhalt(s, i)}<button type="button" class="g" data-griff aria-label="Verschieben">✥</button><button type="button" class="w" data-a="blstweg" data-id="${s.id}" aria-label="Entfernen">✕</button><button type="button" class="r" data-breite aria-label="Größe ändern">⤡</button></div>`).join('')}</div></div></div></div>`;
 };
 const stueck = () => blatt()?.st.find((s) => s.id === S.stueck);
 /** Freier Platz: unter dem untersten Stück, in Prozent der Blatthöhe. */
@@ -39,10 +41,14 @@ function frei() { const p = $('#papier'); if (!p) { const s = blatt()?.st || [];
 const textDazu = (t, y = frei(), b = 86) => { const s = { id: neueId(), a: 't', x: 7, y, b, t }; aktuell().st.push(s); S.stueck = s.id; return s; };
 TUN.bltext = () => { const s = textDazu(''); gesichert(aktuell()); buehne.zeig(); $(`[data-st="${s.id}"] .bt`).focus(); };
 TUN.blneu = () => { neuesBlatt([{ id: neueId(), a: 't', x: 7, y: 6, b: 86, t: '' }]); S.stueck = ''; gesichert(blatt()); buehne.zeig(); $('#papier .bt').focus(); };
-TUN.blwahl = (e) => { S.blatt = e.dataset.id; S.stueck = ''; buehne.zeig(); };
-/** Die Werkzeuge über dem Blatt stehen in gleich vollen Reihen: passen nicht alle in eine, werden es zwei oder drei, nie eine mit einem Rest daneben. */
-const werkePassen = () => { const w = $('.nbw'), n = w?.children.length; if (!n) return; for (let z = 1; z <= n; z++) { w.style.setProperty('--sp', Math.ceil(n / z)); if (w.scrollWidth <= w.clientWidth) break; } }, werkMass = new ResizeObserver(werkePassen);
-NACH.blatt = () => { werkMass.disconnect(); const w = $('.nbw'); if (w) { werkePassen(); werkMass.observe(w); } };
+TUN.blwahl = (e) => { S.blatt = e.dataset.id; S.stueck = ''; zu(); buehne.zeig(); };
+/** Die Werkzeuge stehen in der beweglichen Leiste am Rand (seitenleiste.mjs), nie über dem Text. */
+LEISTE.blatt = () => (blatt() ? [[{ a: 'blspeichern', i: 'diskette', t: 'Speichern als' }, { a: 'blteilen', i: 'teilen', t: 'Teilen' }],
+  [{ a: 'bltext', i: 'text', t: 'Text' }, { a: 'blfoto', i: 'kamera', t: 'Foto' }, { a: 'bldatei', i: 'hinein', t: 'Import' }, { a: 'blgerade', i: 'gerade', t: 'Gerade ziehen' }, { a: 'bllesen', i: 'lesen', t: 'Text lesen' }, { a: 'sprechen', i: 'mikro', t: 'Sprechen' }, { a: 'bldrucken', i: 'drucker', t: 'Drucken' }, { a: 'blansicht', t: 'Ansicht des Blatts', html: '<b class="schriftzeichen">A··A</b>' }],
+  [{ a: 'blweg', i: 'blattweg', t: 'Blatt wegwerfen', rot: true }]] : [[{ a: 'blneu', i: 'plus', t: 'Neues Blatt' }, { a: 'bldatei', i: 'hinein', t: 'Import' }]]);
+TUN.blnach = (e) => { const l = da(), b = l[l.indexOf(blatt()) + +e.dataset.n]; if (!b) return; S.blatt = b.id; S.stueck = ''; buehne.zeig(); };
+/** Schmal: alle Blätter im Fenster, antippen wählt, ziehen ordnet */
+TUN.blalle = () => fenster('Alle Blätter', `<div id="blalle">${vorschauen(da(), blatt())}</div>`, { fokus: false });
 document.addEventListener('input', (e) => { const x = e.target.closest?.('#papier [data-st]'); if (!x) return; const b = blatt(), s = b.st.find((y) => y.id === x.dataset.st); s.t = e.target.innerText.replace(/\n$/, ''); gesichert(b, false); });
 document.addEventListener('focusin', (e) => { const x = e.target.closest?.('#papier [data-st]'); if (x) waehle(x.dataset.st); });
 document.addEventListener('focusout', (e) => { if (!e.target.matches?.('#papier .bt')) return; const m = $('.nbmini[aria-pressed=true]'), b = blatt(); if (m && b && !m.querySelector('img')) m.textContent = b.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140) || 'leer'; const p = $('#papier'); if (p && e.target.getBoundingClientRect().bottom > p.getBoundingClientRect().bottom + 2) toast('Der Text ist länger als das Blatt.', 'Rest auf ein neues Blatt', () => umbrechen(e.target.closest('[data-st]')?.dataset.st || S.stueck)); });

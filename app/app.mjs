@@ -19,6 +19,7 @@ import { befehlDeuter } from './befehle.mjs';
 import { suchDeuter, vorbereiten, suchFeld, frageWeg } from './suche.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
 import './groesse.mjs';
+import { randZiehen, randNeu, randZu } from './seitenleiste.mjs';
 import { kopf, laeuten, leistePassen } from './kopf.mjs';
 import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
@@ -39,40 +40,37 @@ FORMULAR.schnell = einmal(async (f) => { hoerAuf(); const t = f.q.value.trim(); 
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
 let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); buehne.mik?.(); };
-buehne.geh = (z) => { if (z === 'sprechen') { zu(); TUN.festhalten(); return; } zu(); hoerAuf(); $('#sgk').hidden = true; if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
+buehne.geh = (z) => { if (z === 'sprechen') { zu(); TUN.festhalten(); return; } zu(); hoerAuf(); randNeu(); if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
 TUN.zu = zu; TUN.geh = (e) => { if (e.dataset.ziel === 'start') frageWeg(); buehne.geh(e.dataset.ziel); };
-addEventListener('popstate', (e) => { zu(); hoerAuf(); S.kvoll = false; S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
+addEventListener('popstate', (e) => { zu(); hoerAuf(); randNeu(); S.kvoll = false; S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
 
 /* ---------- Tippen ---------- */
 document.addEventListener('click', (ev) => { if (ev.target.classList.contains('schleier') || ev.target.classList.contains('menuefl')) return zu(); const e = ev.target.closest('[data-a]'); if (e && TUN[e.dataset.a]) TUN[e.dataset.a](e, ev); });
 document.addEventListener('submit', (ev) => { const f = FORMULAR[ev.target.dataset.form]; if (!f) return; ev.preventDefault(); f(ev.target); });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (fensterOffen()) zu(); else $('#sgk').hidden = true; } if (ev.target.id === 'stext' && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); TUN.sok(); } if (ev.target.id === 'ntext' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) TUN.nok();
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (fensterOffen()) zu(); else randZu(); } if (ev.target.id === 'stext' && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); TUN.sok(); } if (ev.target.id === 'ntext' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) TUN.nok();
   if (ev.key === 'Tab' && $('.fenster')) { const l = $$('.fenster :is(button,input,select,textarea,a[href],[contenteditable])').filter((x) => x.offsetParent && !x.disabled), a = l[0], z = l.at(-1); if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } } });
 
 /* ---------- Ziehen: Leiste, Mikrofon, Seitengriff, Zeilen ---------- */
-const ZIEHEN = [mikZiehen, blattZiehen, leisteZiehen, einkaufZiehen, ordnungZiehen];
-/** Stellt das freie Mikrofon an seinen Ort. Auf dem Notizblatt weicht es aus, solange es die Griffe des gewählten Stücks verdeckte. */
+const ZIEHEN = [mikZiehen, randZiehen, blattZiehen, leisteZiehen, einkaufZiehen, ordnungZiehen];
+/** Stellt das freie Mikrofon an seinen Ort. Es weicht der Werkzeugleiste aus und auf dem Notizblatt den Griffen des gewählten Stücks. */
 const mikStellen = () => {
   const k = $('#mikfrei'), o = Z.wahl.mikOrt, setz = (x, y) => Object.assign(k.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); if (k.hidden) return; k.style.cssText = ''; if (o) setz(Math.max(4, Math.min(innerWidth - 62, o[0] * innerWidth)), Math.max(4, Math.min(innerHeight - 62, o[1] * innerHeight)));
-  const g = S.ansicht === 'blatt' && S.stueck ? $$('#papier .st.an > button').map((e) => e.getBoundingClientRect()).filter((r) => r.width) : []; if (!g.length) return; const r = k.getBoundingClientRect(), frei = ([x, y]) => x >= 4 && y >= 4 && x <= innerWidth - 62 && y <= innerHeight - 62 && g.every((q) => q.right < x - 6 || q.left > x + 64 || q.bottom < y - 6 || q.top > y + 64); if (frei([r.left, r.top])) return;
-  const l = innerWidth - 66, ort = [[0, -70], [0, -140], [0, 70], [0, 140]].map(([x, y]) => [r.left + x, r.top + y]).concat([[8, r.top], [l, r.top], [8, r.top - 140], [l, r.top - 140]]).find(frei); if (ort) setz(...ort);
+  const g = [$('#sg'), ...(S.ansicht === 'blatt' && S.stueck ? $$('#papier .st.an > button') : [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width); if (!g.length) return; const r = k.getBoundingClientRect(), frei = ([x, y]) => x >= 4 && y >= 4 && x <= innerWidth - 62 && y <= innerHeight - 62 && g.every((q) => q.right < x - 6 || q.left > x + 64 || q.bottom < y - 6 || q.top > y + 64); if (frei([r.left, r.top])) return;
+  const l = innerWidth - 66, s = $('#sg').getBoundingClientRect(), neben = s.left > innerWidth / 2 ? s.left - 66 : s.right + 8, ort = [[neben, r.top], [neben, r.top - 80], [r.left, r.top - 70], [r.left, r.top - 140], [r.left, r.top + 70], [r.left, r.top + 140], [8, r.top], [l, r.top], [8, r.top - 140], [l, r.top - 140]].find(frei); if (ort) setz(...ort);
 }; buehne.mik = mikStellen; document.addEventListener('scroll', () => { if (S.ansicht === 'blatt') mikStellen(); }, { capture: true, passive: true });
-const griffStellen = () => { const s = $('#sg'), g = Z.wahl.griff; if (!g) return; s.style.top = Math.max(60, Math.min(innerHeight - 170, g.y * innerHeight)) + 'px'; s.classList.toggle('links', g.links); };
 document.addEventListener('pointerdown', (ev) => {
   if (ev.button) return; const zug = zugAb(ev);
-  if (ev.target.closest('#griff')) return zug({ bewege: (dx, dy, e) => { Z.wahl.griff = { y: (e.clientY - 38) / innerHeight, links: e.clientX < innerWidth / 2 }; griffStellen(); }, ende: () => merke('wahl') });
   for (const f of ZIEHEN) if (f(ev, zug)) return;
 });
-addEventListener('resize', () => { mikStellen(); griffStellen(); });
+addEventListener('resize', () => { mikStellen(); });
 /* Die Seitenleiste beginnt genau unter der Kopfleiste. Deren Höhe hängt an der Schriftgröße des Geräts und am Update-Fähnchen, darum gemessen und nicht fest. */
-const kopfMass = new ResizeObserver(() => { leistePassen(); document.documentElement.style.setProperty('--kopfh', $('#kopf').getBoundingClientRect().height + 'px'); }); kopfMass.observe($('#kopf')); kopfMass.observe($('#werkleiste'));
-TUN.griff = () => { $('#sgk').hidden = !$('#sgk').hidden; };
+const kopfMass = new ResizeObserver(() => { leistePassen(); document.documentElement.style.setProperty('--kopfh', $('#kopf').getBoundingClientRect().height + 'px'); buehne.rand?.(); }); kopfMass.observe($('#kopf')); kopfMass.observe($('#werkleiste'));
 
 /* ---------- Start ---------- */
 const BEREICHE = Object.keys(Z);
 export async function bereichLesen(b) { const w = await lies('stand', b); if (w === undefined) return; Z[b] = b === 'wahl' ? { ...Z.wahl, ...w } : w; }
 const dauerhaft = await oeffnen(); for (const b of BEREICHE) await bereichLesen(b);
-const umgezogen = await umziehen(), her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.entwurf) entwurf(her.entwurf); mikStellen(); griffStellen(); history.replaceState({ z: S.ansicht }, '');
+const umgezogen = await umziehen(), her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.entwurf) entwurf(her.entwurf); mikStellen(); history.replaceState({ z: S.ansicht }, '');
 beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fensterOffen() && !$('#main :is(input,textarea,[contenteditable]):focus')) buehne.zeig(); });
 if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.'); else if (umgezogen) toast(`${umgezogen} Zettel aus dem Küchenzettel liegen jetzt bei den Notizen.`);
 setTimeout(vorbereiten, 5000); setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
@@ -84,5 +82,5 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()
 document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten(); eingangAn();
 if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
-window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (S.ansicht === 'start') return false; history.back(); return true; };
+window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (randZu()) return true; if (S.ansicht === 'start') return false; history.back(); return true; };
 window.__nb = { Z, S, buehne, verarbeite, sprechFenster };

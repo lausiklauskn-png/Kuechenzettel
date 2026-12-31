@@ -8,14 +8,14 @@ import { geordnet } from './ziehen.mjs';
 /** Die Knöpfe oben. Kommt mit einer neuen Fassung ein Werkzeug dazu, steht es von selbst hinten; herausgenommene bleiben draußen. Das Mikrofon („sprechen“) steht nur oben, wenn man es dort verankert hat. */
 export function leiste() { const alle = Object.keys(WERKZEUGE).filter((x) => x !== 'sprechen' || mikLage() === 'oben'), l = Z.wahl.leiste; if (!l) return alle; return [...l.filter((x) => alle.includes(x)), ...alle.filter((x) => !l.includes(x) && (x === 'sprechen' || !Z.wahl.gezeigt?.[x]))]; }
 export const faellig = () => { const d = new Date(), h = iso(d), u = d.toTimeString().slice(0, 5); return da().filter((n) => n.tag && !n.ok && (n.art === 'Erinnerung' ? n.tag < h || (n.tag === h && (n.zeit || '00:00') <= u) : n.tag === h)).sort((a, b) => (a.tag + a.zeit).localeCompare(b.tag + b.zeit)); };
-const BEREICHE = [['start', 'start', 'Start'], ['notizen', 'notiz', 'Alle Zettel'], ['papierkorb', 'muell', 'Papierkorb'], ['einstellungen', 'rad', 'Einstellungen']];
+export const BEREICHE = [['start', 'start', 'Start'], ['notizen', 'notiz', 'Alle Zettel'], ['papierkorb', 'muell', 'Papierkorb'], ['einstellungen', 'rad', 'Einstellungen']];
 export function kopf() {
   const ton = tonFuer(S.ansicht); ['--k1', '--k2', '--k3', '--schrift', '--akz', '--fl'].forEach((n, i) => document.body.style.setProperty(n, ton[i]));
   $('#werkleiste').innerHTML = leiste().map((a) => { const w = WERKZEUGE[a]; return `<button type="button" class="werk" data-werk="${a}" data-a="geh" data-ziel="${a}" aria-label="${w.name}" title="${w.name}" aria-pressed="${S.ansicht === a}" style="--a:${w.farben[0]};--b:${w.farben[1]}"><span class="werk-kreis">${ic(w.zeichen)}</span><span class="werk-wort">${w.name}</span></button>`; }).join('');
   $('#werkleiste').style.setProperty('--zahl', leiste().length);
   const f = faellig(), g = $('#glockenknopf'); g.dataset.stand = f.length ? 'rot' : 'grau'; g.innerHTML = ic('glocke') + (f.length ? `<span class="gzahl">${f.length}</span>` : ''); g.setAttribute('aria-label', f.length ? `${f.length} fällig` : 'Erinnerungen, nichts fällig');
   document.body.classList.toggle('nav-zu', !Z.wahl.nav); const k = geordnet('nav', BEREICHE, (b) => b[0]).map(([z, i, t]) => `<button type="button" data-o="${z}" data-a="geh" data-ziel="${z}" ${S.ansicht === z ? 'aria-current="page"' : ''} title="${t}">${ic(i)}<span>${t}</span></button>`).join('');
-  $('#nav').innerHTML = `<button type="button" class="navklapp" data-a="nav" aria-label="${Z.wahl.nav ? 'Leiste einklappen' : 'Leiste aufklappen'}">${ic(Z.wahl.nav ? 'zurueck' : 'weiter')}</button>${k}`; $('#sgk').innerHTML = k;
+  $('#nav').innerHTML = `<button type="button" class="navklapp" data-a="nav" aria-label="${Z.wahl.nav ? 'Leiste einklappen' : 'Leiste aufklappen'}">${ic(Z.wahl.nav ? 'zurueck' : 'weiter')}</button>${k}`; buehne.rand?.();
   netzKnopf(); $('#mikfrei').hidden = mikLage() !== 'frei'; leistePassen();
 }
 /** Passen die Wörter unter den Knöpfen nicht mehr (große Systemschrift, schmaler Schirm), bleiben nur die Zeichen. */

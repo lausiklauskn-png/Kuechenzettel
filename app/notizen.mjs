@@ -1,6 +1,6 @@
 /* Notizen: Zettel, Erinnerungen, Termine und Tagebuch. Alles liegt in einer Liste; was einen Tag hat, steht auch im Kalender. */
 import { $, $$, esc, ic, iso, wann, neueId, alsTag, fenster, zu, toast, frage } from './basis.mjs';
-import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, buehne, merke } from './lage.mjs';
+import { LEISTE, Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, buehne, merke } from './lage.mjs';
 import { deute } from './deuten.mjs';
 import { datei, dateiRein, dateiWeg, adresse } from './speicher.mjs';
 import { hoeren, hoerAuf, fotoText } from './sprechen.mjs';
@@ -32,6 +32,7 @@ export const zettel = (n) => { const [a, ...r] = n.t.split('\n'); return `<butto
 /** Bilder kommen aus dem Speicher nach, sobald die Seite steht. */
 NACH.bilder = (w) => { for (const b of $$('img[data-bild]:not([src])', w)) adresse(b.dataset.bild).then((u) => { if (u) b.src = u; else b.remove(); }); };
 
+LEISTE.notizen = () => [[{ a: 'neu', i: 'plus', t: 'Neue Notiz' }, { a: 'neu', d: { art: 'Erinnerung' }, i: 'glocke', t: 'Neue Erinnerung' }, { a: 'neu', d: { art: 'Termin' }, i: 'kalender', t: 'Neuer Termin' }, { a: 'neu', d: { art: 'Tagebuch' }, i: 'buch', t: 'Tagebuch' }], [{ a: 'festhalten', i: 'mikro', t: 'Sprechen' }]];
 ANSICHT.notizen = () => {
   const F = [['alle', 'Alle'], ['Notiz', 'Notizen'], ['Erinnerung', 'Erinnerungen'], ['Termin', 'Termine'], ['Tagebuch', 'Tagebuch']], w = (S.suche || '').toLocaleLowerCase('de');
   const l = da().filter((n) => (S.filter === 'alle' || n.art === S.filter) && (!w || n.t.toLocaleLowerCase('de').includes(w)));

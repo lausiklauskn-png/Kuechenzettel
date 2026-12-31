@@ -12,6 +12,7 @@ Byte-gleich aus Workflow-PDF übernommen (`node tools/vendor-holen.mjs`, Prüfsu
 | `vendor/scanic/` | Scanic 1.6.0, scanic-ml 0.2.0 mit ONNX Runtime Web, Modell DocCornerNet | MIT. Herkunft der Trainingsdaten nicht geprüft (siehe Workflow-PDF) |
 | `vendor/scan/` | eigene Arbeit aus Workflow-PDF | wie diese App |
 | `tests/fotos/` | drei Testfotos aus dem Scanic-Depot | MIT |
+| `app/basis.mjs`: Zahnrad, Diskette, Teilen | Feather Icons, Cole Bemis | MIT |
 | `modules/`, `comm-core/vendor/` | noble-secp256k1 | MIT |
 
 Erst auf Wunsch geladen, nicht mitgeliefert: transformers.js (Apache-2.0) und Whisper-Modelle (MIT) für die Spracherkennung auf dem Gerät.

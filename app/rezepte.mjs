@@ -86,5 +86,5 @@ const einfuegen = (a, satz) => fenster('Rezept einfügen', `<p>${esc(satz)} So g
 FORMULAR.rztext = async (f) => { const W = await import('../kern/import/web.mjs'), a = f.dataset.adresse, x = W.ausEingefuegtem(f.t.value, a), r = x.rezept || W.ohneKi(x.text, a); if (!r?.ings?.length) return toast('Darin habe ich keine Zutaten gefunden.'); merken(r, a); };
 
 /* ---------- Auf dem Einkaufszettel ---------- */
-(NACH.einkaufKnoepfe ||= []).push(() => `<button type="button" class="chip" data-a="rezepte">${ic('rezept')}Aus Rezept</button>`);
+(NACH.einkaufKnoepfe ||= []).push(() => ({ a: 'rezepte', i: 'rezept', t: 'Aus Rezept' }));
 (NACH.einkaufOben ||= []).push(() => { const l = (Z.einkauf.posten || []).filter((p) => p.kurz); return l.length ? `<div class="rzreihe">${l.map((p) => `<button type="button" class="rzk" data-a="rzposten" data-uid="${esc(p.uid)}"><span class="tupfer" style="--a:${p.sorte ? '#d0458f' : '#e08a3c'};--b:${p.sorte ? '#8a2a60' : '#a3520f'}">${ic(p.sorte ? 'glas' : 'rezept')}</span><span><strong>${esc(p.kurz.name)}</strong><small>${p.portionen} ${p.sorte ? 'Gläser' : 'Portionen'}${NAMEN[p.q] ? ' · ' + NAMEN[p.q] : ''}</small></span></button>`).join('')}</div>` : ''; });

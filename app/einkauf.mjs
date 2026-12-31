@@ -4,7 +4,7 @@ import { $, esc, ic, neueId, fenster, zu, toast, frage, wann } from './basis.mjs
 import { deute } from './deuten.mjs';
 import { ablegen } from './notizen.mjs';
 import { erwarte } from './folge.mjs';
-import { Z, S, WERKZEUGE, ANSICHT, TUN, FORMULAR, KACHELN, NACH, buehne, merke } from './lage.mjs';
+import { Z, S, WERKZEUGE, ANSICHT, TUN, FORMULAR, KACHELN, NACH, LEISTE, buehne, merke } from './lage.mjs';
 import { warengruppe, einkaufsliste, ladenListe, mengenVonHand, ohneRaus, postenWeg, zuordnungAufraeumen, zahlAus } from '../kern/modell/einkauf.mjs';
 import { einkaufBefehl, zeileFinden } from '../kern/modell/einkauf-sprache.mjs';
 import { teilen, zeigen, kurz, aendern, einheitTeilen, einheitWort, mengeTeilen, mengeSetzen, unterschied, zahlLesen } from '../kern/modell/einkauf-teile.mjs';
@@ -36,9 +36,10 @@ function zeile(x, abts) {
   const E = Z.einkauf, ok = !!E.haken[x.schluessel], v = sicht(x); if (offen?.k === x.schluessel) return `<div class="ez">${formular(x, abts, x.gruppe)}</div>`;
   return `<div class="ez ${ok ? 'ok' : ''}" data-zeile="${esc(x.schluessel)}"><label><input type="checkbox" data-ek="${esc(x.schluessel)}" ${ok ? 'checked' : ''}><span class="was">${esc(v.name)}${x.preis ? ` <small>${esc(String(x.preis))}</small>` : ''}</span><b>${esc(kurz(v.menge))}</b></label><button type="button" data-a="ekstift" data-k="${esc(x.schluessel)}" aria-label="${esc(v.name)} ändern">${ic('stift')}</button><button type="button" data-a="ekweg" data-k="${esc(x.schluessel)}" aria-label="${esc(v.name)} entfernen">${ic('zu')}</button></div>`;
 }
+LEISTE.einkauf = () => [[{ a: 'sprechen', i: 'mikro', t: 'Sprechen' }, { a: 'ladenneu', i: 'laden', t: 'Neuer Laden' }, ...(NACH.einkaufKnoepfe || []).map((f) => f())], [Object.keys(Z.einkauf.haken).some((k) => Z.einkauf.haken[k]) && { a: 'ekraeumen', i: 'hakenweg', t: 'Abgehaktes weg' }]];
 ANSICHT.einkauf = () => {
   const E = Z.einkauf, z = zeilen(), abts = abteilungen(E, z), an = laden(), n = z.filter((x) => !E.haken[x.schluessel]).length, ab = z.length - n;
-  return `<div class="wkopf"><h1>Einkaufszettel<small>${n} offen</small></h1><span class="chips">${(NACH.einkaufKnoepfe || []).map((f) => f()).join('')}<button type="button" class="chip" data-a="ladenneu">${ic('plus')}Laden</button><button type="button" class="chip" data-a="sprechen">${ic('mikro')}Sprechen</button>${ab ? `<button type="button" class="chip" data-a="ekraeumen">${ic('muell')}Abgehaktes weg</button>` : ''}</span></div>${(NACH.einkaufOben || []).map((f) => f()).join('')}
+  return `<div class="wkopf"><h1>Einkaufszettel<small>${n} offen</small></h1><button type="button" class="knopf" data-a="sprechen">${ic('mikro')}Sprechen</button></div>${(NACH.einkaufOben || []).map((f) => f()).join('')}
   <div class="laeden">${aufteilen(E, z, abts).map(({ laden: l, gruppen }) => { const p = gruppen.flatMap((g) => g.zeilen), ok = p.filter((x) => E.haken[x.schluessel]).length;
     return `<section class="laden ${l === an ? 'aktiv' : ''}" data-laden="${esc(l)}"><div class="lkopf"><h3>${ic('laden')}<button type="button" data-a="ladenwahl" data-laden="${esc(l)}">${esc(l)}</button></h3><small>${ok}/${p.length}</small>${NACH.ladenKopf?.(l) || ''}<button type="button" class="suchknopf" data-a="ladenmehr" data-laden="${esc(l)}" aria-label="${esc(l)} ändern">${ic('mehr')}</button></div><div class="lbalken"><i style="width:${p.length ? (ok / p.length) * 100 : 0}%"></i></div>${gruppen.map((g) => `<div class="egr" data-gruppe="${esc(g.gid)}"><h4>${esc(heisst(abts.find((a) => a.id === g.gid) || { id: g.gid }))}</h4>${g.zeilen.map((x) => zeile(x, abts)).join('')}</div>`).join('')}<form class="edazu" data-form="ekneu" data-laden="${esc(l)}">${ic('plus')}<input name="t" placeholder="Noch etwas, z. B. 3 Küchenrollen" aria-label="Für ${esc(l)} notieren" autocomplete="off" enterkeyhint="done"><button type="button" class="suchknopf" data-a="sprechen" data-laden="${esc(l)}" aria-label="Für ${esc(l)} sprechen">${ic('mikro')}</button></form></section>`; }).join('')}</div>`;
 };

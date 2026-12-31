@@ -45,6 +45,9 @@ MASS='(async () => { const r = (q) => Math.round(document.querySelector(q).getBo
 klein=$(seite "$MASS"); adb shell settings put system font_scale 1.45; sleep 5; gross=$(seite "$MASS"); bild 08-grosse-schrift; adb shell settings put system font_scale 1.0; sleep 4
 echo "Überschrift, Kalender, Blatt bei 100 %: $klein, bei 145 %: $gross"
 node -e 'const [k, g] = process.argv.slice(1).map((x) => JSON.parse(x)); if (!(g[0] > k[0] * 1.35 && g[0] < k[0] * 1.55)) throw new Error("die App folgt der Systemschrift nicht genau"); if (Math.abs(g[1] - k[1]) > 2) throw new Error("der Kalender wächst mit"); if (Math.abs(g[2] - k[2]) > 1) throw new Error("das Notizblatt wächst mit");' "$klein" "$gross"; echo 'Große Schrift: in Ordnung'
+# A··A vergrößert die ganze App: die wirksame Breite wird kleiner
+BREIT='(async () => { const m = async (v) => { localStorage.setItem("nb_schrift", v); __nbSchrift(); await new Promise((g) => setTimeout(g, 900)); return [innerWidth, Math.round(visualViewport.scale * 100)]; }; const a = await m(100), b = await m(130), c = await m(100); localStorage.removeItem("nb_schrift"); return [a, b, c]; })()'
+g=$(seite "$BREIT"); echo "A··A 100, 130, 100 %: $g"; node -e 'const [a, b, c] = JSON.parse(process.argv[1]); if (Math.abs(a[0] / b[0] - 1.3) > 0.03 || Math.abs(c[0] - a[0]) > 2) throw new Error("A··A vergrößert die App nicht");' "$g"; echo 'A··A: in Ordnung'
 # Aus einer anderen App geteilt: ein Text wird ein neuer Zettel
 adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Aus einer anderen App' -n $P/de.familyprojekt.notizblock.MainActivity" > /dev/null; warte 'Aus einer anderen App'; bild 10-geteilt; echo 'Teilen: in Ordnung'; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4
 # Die Seite stürzt ab oder bleibt stehen: nie ein schwarzes Fenster, das Gespeicherte ist wieder da

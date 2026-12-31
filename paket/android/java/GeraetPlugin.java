@@ -22,6 +22,7 @@ public class GeraetPlugin extends Plugin {
      */
     @Override public void load() {
         WebSettings s = getBridge().getWebView().getSettings();
+        s.setUseWideViewPort(true); s.setLoadWithOverviewMode(false);   // A··A geht über die Angabe viewport der Seite
         s.setTextZoom(100); s.setMinimumFontSize(1); s.setMinimumLogicalFontSize(1);
         getBridge().getWebView().addJavascriptInterface(new Schrift(), "NotizblockGeraet");
     }

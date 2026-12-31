@@ -6,11 +6,20 @@
 (function () {
   "use strict";
   var w = document.documentElement, hol = function (k) { try { return localStorage.getItem(k) === "an"; } catch (_e) { return false; } };
-  /* Schriftgröße, vor dem ersten Zeichnen: A··A (nb_schrift, 85 bis 150) mal Systemschrift. Im Browser vergrößert der Browser selbst; die Android-App
-   * sagt sie der Seite (NotizblockGeraet). Die Wurzel trägt beides, --aa nur A··A: daran hängt der Kalender, der nicht mit der Systemschrift wächst. */
+  /* Größe der App (A··A, nb_schrift, 85 bis 150 %) und Systemschrift, vor dem ersten Zeichnen.
+   * A··A vergrößert alles, Schrift, Knöpfe und Leisten, und der Aufbau richtet sich nach dem Platz, der dann bleibt:
+   *   'sicht'  Android-App, Handy und Tablet: über die Angabe viewport, die wirksame Breite wird kleiner
+   *   'huelle' Windows-App: der Zoom des Fensters
+   *   'schrift' Browser am PC: dort kann eine Seite sich nicht selbst vergrößern, es wächst nur die Schrift (alles andere macht Strg und +)
+   * Die Systemschrift sagt in der Android-App das Gerät (NotizblockGeraet); im Browser vergrößert der Browser selbst. */
+  var hier = window.NotizblockGeraet || /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ? "sicht" : window.__TAURI_INTERNALS__ ? "huelle" : "schrift", meta = document.querySelector("meta[name=viewport]"), ab = meta && meta.content;
+  w.dataset.groesse = hier;
   (window.__nbSchrift = function () {
     var g = 100, s = 1; try { g = +localStorage.getItem("nb_schrift") || 100; } catch (_e) {} try { s = window.NotizblockGeraet ? +window.NotizblockGeraet.schrift() || 1 : 1; } catch (_e) {}
-    g = Math.max(85, Math.min(150, g)); s = Math.max(0.8, Math.min(2, s)); var p = Math.round(g * s * 10) / 10; w.style.fontSize = p === 100 ? "" : p + "%"; w.style.setProperty("--aa", g / 100);
+    g = Math.max(85, Math.min(150, g)) / 100; s = Math.max(0.8, Math.min(2, s)); var f = hier === "schrift" ? g : 1, p = Math.round(f * s * 1000) / 10;
+    w.style.fontSize = p === 100 ? "" : p + "%"; w.style.setProperty("--aa", f);
+    if (hier === "sicht" && meta) { var soll = g === 1 && !w.dataset.war ? ab : ab.replace(/width=device-width,\s*/, "").replace(/initial-scale=[\d.]+/, "initial-scale=" + g + ", minimum-scale=" + g + ", maximum-scale=" + g); if (g !== 1) w.dataset.war = "1"; if (meta.content !== soll) meta.content = soll; }
+    if (hier === "huelle") try { window.__TAURI_INTERNALS__.invoke("plugin:webview|set_webview_zoom", { value: g }).catch(function () {}); } catch (_e) {}
     try { window.dispatchEvent(new Event("resize")); } catch (_e) {}
   })();
   if (hol("nb_knoten")) w.classList.add("knoten-an");
