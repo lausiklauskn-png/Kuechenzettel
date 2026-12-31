@@ -1,0 +1,21 @@
+[package]
+name = "notizblock"
+version = "0.0.0"
+description = "Notizblock für Windows"
+edition = "2021"
+publish = false
+license = "UNLICENSED"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.5", features = [] }
+tauri-plugin-single-instance = "2"
+open = "5"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

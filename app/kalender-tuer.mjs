@@ -1,4 +1,4 @@
-/* Tür zum Kalender des Geräts. Im Browser geht das nur über eine Kalenderdatei (.ics); in der Android-App (Etappe 5) unmittelbar. */
+/* Tür zum Kalender des Geräts. Im Browser geht das nur über eine Kalenderdatei (.ics); in der Android-App unmittelbar (kalender-geraet.mjs). */
 import { herausgeben, toast } from './basis.mjs';
 import { icsDatei } from '../kern/ausgabe/ics.mjs';
 export async function inKalender(liste) {

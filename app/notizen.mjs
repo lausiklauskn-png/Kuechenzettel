@@ -4,6 +4,7 @@ import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, buehne, merke } f
 import { deute } from './deuten.mjs';
 import { dateiRein, dateiWeg, adresse } from './speicher.mjs';
 import { hoeren, hoerAuf } from './sprechen.mjs';
+import { plugin } from './geraet.mjs';
 import { inKalender } from './kalender-tuer.mjs';
 
 WERKZEUGE.notizen = { zeichen: 'notiz', name: 'Notizen', farben: ['#1aa59d', '#0b5a66'], ton: ['#a8dde0', '#c8ebec', '#e0f3f0', '#0b3154', '#0b6f7a', '#e2f1f1'] };
@@ -65,7 +66,7 @@ TUN.nmik = (e) => hoeren($('#ntext'), e);
 TUN.nbildweg = (e) => { N.bilder = N.bilder.filter((b) => b !== e.dataset.id); bilder(); };
 TUN.nweg = () => { const n = Z.notizen.find((x) => x.id === N.id); zu(); wegwerfen(n); };
 TUN.nfertig = () => { const n = Z.notizen.find((x) => x.id === N.id); zu(); erledigen(n); };
-TUN.nkal = () => inKalender([Z.notizen.find((x) => x.id === N.id)]);
+TUN.nkal = () => plugin('FamilienakteKalender') ? (Z.wahl.geraetekal ? toast(`Steht im Kalender „${Z.wahl.geraetekal.name}“, sobald du ihn speicherst.`) : TUN.kalgeraet()) : inKalender([Z.notizen.find((x) => x.id === N.id)]);
 TUN.nok = () => {
   hoerAuf(); const t = $('#ntext').value.trim(), termin = /Erinnerung|Termin/.test(N.art); if (!t && !N.bilder.length) return toast('Schreib oder sprich zuerst etwas.');
   if (termin && !N.tag) { $('#ntag').focus(); return toast('Welcher Tag?'); }

@@ -1,5 +1,6 @@
 /* Sprechen: ein Mikrofon für die ganze App. Die Erkennung selbst kommt unverändert aus Mein Rezeptbuch (kern/oberflaeche/diktat.mjs, spracherkennung.mjs). */
 import { $, $$, esc, ic, fenster, toast, zu } from './basis.mjs';
+import { mikrofon } from './geraet.mjs';
 import { Z, S, TUN, DEUTER, buehne, merke } from './lage.mjs';
 import { diktiere, diktatAus, diktatMoeglich, SPRECH_SPRACHEN, spracheBruecke, browserErkennung } from '../kern/oberflaeche/diktat.mjs';
 
@@ -16,7 +17,7 @@ async function erkenner() {
 /** Hört in ein Feld hinein. `fertig` kommt nach zwei Sekunden Ruhe; ohne `fertig` läuft es, bis man das Mikrofon noch einmal antippt. */
 export async function hoeren(feld, knopf, fertig) {
   if (sitzung?.laeuft()) { const f = sitzung.fertig; nachgesprochen = false; sitzung.stopp(); f?.(); return; }
-  hoerAuf(); const w = await erkenner(); if (!feld.isConnected) return;
+  hoerAuf(); if (!await mikrofon()) return toast('Das Mikrofon ist für den Notizblock nicht erlaubt.'); const w = await erkenner(); if (!feld.isConnected) return;
   if (!w.Erkennung && !diktatMoeglich()) return toast('Dieser Browser hört nicht zu. Tippe es bitte ein.');
   let uhr = null, erledigt = false; const ende = () => { clearTimeout(uhr); if (erledigt || !fertig || !feld.isConnected || !feld.value.trim()) return; erledigt = true; hoerAuf(); fertig(); };
   const beiWort = () => { clearTimeout(uhr); if (fertig) uhr = setTimeout(ende, RUHE); }; feld.addEventListener('input', beiWort);

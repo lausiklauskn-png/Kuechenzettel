@@ -1,5 +1,6 @@
 /* Kleine gemeinsame Teile: Zeichen, Meldung, Fenster. */
 import { AKTE } from './zeichen-akte.mjs';
+import { speichern as amGeraet, teilen as ueberGeraet } from './geraet.mjs';
 export const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P = { ...AKTE,
@@ -43,10 +44,11 @@ export const fensterOffen = () => !!$('#fensterort').firstChild || !!$('#menueor
 export function zu() { const f = beimZu; beimZu = null; f?.(); if (!fensterOffen()) return; $('#fensterort').innerHTML = ''; $('#menueort').innerHTML = ''; davor?.isConnected && davor.focus({ preventScroll: true }); }
 /** Ja oder Nein. */
 export const frage = (titel, satz, ja, nein = 'Abbrechen') => new Promise((gut) => { let w = false; fenster(titel, `<p>${esc(satz)}</p><div class="reihe"><button type="button" class="knopf rot" data-ja>${esc(ja)}</button><button type="button" class="knopf hell" data-a="zu">${esc(nein)}</button></div>`, { zu: () => gut(w) }); $('[data-ja]').onclick = () => { w = true; zu(); }; });
-export function herunter(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+/** Eine Datei ablegen: bei den Downloads, in der Android-App über den Speichern-Dialog. → 'geladen', 'gespeichert' oder '' (abgebrochen) */
+export async function herunter(blob, name) { const ort = await amGeraet(blob, name); if (ort !== null) return ort && 'gespeichert'; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return 'geladen'; }
 /** Teilen über das Gerät; geht das nicht, liegt die Datei bei den Downloads. */
 export async function herausgeben(blob, name) {
-  const d = new File([blob], name, { type: blob.type });
+  if (await ueberGeraet(blob, name)) return 'geteilt'; const d = new File([blob], name, { type: blob.type });
   if (navigator.canShare?.({ files: [d] })) { try { await navigator.share({ files: [d], title: name }); return 'geteilt'; } catch (f) { if (f.name === 'AbortError') return ''; } }
-  herunter(blob, name); return 'geladen';
+  return herunter(blob, name);
 }

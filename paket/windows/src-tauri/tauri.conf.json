@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Notizblock",
+  "mainBinaryName": "notizblock",
+  "version": "../../../package.json",
+  "identifier": "de.familyprojekt.notizblock",
+  "build": { "frontendDist": "../../aus/www", "beforeBuildCommand": "" },
+  "app": { "withGlobalTauri": false, "windows": [], "security": { "csp": null } },
+  "bundle": {
+    "active": true, "targets": ["nsis"], "publisher": "Family-Projekt", "category": "Productivity", "shortDescription": "Notizen, Kalender, Einkauf und Portemonnaie, offline",
+    "icon": ["icons/icon.ico"],
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true }, "nsis": { "installMode": "currentUser", "languages": ["German", "English"] } }
+  }
+}

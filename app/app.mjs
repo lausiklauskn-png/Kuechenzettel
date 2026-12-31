@@ -1,6 +1,6 @@
 /* Notizblock – der Rahmen: laden, zeichnen, Tippen und Ziehen verteilen. Die Werkzeuge stehen je in einer eigenen Datei und tragen sich in lage.mjs ein. */
 import { $, $$, esc, ic, zu, toast, fensterOffen } from './basis.mjs';
-import { Z, S, ANSICHT, TUN, FORMULAR, NACH, KACHELN, DEUTER, WERKZEUGE, buehne, merke } from './lage.mjs';
+import { Z, S, ANSICHT, TUN, FORMULAR, NACH, KACHELN, DEUTER, WERKZEUGE, buehne, merke, GEMERKT } from './lage.mjs';
 import { oeffnen, lies, beiFremd } from './speicher.mjs';
 import { da, zettel, notizDeuter, schreiben } from './notizen.mjs';
 import './kalender.mjs';
@@ -15,6 +15,8 @@ import './einstellungen.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
 import { kopf, leiste, laeuten } from './kopf.mjs';
 import { umziehen } from './umzug.mjs';
+import { alsPaket } from './geraet.mjs';
+import { abgleichen as kalenderAbgleichen, amGeraet } from './kalender-geraet.mjs';
 
 WERKZEUGE.sprechen = { zeichen: 'mikro', name: 'Sprechen', farben: ['#e08a3c', '#a3520f'] };
 WERKZEUGE.tresor = { zeichen: 'schild', name: 'Tresor', farben: ['#3c5a8a', '#1d3557'], ton: ['#a9cff2', '#c9e2f7', '#dcedf5', '#0b3154', '#2f6ea8', '#e4eef7'] };
@@ -70,8 +72,12 @@ beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fenst
 if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.'); else if (umgezogen) toast(`${umgezogen} Zettel aus dem Küchenzettel liegen jetzt bei den Notizen.`);
 setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
 abgleichAnfangen().catch((f) => console.warn(f)); laeuten(toast); setInterval(() => laeuten(toast), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { laeuten(toast); if (!fensterOffen()) kopf(); } });
-if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.Capacitor?.isNativePlatform?.()) {
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()) {
   const lief = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').catch((f) => console.warn(f));
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (lief) toast('Eine neue Fassung ist da.', 'Jetzt laden', () => location.reload()); });
 }
+document.documentElement.classList.toggle('paket', alsPaket());
+if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
+/* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
+window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.ansicht === 'start') return false; history.back(); return true; };
 window.__nb = { Z, S, buehne, verarbeite, sprechFenster };

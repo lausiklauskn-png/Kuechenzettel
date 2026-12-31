@@ -1,0 +1,17 @@
+#!/bin/bash
+# Im Emulator: installieren, starten, einen Zettel schreiben, Zurück-Taste, neu starten, Zettel noch da. Gelesen wird die Oberfläche über die Bedienhilfen von Android.
+set -euo pipefail
+P=de.familyprojekt.notizblock.debug; mkdir -p bilder
+adb install -r ausgabe/*.apk
+bild() { adb exec-out screencap -p > "bilder/$1.png"; }
+sicht() { adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out cat /sdcard/s.xml 2> /dev/null || true; }
+warte() { for _ in $(seq 40); do if sicht | grep -q "$1"; then return 0; fi; sleep 1.5; done; bild "fehlt"; adb logcat -d -t 300 | grep -i 'chromium\|capacitor\|AndroidRuntime' | tail -40; echo "Nicht gesehen: $1"; return 1; }
+ort() { sicht | grep -o "<node[^>]*\(text\|content-desc\|hint\)=\"$1[^>]*" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity"
+warte 'Was möchtest du festhalten'; bild 01-start
+adb shell input tap $(ort 'Festhalten'); sleep 1; adb shell input text 'Emulatorzettel'; sleep 1; bild 02-tastatur; adb shell input keyevent 66
+warte 'Notiz gespeichert\|Emulatorzettel'; bild 03-notizen
+adb shell input keyevent 4; warte 'Was möchtest du festhalten'
+adb shell am force-stop "$P"; adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity"; warte 'Emulatorzettel'; bild 04-neustart
+test -n "$(adb shell pidof $P)"; if adb logcat -d | grep -q "FATAL EXCEPTION"; then adb logcat -d | grep -A 20 "FATAL EXCEPTION"; exit 1; fi
+echo 'Emulator: starten, schreiben, zurück, neu starten in Ordnung'

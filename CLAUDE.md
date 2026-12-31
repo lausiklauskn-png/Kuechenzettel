@@ -20,6 +20,7 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/geld.mjs`, `rechner.mjs`, `rezepte.mjs`, `bibliothek.mjs` | Portemonnaie, Rechner, Aus Rezept einkaufen, gemeinsame Bibliothek (**liest nur**, eine Probe zählt die Schreibzugriffe) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
+| `app/geraet.mjs`, `kalender-geraet.mjs`, `paket/` | was die Android- und Windows-App mehr kann; Hüllen und Bau: [`docs/APK-UND-WINDOWS.md`](docs/APK-UND-WINDOWS.md). Das Android-Projekt entsteht bei jedem Bau neu, geändert wird `paket/android.mjs` |
 | `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf>`. ⛔ nie hier ändern |
 | `kern/` | Küchen-Kern aus Mein-Rezeptbuch (byte-gleich) und Haushaltsbuch der Privaten Akte (`haushalt/`, nur ohne Typen). ⛔ nie hier ändern, neu ziehen mit `node tools/kern-holen.mjs <rezeptbuch> <private-akte>`; Prüfsummen in `kern/HERKUNFT.json` |
 | `assets/akte.css`, `app/zeichen-akte.mjs` | aus der Privaten Akte, erzeugt mit `node tools/akte-stil.mjs <pfad>`. ⛔ nie von Hand; nach neuen Klassen neu erzeugen |

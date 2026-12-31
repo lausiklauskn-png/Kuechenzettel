@@ -2,6 +2,7 @@
 import { $, esc, ic, iso, plusTage, tagText, alsTag, fenster, zu, toast } from './basis.mjs';
 import { Z, S, WERKZEUGE, ANSICHT, TUN, buehne, merke } from './lage.mjs';
 import { da, titel, artZeichen, ablegen, erledigen, naechste } from './notizen.mjs';
+import { amGeraet } from './kalender-geraet.mjs';
 import { inKalender, icsLesen } from './kalender-tuer.mjs';
 WERKZEUGE.kalender = { zeichen: 'kalender', name: 'Kalender', farben: ['#9a7bd6', '#5b3aa6'], ton: ['#cfc4f0', '#e0d8f6', '#eee9fa', '#35215f', '#6a45a8', '#ece7f8'] };
 S.ktag = iso(new Date());
@@ -24,7 +25,7 @@ TUN.kmonat = (e) => { S.kd = new Date(S.kd.getFullYear(), +e.dataset.m, 1); S.kt
 TUN.kalgeh = (e) => { const n = +e.dataset.n, k = S.kd, a = Z.wahl.kalArt; S.kd = !n ? new Date() : a === 'Monat' ? new Date(k.getFullYear(), k.getMonth() + n, 1) : a === 'Jahr' ? new Date(k.getFullYear() + n, 0, 1) : plusTage(n * LAENGE[a], k); const h = new Date(); if (a !== 'Jahr' || !n) S.ktag = iso(a === 'Monat' && S.kd.getMonth() === h.getMonth() && S.kd.getFullYear() === h.getFullYear() ? h : S.kd); buehne.zeig(); };
 document.addEventListener('change', (e) => { const k = e.target.dataset.ok; if (k) erledigen(Z.notizen.find((x) => x.id === k), e.target.checked); });
 
-TUN.kalverb = () => fenster('Kalender verbinden', `<p>Im Browser geht das über eine Kalenderdatei. Dein Tablet erinnert dich dann auch, wenn der Notizblock zu ist.</p><div class="reihe"><button type="button" class="knopf" data-a="kalraus">In den Kalender des Geräts</button><button type="button" class="knopf hell" data-a="kalrein">Kalenderdatei einlesen</button></div><p class="klein">Hinaus gehen alle offenen Termine und Erinnerungen ab heute. Einlesen kannst du eine .ics-Datei, die dein Kalender ausgibt.</p>`);
+TUN.kalverb = () => amGeraet() ? TUN.kalgeraet() : fenster('Kalender verbinden', `<p>Im Browser geht das über eine Kalenderdatei. Dein Tablet erinnert dich dann auch, wenn der Notizblock zu ist.</p><div class="reihe"><button type="button" class="knopf" data-a="kalraus">In den Kalender des Geräts</button><button type="button" class="knopf hell" data-a="kalrein">Kalenderdatei einlesen</button></div><p class="klein">Hinaus gehen alle offenen Termine und Erinnerungen ab heute. Einlesen kannst du eine .ics-Datei, die dein Kalender ausgibt.</p>`);
 TUN.kalraus = () => { zu(); inKalender(naechste()); };
 TUN.kalrein = () => $('#icsdatei').click();
 $('#icsdatei').addEventListener('change', async (e) => {

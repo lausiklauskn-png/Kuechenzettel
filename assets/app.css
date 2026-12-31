@@ -185,3 +185,5 @@ body::before{opacity:.16!important}
 /* Etappe 4: Tresor */
 .tform{display:grid;gap:12px}.tform label{display:grid;gap:4px;font-size:14px;color:var(--navy)}.tform p{margin:0}.tform details summary{cursor:pointer;color:var(--akz);font-weight:600;font-size:14px}.tform details label{margin:8px 0 4px}.tform .reihe{margin:0}
 .warn{color:#a3271f}p.warn{font-weight:600}.grosszahl{font-size:46px;font-weight:700;letter-spacing:.18em;text-align:center;margin:14px 0;color:var(--navy);font-variant-numeric:tabular-nums}.ziffernfeld{font-size:24px;letter-spacing:.2em}
+/* Als installiertes Paket (APK, Windows) gibt es nichts mehr zu installieren */
+.paket [data-install-knopf]{display:none!important}

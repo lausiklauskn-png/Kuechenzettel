@@ -15,8 +15,9 @@ const schalter = (id, art) => (id[0] === 'n' ? (termin(art) ? 'Kalender' : 'Noti
 const erlaubt = (id, heft, x, an) => an[schalter(id, x?.art)] && (!heft[id] || !wert(heft[id], 'art') || an[schalter(id, wert(heft[id], 'art'))]);
 const juengste = (d) => Math.max(0, ...Object.entries(d).filter(([f]) => f !== '_da' && f !== '_v' && f !== '_s').map(([, x]) => x[1]));
 
+/** Termine aus dem Kalender dieses Geräts (`geraet`) bleiben draußen: das andere Gerät hat seinen eigenen. */
 function flachAlle(Z) {
-  const aus = {}, von = {}; for (const [art, l] of Object.entries(LISTEN(Z))) for (const x of l) if (!x.weg) { aus[`${art}:${x.id}`] = alsDing(art, x); von[`${art}:${x.id}`] = x; }
+  const aus = {}, von = {}; for (const [art, l] of Object.entries(LISTEN(Z))) for (const x of l) if (!x.weg && !x.geraet) { aus[`${art}:${x.id}`] = alsDing(art, x); von[`${art}:${x.id}`] = x; }
   const g = Z.geld; if (g.weg?.length) aus.gw = Object.fromEntries(g.weg.map((k) => [k, 1])); for (const [id, k] of Object.entries(BEIWERK)) if (id !== 'gw' && g[k] && Object.keys(g[k]).length) aus[id] = id === 'gf' ? { v: g[k] } : { ...g[k] };
   return { aus, von };
 }
