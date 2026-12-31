@@ -38,8 +38,8 @@ Server mit seiner Startseite; die App lehnt sie ab und sagt „Auf dem Update-Se
 
 ## Veröffentlichen
 
-Actions, „Android-App signiert“, `veroeffentlichen` = `ja`: legt das Release an, unterschreibt die Update-Datei, prüft sie gegen den Schlüssel in der App, lädt beides hoch
-und liest es von außen nach. Fehlt der öffentliche Schlüssel, überspringt der Lauf den Server und sagt es.
+Actions, „Android-App signiert“, `veroeffentlichen` = `ja`: unterschreibt die Update-Datei und prüft sie gegen den Schlüssel in der App, legt dann das Release an, lädt
+beides auf den Server und liest es von außen nach. Fehlt der öffentliche Schlüssel, überspringt der Lauf den Server und sagt es.
 
 ## Was es nicht kann
 
