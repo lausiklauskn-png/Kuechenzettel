@@ -13,6 +13,9 @@ const P = { ...AKTE,
   gerade: '<path d="m4 8 11-4 5 12-11 4Z" stroke-dasharray="2.500 2.500"/><path d="M7 6h10v12H7Z"/>', lesen: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M12 9v7"/>', text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
   groesser: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500M11 8v6M8 11h6"/>', kleiner: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500M8 11h6"/>',
   laden: '<path d="M4 9h16l-1.500-5h-13ZM5 9v11h14V9M9 20v-6h6v6"/>',
+  wlan: '<path d="M2.500 9a14 14 0 0 1 19 0M5.700 12.600a9.300 9.300 0 0 1 12.600 0M8.900 16.100a4.600 4.600 0 0 1 6.200 0"/><path d="M12 19.500h.01" stroke-width="3"/>',
+  wlanaus: '<path d="M2.500 9a14 14 0 0 1 4.700-2.900M11 5.200A14 14 0 0 1 21.500 9M5.700 12.600a9.300 9.300 0 0 1 4-2.200M15.500 10.900a9.300 9.300 0 0 1 2.800 1.700M8.900 16.100a4.600 4.600 0 0 1 6.200 0M4 3l16 17"/><path d="M12 19.500h.01" stroke-width="3"/>',
+  lupe: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>', knoten: '<circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="18" r="2.500"/><circle cx="19" cy="18" r="2.500"/><path d="M10.900 7.300 6.200 15.700M13.100 7.300l4.700 8.400M7.500 18h9"/>',
   rad: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>' };
 export const ic = (n) => { if (!P[n]) throw new Error('Zeichen fehlt: ' + n); return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`; };
 
@@ -34,10 +37,10 @@ export function toast(t, wort, tun) {
 }
 /* ---------- Fenster ---------- */
 let davor = null, beimZu = null;
-export function fenster(titel, html, { zu: weg = null, fokus = true } = {}) {
+export function fenster(titel, html, { zu: weg = null, fokus = true, klasse = '', knopf = '' } = {}) {
   if (!$('#fensterort').firstChild) davor = document.activeElement; const vorher = beimZu; beimZu = null; vorher?.(); beimZu = weg;
   $('#menueort').innerHTML = ''; $('#toast').classList.remove('da');
-  $('#fensterort').innerHTML = `<div class="schleier"><div class="fenster" role="dialog" aria-modal="true" aria-label="${esc(titel)}"><div class="fkopf"><h2>${esc(titel)}</h2><button type="button" class="rund k" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>${html}</div></div>`;
+  $('#fensterort').innerHTML = `<div class="schleier ${klasse}"><div class="fenster" role="dialog" aria-modal="true" aria-label="${esc(titel)}"><div class="fkopf"><h2>${esc(titel)}</h2>${knopf}<button type="button" class="rund k" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>${html}</div></div>`;
   if (fokus) $('#fensterort :is(textarea,input:not([type=radio],[type=checkbox])),#fensterort .fenster button')?.focus({ preventScroll: true });
 }
 export const fensterOffen = () => !!$('#fensterort').firstChild || !!$('#menueort').firstChild;

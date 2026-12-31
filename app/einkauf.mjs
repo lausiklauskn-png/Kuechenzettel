@@ -1,21 +1,23 @@
 /* Einkaufszettel. Gerechnet wird mit dem Küchen-Kern aus Mein Rezeptbuch (kern/modell/…, byte-gleich): Mengen und Maße, Läden, Abteilungen, Satzlogik.
  * Z.einkauf hat denselben Aufbau wie dort: laeden, zuLaden, zuGruppe, reihen, haken, eigene [{ id, text, preis }], posten [{ uid, portionen, kurz }], mengen, raus, abtMerk. */
-import { $, $$, esc, ic, neueId, fenster, zu, toast, frage } from './basis.mjs';
+import { $, esc, ic, neueId, fenster, zu, toast, frage, wann } from './basis.mjs';
+import { deute } from './deuten.mjs';
+import { ablegen } from './notizen.mjs';
 import { Z, S, WERKZEUGE, ANSICHT, TUN, FORMULAR, KACHELN, NACH, buehne, merke } from './lage.mjs';
 import { warengruppe, einkaufsliste, ladenListe, mengenVonHand, ohneRaus, postenWeg, zuordnungAufraeumen, zahlAus } from '../kern/modell/einkauf.mjs';
 import { einkaufBefehl, zeileFinden } from '../kern/modell/einkauf-sprache.mjs';
 import { teilen, zeigen, kurz, aendern, einheitTeilen, einheitWort, mengeTeilen, mengeSetzen, unterschied, zahlLesen } from '../kern/modell/einkauf-teile.mjs';
-import { aufteilen, zeileVerschieben, zeilenInLaden, ladenNeu, ladenUmbenennen, ladenLoeschen, ladenVon } from '../kern/modell/laeden.mjs';
+import { aufteilen, zeilenInLaden, ladenNeu, ladenUmbenennen, ladenLoeschen, ladenVon } from '../kern/modell/laeden.mjs';
 import { mitAbteilung, abteilungen, zuordnen, abteilungAuf, abteilungInLaden } from '../kern/modell/abteilungen.mjs';
 
 WERKZEUGE.einkauf = { zeichen: 'korb', name: 'Einkauf', farben: ['#2bb673', '#107c41'], ton: ['#aee2cc', '#cdeede', '#e4f3d6', '#0f4a43', '#087f7a', '#e4f1eb'] };
-const setze = (e) => { Z.einkauf = e; merke('einkauf'); };
+export const setze = (e) => { Z.einkauf = e; merke('einkauf'); };
 const gerechnet = () => einkaufsliste((Z.einkauf.posten || []).filter((p) => p.kurz).map((p) => ({ rezept: p.kurz, portionen: p.portionen })));
 const roh = () => { const E = Z.einkauf; return [...mengenVonHand(E, ohneRaus(E, gerechnet())), ...(E.eigene || []).map((x) => ({ schluessel: 'eig:' + x.id, name: x.text, preis: x.preis, eigen: true }))]; };
 export const zeilen = () => mitAbteilung(Z.einkauf, roh());
 export const offene = () => zeilen().filter((x) => !Z.einkauf.haken[x.schluessel]);
 const laden = () => { const l = ladenListe(Z.einkauf); return l.includes(S.laden) ? S.laden : (S.laden = l[0]); };
-const heisst = (g) => g.name || g.de || g.id;
+export const heisst = (g) => g.name || g.de || g.id;
 /** Etwas auf den Zettel. Steht dieselbe Sache dort schon offen, wird die Menge nicht heimlich verändert: sie steht zweimal da. */
 export function dazu(text, l = laden(), extra = {}) { const id = neueId(), k = 'eig:' + id; let E = { ...Z.einkauf, eigene: [...(Z.einkauf.eigene || []), { id, text, ...(extra.preis ? { preis: extra.preis } : {}) }] }; E = zeilenInLaden(E, [k], l); if (extra.gruppe) E = zuordnen(E, { schluessel: k, name: text, eigen: true }, extra.gruppe); setze(E); return k; }
 const raeumen = (E) => { const g = einkaufsliste((E.posten || []).filter((p) => p.kurz).map((p) => ({ rezept: p.kurz, portionen: p.portionen }))).map((x) => x.schluessel), da = new Set([...g, ...(E.eigene || []).map((x) => 'eig:' + x.id)]); const n = zuordnungAufraeumen(E, da, g); return { ...n, haken: Object.fromEntries(Object.entries(n.haken || {}).filter(([k]) => da.has(k))) }; };
@@ -69,7 +71,7 @@ TUN.ladenweg = async (e) => { const l = e.dataset.laden, n = zeilen().filter((x)
 const klein = (s) => s.toLocaleLowerCase('de');
 const ANFANG = /^(?:(?:auf\s+)?(?:mein(?:en)?|neuer|den|der)\s+)?(?:einkaufs?(?:zettel|liste)?)(?=[\s:,]|$)\s*(?:(bei|für|im|in)\s+(?:den\s+|die\s+|das\s+)?)?\s*[:,]?\s*/i, BEI = /^(?:bei|für)\s+(?:den\s+|die\s+|das\s+)?/i;
 /* Ein neuer Laden heißt nach dem ersten Wort; zwei Wörter nur, wenn ein Doppelpunkt folgt („Edeka Müller: …“) oder das zweite keine Ware ist („bei Rossmann Shampoo“). */
-const ladenName = (t) => { const zwei = /^([\p{L}\d&.'-]+\s+[\p{L}\d&.'-]+)(?=\s*(:|$))/u.exec(t); if (zwei && (zwei[2] || warengruppe(zwei[1].split(/\s+/)[1]) === 'sonstiges')) return zwei[1]; return /^([\p{L}\d&.'-]+)/u.exec(t)?.[1]; };
+const ladenName = (t) => { const markt = /^[\p{L}\d&.'-]+\s+[\p{L}-]*(?:markt|laden|center|apotheke|drogerie|bäckerei|metzgerei|gärtnerei)(?![\p{L}])/iu.exec(t); if (markt) return markt[0]; const zwei = /^([\p{L}\d&.'-]+\s+[\p{L}\d&.'-]+)(?=\s*(:|$))/u.exec(t); if (zwei && (zwei[2] || warengruppe(zwei[1].split(/\s+/)[1]) === 'sonstiges')) return zwei[1]; return /^([\p{L}\d&.'-]+)/u.exec(t)?.[1]; };
 /** „Einkaufszettel bei Rossmann: Zahnpasta und drei Duschgel“ → Laden (neu, wenn es ihn nicht gibt) und Sachen darunter. */
 export function einkaufSatz(satz, l) {
   let ziel = l || laden(), text = satz.trim(), offenGesagt = false; const log = [], m = ANFANG.exec(text); if (m) text = text.slice(m[0].length);
@@ -93,22 +95,23 @@ export function einkaufSatz(satz, l) {
   }
   return log.join(', ') || 'Das habe ich nicht verstanden.';
 }
-/** Gehört der Satz zum Einkauf? Auf der Seite selbst jeder außer Erinnerung, Termin und Notiz. */
+/* Ein Laden mitten im Satz: „Bei Hagebaumarkt Holzbretter kaufen für die Laube“, „Shampoo bei Rossmann holen“, „Rossmann Zahnpasta“ */
+const KAUF = /\s*(?<![\p{L}])(?:ein)?(?:zu\s*)?(?:kaufen|holen|besorgen|mitnehmen|mitbringen)(?![\p{L}])/iu, muster = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** → { laden, was } oder null. Ein Laden, den es noch nicht gibt, zählt nur zusammen mit „kaufen“, „holen“ … */
+export function ladenIm(text) {
+  const t = text.trim().replace(/[.!?]+$/, ''), kauf = KAUF.test(t), ohne = (s) => s.replace(KAUF, ' ').replace(/^(?:ich\s+)?(?:muss|müssen|will|wir)\s+(?:noch\s+)?/i, '').replace(/^\s*(?:noch|bitte|was)\s+/i, '').replace(/\s+/g, ' ').replace(/^[\s,:]+|[\s,:]+$/g, '');
+  for (const l of [...ladenListe(Z.einkauf)].sort((a, b) => b.length - a.length)) { const m = new RegExp(`(?<![\\p{L}\\d])(?:(?:bei|beim|für|im|in|zu|zum|zur|von|vom|auf)\\s+(?:den\\s+|dem\\s+|die\\s+|der\\s+|das\\s+)?)?${muster(l)}(?![\\p{L}\\d])\\s*[:,]?`, 'iu').exec(t); if (!m || (!kauf && m.index > 0) || (!kauf && !/^(?:bei|beim|für)\s/i.test(m[0]) && !/:$/.test(m[0]) && /(?<![\p{L}])(?:hat|haben|ist|war|macht|öffnet|schließt|liegt|gibt|anrufen|fragen|fahren|geöffnet|geschlossen)(?![\p{L}])/iu.test(t))) continue; const was = ohne(t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)); return { laden: l, was }; }
+  if (!kauf) return null; const m = /(?<![\p{L}])bei(?:m)?\s+(?:der\s+|dem\s+)?/iu.exec(t); if (!m) return null; const r = t.slice(m.index + m[0].length), komma = /^([^,:]{2,40})[,:]/.exec(r), name = komma && komma[1].split(/\s+/).length < 4 ? komma[1].trim() : ladenName(r); if (!name || KAUF.test(name)) return null;
+  return { laden: name[0].toLocaleUpperCase('de') + name.slice(1), was: ohne(t.slice(0, m.index) + ' ' + r.slice(name.length)) };
+}
+const auf = (l, was) => { const n = ladenNeu(Z.einkauf, l); if (n.neu) setze(n.lae); S.laden = n.name; return was ? einkaufSatz(was, n.name) : `Zettel für ${n.name} ist offen. Sag jetzt, was fehlt.`; };
+/** Gehört der Satz zum Einkauf? Auf der Seite selbst jeder außer Erinnerung, Termin und Notiz. Sonst, wenn ein Laden fällt; steht ein Tag dabei, erinnert der Kalender zusätzlich. */
 export const einkaufDeuter = (t, ansicht) => {
-  const ja = ansicht === 'einkauf' ? !/^\s*(?:erinner|(?:neuer\s+)?termin(?:\s|:)|notiz(?:\s|:)|tagebuch)/i.test(t) : /^(?:(?:auf\s+)?(?:mein(?:en)?|neuer|den|der)\s+)?einkauf/i.test(t) || /(?:einkaufs(?:zettel|liste))/i.test(t) && /^(?:setz|schreib|füg|pack)/i.test(t) || ladenListe(Z.einkauf).some((l) => klein(t).startsWith(klein(l) + ':'));
-  if (!ja) return ''; S.ansicht = 'einkauf'; return einkaufSatz(t);
+  const eigenes = /^\s*(?:(?:neuer\s+)?termin(?:\s|:)|notiz(?:\s|:)|tagebuch)/i.test(t); if (eigenes) return '';
+  const zettel = /^(?:(?:auf\s+)?(?:mein(?:en)?|neuer|den|der)\s+)?einkauf/i.test(t) || (/(?:einkaufs(?:zettel|liste))/i.test(t) && /^(?:setz|schreib|füg|pack)/i.test(t)); if (zettel) { S.ansicht = 'einkauf'; return einkaufSatz(t); }
+  const d = deute(t), wer = ladenIm(d ? d.t : t);
+  if (d && wer?.was) { const a = auf(wer.laden, wer.was); if (d.tag) { const x = ablegen({ art: 'Erinnerung', t: `Einkaufen bei ${S.laden}: ${wer.was}`, tag: d.tag, zeit: d.zeit }); S.ansicht = 'einkauf'; return `${a}. Erinnerung ${wann(x)}`; } S.ansicht = 'einkauf'; return a; }
+  if (ansicht === 'einkauf') return d ? '' : wer && KAUF.test(t) ? auf(wer.laden, wer.was) : einkaufSatz(t);
+  if (d || !wer) return ''; S.ansicht = 'einkauf'; return auf(wer.laden, wer.was);
 };
 KACHELN.push(() => { const n = offene().length; return { ziel: 'einkauf', titel: 'Einkauf', unter: n ? 'noch offen' : 'alles da', zahl: n }; });
-
-/* ---------- Ziehen: eine Zeile in einen anderen Laden oder eine andere Abteilung ---------- */
-export function zeileZiehen(ev, zug) {
-  const z = ev.target.closest('[data-zeile]'); if (!z || ev.target.closest('button,input,form')) return false; const k = z.dataset.zeile; let ziel = null, geist = null;
-  const frei = () => { $$('.ekziel').forEach((x) => x.classList.remove('ekziel')); geist?.remove(); z.classList.remove('zieht'); };
-  zug({ halten: ev.pointerType !== 'mouse', bewege: (dx, dy, e) => {
-    if (!geist) { geist = z.cloneNode(true); geist.className = 'ez ekgeist'; geist.style.width = z.offsetWidth + 'px'; geist.removeAttribute('data-zeile'); document.body.append(geist); z.classList.add('zieht'); }
-    geist.style.left = e.clientX - 30 + 'px'; geist.style.top = e.clientY - 22 + 'px'; $$('.ekziel').forEach((x) => x.classList.remove('ekziel'));
-    const u = document.elementFromPoint(e.clientX, e.clientY), l = u?.closest('.laden'), g = u?.closest('.egr'), v = u?.closest('[data-zeile]'); ziel = l && { laden: l.dataset.laden, gruppe: g?.dataset.gruppe, vor: v && v !== z ? v.dataset.zeile : null, reihe: g ? $$('[data-zeile]', g).map((x) => x.dataset.zeile) : [] }; (g || l)?.classList.add('ekziel');
-    if (e.clientY < 120) scrollBy(0, -12); else if (e.clientY > innerHeight - 90) scrollBy(0, 12);
-  }, ende: () => { frei(); if (!ziel) return; const x = zeilen().find((y) => y.schluessel === k), E = Z.einkauf; if (!x) return; if (!ziel.gruppe) setze(zeilenInLaden(E, [k], ziel.laden)); else { const n = zeileVerschieben(E, k, { ...ziel, natur: x.gruppe }, abteilungen(E, zeilen())); setze(x.gruppe !== ziel.gruppe ? zuordnen(n, x, ziel.gruppe) : n); } S.laden = ziel.laden; buehne.zeig(); }, ab: frei });
-  return true;
-}

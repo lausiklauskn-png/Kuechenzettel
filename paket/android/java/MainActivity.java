@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SprachePlugin.class);
         registerPlugin(FamilienakteKalenderPlugin.class);
         registerPlugin(GeraetPlugin.class);
+        registerPlugin(SchwebePlugin.class);
         super.onCreate(state);
         FensterRaender.anInhalt(this);
         TastenStreifen.anwenden(this);
@@ -26,6 +27,9 @@ public class MainActivity extends BridgeActivity {
             }
         });
     }
+
+    /** Kamera, Teilen, Dateiauswahl: die App kommt gleich zurück, der schwebende Knopf bleibt weg. */
+    @Override public void startActivityForResult(android.content.Intent i, int code, Bundle o) { SchwebePlugin.selbst = System.currentTimeMillis(); super.startActivityForResult(i, code, o); }
 
     /** Größere Schrift am Gerät: die WebView nimmt sie nur beim Erzeugen, darum hier nachziehen; Getipptes bleibt stehen. */
     @Override public void onConfigurationChanged(Configuration neu) {

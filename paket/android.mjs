@@ -16,13 +16,15 @@ lauf("npm", ["ci", "--no-audit", "--no-fund"]); lauf("npx", ["--no-install", "ca
 const J = join(H, "java/de/familyprojekt"); for (const f of readdirSync(join(HIER, "java"))) if (f.endsWith(".java")) copyFileSync(join(HIER, "java", f), join(J, "notizblock", f)); cpSync(join(HIER, "java/fenster"), join(J, "fenster"), { recursive: true });
 /* Rechte: jedes wird erst gefragt, wenn man die Sache benutzt */
 tausch(join(H, "AndroidManifest.xml"), ['android:allowBackup="true"', 'android:allowBackup="false"\n        android:fullBackupContent="false"\n        android:usesCleartextTraffic="false"'], ["navigation|density", "navigation|density|fontScale|fontWeightAdjustment|layoutDirection|colorMode|touchscreen|grammaticalGender|mcc|mnc"], ['android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"'],
-  ['<uses-permission android:name="android.permission.INTERNET" />', `${["INTERNET", "ACCESS_NETWORK_STATE", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "READ_CALENDAR", "WRITE_CALENDAR"].map((x) => `<uses-permission android:name="android.permission.${x}" />`).join("\n    ")}
+  ['<uses-permission android:name="android.permission.INTERNET" />', `${["INTERNET", "ACCESS_NETWORK_STATE", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "READ_CALENDAR", "WRITE_CALENDAR", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE"].map((x) => `<uses-permission android:name="android.permission.${x}" />`).join("\n    ")}
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
     </queries>`]);
+/* Das Mikrofon über anderen Apps: ein Dienst, den nur die App selbst starten kann */
+tausch(join(H, "AndroidManifest.xml"), [/^([ \t]*)<\/application>/m, '        <service android:name=".SchwebePlugin$$Dienst" android:exported="false" android:foregroundServiceType="microphone" />\n$1</application>']);
 tausch(join(P, "app/build.gradle"), [/versionCode \d+/, `versionCode ${NUMMER}`], [/versionName "[^"]*"/, `versionName "${V}"`], ["    buildTypes {", "    buildTypes {\n        debug {\n            applicationIdSuffix \".debug\"\n            versionNameSuffix \"-debug\"\n        }"]);
 /* Zeichen (von Klaus freigegeben) und helle Leisten */
 const L = join(WURZEL, "docs/vorschau/logo"), R = join(H, "res"); for (const d of readdirSync(join(L, "pro"))) if (d.startsWith("mipmap-")) cpSync(join(L, "pro", d), join(R, d), { recursive: true });

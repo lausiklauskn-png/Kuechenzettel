@@ -7,20 +7,23 @@ import { adresse, datei, dateiRein, dateiListe, dateiWeg } from './speicher.mjs'
 import { android, drucken } from './geraet.mjs';
 import { WEITERE, jeKennung } from './sicherung.mjs';
 import { dateienBenutzt } from './notizen.mjs';
+import { ABLEGEN, einreihen, platz } from './ziehen.mjs';
 WERKZEUGE.blatt = { zeichen: 'blatt', name: 'Notizblatt', farben: ['#e2596b', '#9b1f38'], ton: ['#f9c9ad', '#fbdcc8', '#fdebd9', '#6b2a12', '#b0472a', '#f6e9e1'] };
 Z.blaetter = []; WEITERE.blaetter = { zusammen: jeKennung };
 const HOCH = 297 / 210;   /* Höhe eines Blatts in Teilen seiner Breite */
-const da = () => Z.blaetter.filter((b) => !b.weg), blatt = () => { const l = da(); return l.find((b) => b.id === S.blatt) || l.at(-1); };
+export const da = () => Z.blaetter.filter((b) => !b.weg).sort((a, b) => platz(a) - platz(b));
+ABLEGEN.blaetter = (k, reihe) => { einreihen(Z.blaetter, k, reihe); merke('blaetter'); };
+const blatt = () => { const l = da(); return l.find((b) => b.id === S.blatt) || l.at(-1); };
 const neuesBlatt = (st = []) => { const b = { id: neueId(), st, neu: Date.now(), geaendert: Date.now() }; Z.blaetter.push(b); S.blatt = b.id; return b; };
 const aktuell = () => blatt() || neuesBlatt();
 let uhr; const gesichert = (b, gleich = true) => { b.geaendert = Date.now(); clearTimeout(uhr); if (gleich) merke('blaetter'); else uhr = setTimeout(() => merke('blaetter'), 400); };
-addEventListener('pagehide', () => { clearTimeout(uhr); merke('blaetter'); });
-const titel = (b) => b.st.find((s) => s.a === 't' && s.t.trim())?.t.trim().split('\n')[0].slice(0, 60) || 'Notizblatt', dateiName = (b, e) => titel(b).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 50) + '.' + e;
+for (const art of ['pagehide', 'nb:sichern']) addEventListener(art, () => { clearTimeout(uhr); merke('blaetter'); });
+export const titel = (b) => b.st.find((s) => s.a === 't' && s.t.trim())?.t.trim().split('\n')[0].slice(0, 60) || 'Notizblatt', dateiName = (b, e) => titel(b).replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 50) + '.' + e;
 const inhalt = (s, i) => (s.a === 'b' ? `<img data-bild="${esc(s.bild)}" alt="Bild auf dem Blatt" style="aspect-ratio:1/${s.v || 1}">` : `<div class="bt ${i === 0 ? 'kopfzeile' : ''}" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Text auf dem Blatt">${esc(s.t)}</div>`);
 const stelle = (s) => `left:${s.x}%;top:${s.y}%;width:${s.b}%`;
 ANSICHT.blatt = () => {
   const l = da(), b = blatt(); if (!b) return `<div class="wkopf"><h1>Notizblatt</h1></div><div class="liste"><div class="leer"><p>Ein leeres Blatt für Text, Fotos und Dateien.</p><div class="reihe" style="justify-content:center"><button type="button" class="knopf" data-a="blneu">${ic('plus')}Neues Blatt</button></div></div></div>`;
-  return `<div class="wkopf"><h1>Notizblatt</h1><button type="button" class="knopf hell" data-a="blspeichern">Speichern als</button><button type="button" class="knopf" data-a="blteilen">${ic('hinaus')}Teilen</button></div><div class="nb"><div class="nbz">${l.map((x, i) => `<button type="button" class="nbmini" data-a="blwahl" data-id="${x.id}" aria-pressed="${x === b}" aria-label="Blatt ${i + 1}: ${esc(titel(x))}">${x.st.find((s) => s.a === 'b') && !x.st.some((s) => s.t?.trim()) ? `<img data-bild="${esc(x.st.find((s) => s.a === 'b').bild)}" alt="">` : esc(x.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140)) || 'leer'}</button>`).join('')}<button type="button" class="nbmini neu" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>
+  return `<div class="wkopf"><h1>Notizblatt</h1><button type="button" class="knopf hell" data-a="blspeichern">Speichern als</button><button type="button" class="knopf" data-a="blteilen">${ic('hinaus')}Teilen</button></div><div class="nb"><div class="nbz" data-ordnung="blaetter">${l.map((x, i) => `<button type="button" class="nbmini" data-o="${x.id}" data-a="blwahl" data-id="${x.id}" aria-pressed="${x === b}" aria-label="Blatt ${i + 1}: ${esc(titel(x))}">${x.st.find((s) => s.a === 'b') && !x.st.some((s) => s.t?.trim()) ? `<img data-bild="${esc(x.st.find((s) => s.a === 'b').bild)}" alt="">` : esc(x.st.filter((s) => s.a === 't').map((s) => s.t).join('\n').slice(0, 140)) || 'leer'}</button>`).join('')}<button type="button" class="nbmini neu" data-a="blneu" aria-label="Neues Blatt">${ic('plus')}</button></div>
   <div><div class="nbw">${[['bltext', 'text', 'Text'], ['blfoto', 'kamera', 'Foto'], ['bldatei', 'datei', 'Datei'], ['blgerade', 'gerade', 'Gerade'], ['bllesen', 'lesen', 'Text lesen'], ['sprechen', 'mikro', 'Sprechen'], ['bldrucken', 'drucker', 'Drucken'], ['blgross', S.blGross ? 'kleiner' : 'groesser', S.blGross ? 'Kleiner' : 'Größer']].map(([a, i, t]) => `<button type="button" data-a="${a}" ${a === 'blgross' ? 'class="nurklein"' : ''}>${ic(i)}${t}</button>`).join('')}<button type="button" class="muell" data-a="blweg">${ic('muell')}Wegwerfen</button></div>
   <div class="tischplatte ${S.blGross ? 'gross' : ''}"><div class="papier" id="papier" data-id="${b.id}">${b.st.map((s, i) => `<div class="st ${s.a === 'b' ? 'bild' : ''} ${s.id === S.stueck ? 'an' : ''}" data-st="${s.id}" style="${stelle(s)}">${inhalt(s, i)}<button type="button" class="g" data-griff aria-label="Verschieben">✥</button><button type="button" class="w" data-a="blstweg" data-id="${s.id}" aria-label="Entfernen">✕</button><button type="button" class="r" data-breite aria-label="Größe ändern">⤡</button></div>`).join('')}</div></div></div></div>`;
 };
@@ -49,7 +52,7 @@ function zeilen(e) { const aus = [], r = document.createRange(), n = e.firstChil
 async function umbrechen(id) {
   let b = blatt(), s = b?.st.find((x) => x.id === id); if (!s) return;
   for (let n = 0; n < 200; n++) { const ab = await messblatt(b, (p) => { const u = p.getBoundingClientRect(), z = zeilen(p.querySelector(`[data-i="${b.st.indexOf(s)}"] .bt`)), i = z.findIndex((x) => x.unten > u.top + u.height * 0.955); return i > 0 ? z[i].von : i === 0 ? 0 : -1; }); if (ab < 0 || (ab === 0 && s.y <= 6)) break;
-    const rest = s.t.slice(ab).replace(/^\n/, ''); s.t = s.t.slice(0, ab).trimEnd(); gesichert(b, false); if (!s.t) b.st = b.st.filter((x) => x !== s); s = { id: neueId(), a: 't', x: 7, y: 6, b: 86, t: rest }; const i = Z.blaetter.indexOf(b); b = { id: neueId(), st: [s], neu: Date.now(), geaendert: Date.now() }; Z.blaetter.splice(i + 1, 0, b); }
+    const rest = s.t.slice(ab).replace(/^\n/, ''); s.t = s.t.slice(0, ab).trimEnd(); gesichert(b, false); if (!s.t) b.st = b.st.filter((x) => x !== s); s = { id: neueId(), a: 't', x: 7, y: 6, b: 86, t: rest }; const l = da(), n = l[l.indexOf(b) + 1], o = platz(b); b = { id: neueId(), st: [s], neu: Date.now(), geaendert: Date.now(), o: n ? (o + platz(n)) / 2 : Math.max(Date.now(), o + 1) }; Z.blaetter.push(b); }
   await merke('blaetter'); buehne.zeig();
 }
 /** Text unter das Vorhandene; was nicht mehr passt, läuft auf neue Blätter. */

@@ -14,6 +14,7 @@
 <head>
 <!-- Schublade des SBKIM-Knotens: steht VOR jedem Skript, weil Modul 01 den Wert beim Laden liest. Nie ändern. -->
 <script>window.SBKIM_DB_SUFFIX = "kuechenzettel";</script>
+<script src="assets/tor.js?v=1"></script>
 <script>/* Als APK oder Windows-App: der Installieren-Knopf ist von Anfang an weg */if(window.__TAURI_INTERNALS__||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))document.documentElement.classList.add('paket');</script>
 <script>/* FP-COPYRIGHT */window._CR=Object.freeze({c:'\u00a9 2026 Klaus Nitzsche',m:'info@family-projekt.de',r:'All rights reserved',repo:'Kuechenzettel'});</script>
 <script src="assets/installieren.js?v=1" data-name="Notizblock" data-vor="mehrknopf" defer></script>
@@ -35,15 +36,18 @@
 <link rel="modulepreload" href="./app/abgleich-teile.mjs">
 <link rel="modulepreload" href="./app/app.mjs">
 <link rel="modulepreload" href="./app/basis.mjs">
+<link rel="modulepreload" href="./app/bedeutung.mjs">
 <link rel="modulepreload" href="./app/blatt.mjs">
 <link rel="modulepreload" href="./app/bon.mjs">
 <link rel="modulepreload" href="./app/deuten.mjs">
+<link rel="modulepreload" href="./app/einkauf-ziehen.mjs">
 <link rel="modulepreload" href="./app/einkauf.mjs">
 <link rel="modulepreload" href="./app/einstellungen.mjs">
 <link rel="modulepreload" href="./app/fassung.mjs">
 <link rel="modulepreload" href="./app/geld-satz.mjs">
 <link rel="modulepreload" href="./app/geld.mjs">
 <link rel="modulepreload" href="./app/geraet.mjs">
+<link rel="modulepreload" href="./app/internet.mjs">
 <link rel="modulepreload" href="./app/kalender-geraet.mjs">
 <link rel="modulepreload" href="./app/kalender-tuer.mjs">
 <link rel="modulepreload" href="./app/kalender.mjs">
@@ -54,12 +58,15 @@
 <link rel="modulepreload" href="./app/rechner.mjs">
 <link rel="modulepreload" href="./app/rezepte.mjs">
 <link rel="modulepreload" href="./app/scan.mjs">
+<link rel="modulepreload" href="./app/schweben.mjs">
 <link rel="modulepreload" href="./app/sicherung.mjs">
 <link rel="modulepreload" href="./app/speicher.mjs">
 <link rel="modulepreload" href="./app/sprechen.mjs">
+<link rel="modulepreload" href="./app/suche.mjs">
 <link rel="modulepreload" href="./app/tresor.mjs">
 <link rel="modulepreload" href="./app/umzug.mjs">
 <link rel="modulepreload" href="./app/zeichen-akte.mjs">
+<link rel="modulepreload" href="./app/ziehen.mjs">
 <link rel="modulepreload" href="./kern/abgleich/gleich.mjs">
 <link rel="modulepreload" href="./kern/ausgabe/ics.mjs">
 <link rel="modulepreload" href="./kern/haushalt/artikel.mjs">
@@ -101,18 +108,20 @@
       <span class="mycel-platz" data-sbkim-mycel-platz></span>
      </span>
     </div>
+    <button type="button" class="geist kopfzeichen" id="suchknopf" data-a="geh" data-ziel="suche" aria-label="Alles durchsuchen" title="Alles durchsuchen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg><i class="lampe"></i></button>
+    <button type="button" class="geist kopfzeichen" id="netzknopf" data-a="internet"></button>
     <button type="button" class="geist glockenknopf" id="glockenknopf" data-a="glocke" aria-label="Erinnerungen"></button>
-    <button type="button" class="rund farbknopf nurbreit" data-a="farbe" aria-label="Farbe"></button>
+    <button type="button" class="rund farbknopf" data-a="farbe" aria-label="Farbe" title="Farbe"></button>
     <button type="button" class="rund" id="mehrknopf" data-a="mehr" aria-label="Alle Knöpfe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
   </div>
  </header>
- <nav class="nav" id="nav" aria-label="Bereiche"></nav>
+ <nav class="nav" id="nav" data-ordnung="nav" aria-label="Bereiche"></nav>
  <main id="main"><p class="leer" role="status">Der Notizblock wird geöffnet …</p></main>
 </div>
-<button type="button" class="mikfrei" id="mikfrei" data-a="sprechen" aria-label="Sprechen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-<div class="sg" id="sg"><button type="button" class="griff" id="griff" data-a="griff" aria-label="Seitenleiste"><i></i></button><div id="sgk" hidden></div></div>
+<button type="button" class="mikfrei" id="mikfrei" data-a="festhalten" aria-label="Sprechen" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div class="sg" id="sg"><button type="button" class="griff" id="griff" data-a="griff" aria-label="Seitenleiste"><i></i></button><div id="sgk" data-ordnung="nav" hidden></div></div>
 <div id="menueort"></div><div id="fensterort"></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="icsdatei" accept=".ics,text/calendar" hidden><input type="file" id="blattfoto" accept="image/*" capture="environment" hidden><input type="file" id="blattdatei" multiple hidden><input type="file" id="bonfoto" accept="image/*" capture="environment" hidden><input type="file" id="rezeptdatei" accept=".json,application/json" hidden><input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
+<input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="zettelfoto" accept="image/*" capture="environment" hidden><input type="file" id="icsdatei" accept=".ics,text/calendar" hidden><input type="file" id="blattfoto" accept="image/*" capture="environment" hidden><input type="file" id="blattdatei" multiple hidden><input type="file" id="bonfoto" accept="image/*" capture="environment" hidden><input type="file" id="rezeptdatei" accept=".json,application/json" hidden><input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
 <noscript>Der Notizblock braucht JavaScript.</noscript>
 <script type="module" src="./app/app.mjs"></script>
 <!-- SBKIM-Knoten: 05b ist ein ES-Modul und steht NICHT in der Nachlade-Kette (holt noble-secp256k1.js selbst). -->

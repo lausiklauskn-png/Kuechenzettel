@@ -2,10 +2,12 @@
 import { $, $$, esc, ic, iso, wann, neueId, alsTag, fenster, zu, toast, frage } from './basis.mjs';
 import { Z, S, WERKZEUGE, ANSICHT, TUN, KACHELN, DEUTER, NACH, buehne, merke } from './lage.mjs';
 import { deute } from './deuten.mjs';
-import { dateiRein, dateiWeg, adresse } from './speicher.mjs';
-import { hoeren, hoerAuf } from './sprechen.mjs';
+import { datei, dateiRein, dateiWeg, adresse } from './speicher.mjs';
+import { hoeren, hoerAuf, fotoText } from './sprechen.mjs';
 import { plugin } from './geraet.mjs';
 import { inKalender } from './kalender-tuer.mjs';
+import { ABLEGEN, einreihen, platz } from './ziehen.mjs';
+import { MITNEHMEN } from './internet.mjs';
 
 WERKZEUGE.notizen = { zeichen: 'notiz', name: 'Notizen', farben: ['#1aa59d', '#0b5a66'], ton: ['#a8dde0', '#c8ebec', '#e0f3f0', '#0b3154', '#0b6f7a', '#e2f1f1'] };
 const FARBEN = { gelb: '#fbeaa6', tuerkis: '#bfe6e3', mint: '#cdeede', himmel: '#c9e2f7', flieder: '#dcd2f5', pfirsich: '#fbd5bd' }, REIHE = ['gelb', 'tuerkis', 'mint', 'himmel'];
@@ -13,7 +15,9 @@ const ARTEN = { Notiz: 'notiz', Erinnerung: 'glocke', Termin: 'kalender', Tagebu
 export const artZeichen = (a) => ARTEN[a] || 'notiz';
 /** Wer Dateien im Speicher benutzt, nennt sie hier: () => [Kennungen]. Alles andere räumt app/blatt.mjs nach einem Tag weg. */
 export const dateienBenutzt = [() => Z.notizen.flatMap((n) => n.bilder || [])];
-export const da = () => Z.notizen.filter((n) => !n.weg);
+/** Neues steht oben; was von Hand verschoben ist, trägt seinen Platz in `o`. */
+export const da = () => Z.notizen.filter((n) => !n.weg).sort((a, b) => platz(b) - platz(a));
+ABLEGEN.notizen = (k, reihe) => { einreihen(Z.notizen, k, reihe, true); merke('notizen'); };
 export const titel = (n) => n.t.split('\n')[0] || (n.bilder?.length ? 'Foto' : n.art);
 const farbeFuer = (n) => (n.art === 'Tagebuch' ? 'pfirsich' : n.tag ? 'flieder' : REIHE[Z.notizen.length % 4]);
 /** Neuer Zettel vorn, oder ein vorhandener geändert. Gibt den Zettel zurück. */
@@ -24,7 +28,7 @@ export function ablegen(n) {
 export function wegwerfen(n) { n.weg = n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); toast('Liegt im Papierkorb.', 'Rückgängig', () => { delete n.weg; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); }); }
 export function erledigen(n, ja = !n.ok) { n.ok = ja; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); }
 
-export const zettel = (n) => { const [a, ...r] = n.t.split('\n'); return `<button type="button" class="zettel ${n.ok ? 'ok' : ''}" style="--z:${FARBEN[n.f] || FARBEN.gelb}" data-a="zettel" data-id="${n.id}">${n.bilder?.[0] ? `<img data-bild="${n.bilder[0]}" alt="">` : ''}<strong>${esc(a || titel(n))}</strong>${r.length ? `<p>${esc(r.join('\n'))}</p>` : ''}<small>${ic(artZeichen(n.art))}<span>${n.ok ? 'Erledigt' : n.art}${n.tag ? ` · ${wann(n)}` : ''}</span></small></button>`; };
+export const zettel = (n) => { const [a, ...r] = n.t.split('\n'); return `<button type="button" class="zettel ${n.ok ? 'ok' : ''}" style="--z:${FARBEN[n.f] || FARBEN.gelb}" data-o="${n.id}" data-a="zettel" data-id="${n.id}">${n.bilder?.[0] ? `<img data-bild="${n.bilder[0]}" alt="">` : ''}<strong>${esc(a || titel(n))}</strong>${r.length ? `<p>${esc(r.join('\n'))}</p>` : ''}<small>${ic(artZeichen(n.art))}<span>${n.ok ? 'Erledigt' : n.art}${n.tag ? ` · ${wann(n)}` : ''}</span></small></button>`; };
 /** Bilder kommen aus dem Speicher nach, sobald die Seite steht. */
 NACH.bilder = (w) => { for (const b of $$('img[data-bild]:not([src])', w)) adresse(b.dataset.bild).then((u) => { if (u) b.src = u; else b.remove(); }); };
 
@@ -33,7 +37,7 @@ ANSICHT.notizen = () => {
   const l = da().filter((n) => (S.filter === 'alle' || n.art === S.filter) && (!w || n.t.toLocaleLowerCase('de').includes(w)));
   return `<div class="wkopf"><h1>Notizen</h1><button type="button" class="knopf" data-a="neu">${ic('plus')}Notiz</button></div>
   <div class="chips filter">${F.map(([k, t]) => `<button type="button" class="chip" data-a="filter" data-k="${k}" aria-pressed="${S.filter === k}">${t}</button>`).join('')}<input class="feld" id="nsuche" type="search" placeholder="Suchen" aria-label="Zettel suchen" value="${esc(S.suche || '')}"></div>
-  <div class="wand">${l.map(zettel).join('') || `<p class="leer">${w ? 'Dazu gibt es keinen Zettel.' : 'Hier liegt noch kein Zettel.'}</p>`}</div>`;
+  <div class="wand" data-ordnung="notizen">${l.map(zettel).join('') || `<p class="leer">${w ? 'Dazu gibt es keinen Zettel. <button type="button" class="wort" data-a="ueberallsuchen">Überall suchen</button>' : 'Hier liegt noch kein Zettel.'}</p>`}</div>`;
 };
 document.addEventListener('input', (e) => { if (e.target.id !== 'nsuche') return; S.suche = e.target.value; const p = e.target.selectionStart; buehne.zeig(); const f = $('#nsuche'); f.focus(); f.setSelectionRange(p, p); });
 TUN.filter = (e) => { S.filter = e.dataset.k; buehne.zeig(); };
@@ -53,12 +57,15 @@ export function schreiben(n, vorgabe = {}) {
   ${n ? `<div class="reihe">${n.tag ? `<button type="button" class="knopf hell" data-a="nfertig">${n.ok ? 'Wieder offen' : 'Erledigt'}</button><button type="button" class="knopf hell" data-a="nkal">${ic('kalender')}In den Kalender des Geräts</button>` : ''}<button type="button" class="knopf hell" data-a="nblatt">Auf ein Notizblatt</button><button type="button" class="knopf rot rechts" data-a="nweg">Löschen</button></div>` : ''}`, { zu: () => { hoerAuf(); N.neueBilder.forEach((b) => { if (!N.behalten) dateiWeg(b); }); } });
   $('#ntag').onchange = $('#nzeit').onchange = () => { N.hand = true; N.tag = $('#ntag').value; N.zeit = $('#nzeit').value; }; $('#ntext').oninput = lesen; lesen(); bilder();
 }
+/* Beim Umschalten des Internets lädt die App neu; ein offener Zettel kommt mit. */
+MITNEHMEN.entwurf = () => N && $('#ntext') && { id: N.id, t: $('#ntext').value, art: N.art, tag: N.tag, zeit: N.zeit, bilder: N.bilder, gewaehlt: N.gewaehlt, hand: N.hand };
+export function entwurf({ id, gewaehlt, hand, ...e }) { const n = id && Z.notizen.find((x) => x.id === id); schreiben(n ? { ...n, ...e } : null, n ? {} : e); if (!n) { N.gewaehlt = gewaehlt; N.hand = hand; } lesen(); }
 function lesen() {
   const d = N.id ? null : deute($('#ntext').value); N.d = d; if (!N.gewaehlt) N.art = d?.art || 'Notiz';
   if (!N.hand) { $('#ntag').value = N.tag = d?.tag || ''; $('#nzeit').value = N.zeit = d?.zeit || ''; }
   $$('[data-a=nart]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.k === N.art)); $('#nwann').hidden = !/Erinnerung|Termin/.test(N.art);
 }
-function bilder() { $('#nbilder').innerHTML = N.bilder.map((b) => `<span><img data-bild="${b}" alt="Foto zur Notiz"><button type="button" data-a="nbildweg" data-id="${b}" aria-label="Foto entfernen">${ic('zu')}</button></span>`).join(''); NACH.bilder($('#nbilder')); }
+function bilder() { $('#nbilder').innerHTML = N.bilder.map((b) => `<span><img data-bild="${b}" alt="Foto zur Notiz"><button type="button" data-a="nbildweg" data-id="${b}" aria-label="Foto entfernen">${ic('zu')}</button><button type="button" class="lesen" data-a="nlesen" data-id="${b}">${ic('lesen')}Text lesen</button></span>`).join(''); NACH.bilder($('#nbilder')); }
 TUN.neu = (e) => schreiben(null, e?.dataset.art ? { art: e.dataset.art, tag: S.ansicht === 'kalender' ? S.ktag : '' } : {});
 TUN.zettel = (e) => schreiben(Z.notizen.find((x) => x.id === e.dataset.id));
 TUN.nart = (e) => { N.gewaehlt = true; N.art = e.dataset.k; if (/Erinnerung|Termin/.test(N.art) && !N.tag && S.ansicht === 'kalender') { N.hand = true; $('#ntag').value = N.tag = S.ktag; } lesen(); };
@@ -81,6 +88,9 @@ export async function verkleinern(blob, kante = 1600) {
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); return new Promise((gut, schlecht) => c.toBlob((r) => (r ? gut(r) : schlecht(new Error('Bild'))), 'image/jpeg', 0.85));
 }
 TUN.nfoto = () => $('#kamera').click();
+/** Aus dem allgemeinen Mikrofon: was schon gesagt ist, kommt mit auf den Zettel zum Foto. */
+TUN.notizfoto = (t) => { schreiben(null, { t }); $('#kamera').click(); };
+TUN.nlesen = async (e) => { const f = $('#ntext'); e.disabled = true; toast('Der Text wird gelesen … Beim ersten Mal dauert es etwas länger.'); try { const t = await fotoText((await datei(e.dataset.id)).blob); if (!f.isConnected) return; if (!t) return toast('Darauf konnte ich nichts lesen.'); f.value = [f.value.trim(), t].filter(Boolean).join('\n'); toast('Der Text steht jetzt auf dem Zettel.'); } catch (x) { console.warn(x); toast('Dieses Bild konnte ich nicht lesen.'); } finally { e.disabled = false; } };
 $('#kamera').addEventListener('change', async (e) => { const l = [...e.target.files]; e.target.value = ''; for (const f of l) try { const id = neueId(); await dateiRein(id, { blob: await verkleinern(f), name: f.name, neu: Date.now() }); if (!N || !$('#nbilder')) { dateiWeg(id); return; } N.bilder.push(id); N.neueBilder.push(id); bilder(); } catch (x) { console.warn(x); toast('Dieses Bild konnte ich nicht öffnen.'); } });
 
 /* ---------- Start und Sprache ---------- */

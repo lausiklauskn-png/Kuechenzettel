@@ -10,6 +10,7 @@ import { liste } from '../kern/abgleich/kueche.mjs';
 import { Z, buehne, GEMERKT } from './lage.mjs';
 import { lies, sichereAlle, beiFremd, datei, dateiListe, dateiRein } from './speicher.mjs';
 import { fensterOffen, toast, $ } from './basis.mjs';
+import { internetAn } from './internet.mjs';
 import * as T from './abgleich-teile.mjs';
 import * as A from './abgleich-akte.mjs';
 
@@ -101,6 +102,7 @@ export const letzte = () => stand;
 async function eine(art, tun) { if (!(await lies('stand', K[art]))) return false; try { const n = await tun(); delete fehler[art]; return n; } catch (e) { if (e?.art === 'beendet') { await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; toast(art === 'akte' ? 'In der Privaten Akte wurde der Abgleich beendet. Deine Buchungen bleiben.' : SAETZE.beendet); return true; } fehler[art] = satz(e); return false; } }
 /** Alles einmal abgleichen. Kommt währenddessen etwas dazu, folgt gleich noch eine Runde. */
 export function jetzt() {
+  if (!internetAn()) return Promise.resolve();   /* der Schalter der App: es geht nichts hinaus und nichts herein */
   if (laeuft) { nochmal = true; return laeuft; } clearTimeout(uhr); uhr = 0;
   laeuft = (async () => { let n = 0; do { nochmal = false; const neu = await allein(async () => [await eine('akte', akteRunde), await eine('eigen', eigenRunde)].some(Boolean)); if ((await kern.laden()).liste) await kern.jetzt().catch((e) => console.warn(e)); if (neu) { malen(); if (stand.akte && stand.eigen) nochmal = true; } } while (nochmal && ++n < 4); })().finally(() => { laeuft = null; void melden(); }); void melden(); return laeuft;
 }
