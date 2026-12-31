@@ -89,7 +89,7 @@ async function deckelMitLogo(W, H, ton = 'hell', breite = .8, n = 1024) {
   const gr = g.createLinearGradient(0, n, n, 0); t.forEach((f, i) => gr.addColorStop(i / (t.length - 1), f)); g.fillStyle = gr; g.fillRect(0, 0, n, n);
   // dunklerer, „zusammengelaufener“ Rand wie bei Aquarell – hebt das Buch auf Weiß ab
   const rd = g.createRadialGradient(n / 2, n / 2, n * .38, n / 2, n / 2, n * .74); rd.addColorStop(0, 'rgba(40,120,225,0)'); rd.addColorStop(1, 'rgba(40,120,225,.55)'); g.fillStyle = rd; g.fillRect(0, 0, n, n);
-  const bw = breite * n, bh = bw * (bild.height / bild.width) * (W / H), x = (n - bw) / 2 - n * .08, y = (n - bh) / 2 + n * .03;
+  const bw = breite * n, bh = bw * (bild.height / bild.width) * (W / H), x = (n - bw) / 2, y = (n - bh) / 2   /* Kasten des Zeichens exakt mittig auf der Deckelfläche */;
   g.filter = `blur(${n * .022}px)`; g.globalAlpha = .55; g.drawImage(bild, x, y, bw, bh);      // verlaufener Hof („Wassereffekt“)
   // Prägekanten: Licht oben links, Schatten unten rechts
   const v = n * .0045;
@@ -116,7 +116,7 @@ function seidenband(eltern, pos, laenge = .75, breite = .3) {
 // ───────── Idee A: geschlossenes Notizbuch, Gummiband, Flammen-Lesezeichen ─────────
 async function ideeA(o = {}) {
   const g = new THREE.Group(), W = 3.15, H = 3.9;
-  const dk = await deckelMitLogo(W, H, o.ton ?? 'mittel', o.logobreite ?? .7);
+  const dk = await deckelMitLogo(W, H, o.ton ?? 'mittel', o.logobreite ?? .8);
   const deck = lack(dk.farbe, { clearcoat: .25, roughness: .55, bumpMap: dk.hoehe, bumpScale: o.praegung ?? 14 });
   netz(platte(W, H, .26, .1), lack(verlauf([[0, '#1640b8'], [1, F.petrol]], 38)), g, [0, 0, -.3]);
   const seiten = new RoundedBoxGeometry(W - .3, H - .22, .5, 4, .05); flachUV(seiten, 'x', 'z');
@@ -125,10 +125,10 @@ async function ideeA(o = {}) {
   const ruecken = new RoundedBoxGeometry(.26, H - .26, .7, 6, .13); flachUV(ruecken, 'z', 'y');
   netz(ruecken, lack(verlauf([[0, '#1238a8'], [1, '#1f66dc']], 80)), g, [-W / 2 + .05, 0, 0]);
   // Gummiband
-  const band = new RoundedBoxGeometry(.24, H + .07, .78, 4, .035); flachUV(band, 'x', 'y');
-  netz(band, new THREE.MeshPhysicalMaterial({ map: verlauf([[0, F.orange], [1, F.gold]], 80), roughness: .5, clearcoat: .3 }), g, [.92, 0, 0]);
+  const band = new RoundedBoxGeometry(o.bandbreite ?? .24, H + .07, .78, 4, .035); flachUV(band, 'x', 'y');
+  netz(band, new THREE.MeshPhysicalMaterial({ map: verlauf([[0, F.orange], [1, F.gold]], 80), roughness: .5, clearcoat: .3 }), g, [o.bandx ?? .92, 0, 0]);
   const lz = o.lesezeichen ?? 'band';
-  if (lz === 'flamme') flamme(g, [-.5, H / 2 - .35, 0], .9, .15); else if (lz === 'band') seidenband(g, [-.55, H / 2 - .12, .02]);
+  if (lz === 'flamme') flamme(g, [-.5, H / 2 - .35, 0], .9, .15); else if (lz === 'band') seidenband(g, [o.seidex ?? -.55, H / 2 - .12, .02]);
   // Klaus: lehnt leicht nach HINTEN (Oberkante vom Betrachter weg). Erst drehen, dann um die waagerechte Bildachse kippen: so wandert die Oberkante gerade nach hinten, ohne seitliche Schieflage
   g.rotation.order = 'XYZ'; g.rotation.set(-(o.kipp ?? 12) * Math.PI / 180, -(o.dreh ?? 19) * Math.PI / 180, 0);
   return g;

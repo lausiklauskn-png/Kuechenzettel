@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 WURZEL = os.path.dirname(os.path.abspath(__file__))
 LOGO = Image.open(os.path.join(WURZEL, 'pro-rund-768.png')).convert('RGBA')
-RES = os.path.join(WURZEL, 'final', 'pro')
+RES = os.path.join(WURZEL, os.environ.get('ZIEL', 'final'), 'pro')
 GROESSEN = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 def ebenen(n, anteil=304 / 432):
