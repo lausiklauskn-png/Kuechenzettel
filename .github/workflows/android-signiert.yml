@@ -52,7 +52,8 @@ jobs:
           TMPDIR: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          b=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' > /dev/null   # fest: neuere Fassungen schreiben die Prüfausgabe anders
+          b="$ANDROID_HOME/build-tools/36.0.0"; export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"
           rm -f signing/android-release.enc.json signing/android-certificate.json; mkdir -p signing ausgabe   # nur in dieser Arbeitskopie: die Probe nimmt nie die echte Identität
           export NOTIZBLOCK_SIGNING_UNLOCK=$(openssl rand -hex 32)
           node tools/signing/cli.mjs init; node tools/signing/cli.mjs check
@@ -78,7 +79,8 @@ jobs:
         run: |
           set -euo pipefail
           for f in signing/android-release.enc.json signing/android-certificate.json; do test -f "$f" || { echo "::error::Fehlt: $f. Erst die Schritte in docs/SIGNIERUNG.md."; exit 1; }; done
-          b=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"; mkdir -p ausgabe
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;36.0.0' > /dev/null   # fest: neuere Fassungen schreiben die Prüfausgabe anders
+          b="$ANDROID_HOME/build-tools/36.0.0"; export NB_APKSIGNER="$b/apksigner" NB_AAPT="$b/aapt"; mkdir -p ausgabe
           node tools/signing/cli.mjs check
           v=$(node -p "require('./package.json').version"); NB_RELEASE_TAG="v$v" NB_RELEASE_COMMIT="$GITHUB_SHA" node tools/signing/cli.mjs sign-apk roh/app-release-unsigned.apk "ausgabe/Notizblock-$v.apk"
       - uses: actions/upload-artifact@v4
