@@ -98,8 +98,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(node -p "require('./package.json').version"); cp "ausgabe/Notizblock-$v.apk" ausgabe/Notizblock.apk   # fester Name für Links: …/releases/latest/download/Notizblock.apk
-          gh release create "v$v" ausgabe/* --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."
+          v=$(node -p "require('./package.json').version"); gh release create "v$v" ausgabe/* --target "$GITHUB_SHA" --title "Notizblock $v" --notes "Android-App, signiert. Über die vorhandene App installieren, die Zettel bleiben."
       - name: Auf den Update-Server laden und von außen nachlesen
         if: inputs.veroeffentlichen == 'ja'
         env:

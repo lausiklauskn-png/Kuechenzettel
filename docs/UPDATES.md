@@ -27,14 +27,11 @@ Nur auf Klaus' Wort: Actions, „Android-App signiert“, `veroeffentlichen` = `
 2. legt das GitHub-Release an;
 3. lädt auf den Server und liest von außen nach.
 
-**Danach Windows:** Actions, „Windows-App“, `veroeffentlichen` = `ja`. Der Lauf baut und prüft das Setup, legt es zum selben Release (das muss schon da sein) und lädt es auf den Update-Server.
+**Windows, unabhängig davon:** Actions, „Windows-App“, `veroeffentlichen` = `ja`. Der Lauf baut und prüft das Setup, legt ein eigenes Release `windows-v<Fassung>` an und lädt auf den Update-Server.
+Gibt es die Fassung schon, bricht er ab.
 Geheimnisse und Umgebung sind dieselben, nichts Neues ist einzurichten. Beide Läufe fassen auf dem Server nur ihre eigenen Dateien an.
 
 Scheitert nur Schritt 3: noch einmal starten mit `veroeffentlichen` = `nur-update-server`. Das nimmt die Datei aus dem Release und baut nichts neu. Das gilt für beide Läufe.
-
-## Links, die immer auf die neueste Fassung zeigen
-
-`…/releases/latest/download/Notizblock.apk` und `…/releases/latest/download/Notizblock-Windows-setup.exe`. Darum nach jeder Android-Veröffentlichung auch Windows laufen lassen, sonst geht der zweite Link bis dahin ins Leere.
 
 ## Was es nicht kann
 

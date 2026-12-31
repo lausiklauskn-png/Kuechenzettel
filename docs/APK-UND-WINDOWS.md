@@ -6,7 +6,7 @@ Beide Apps enthalten dieselbe Seite wie die PWA. Gebaut wird auf GitHub, unter �
 |---|---|
 | `Android-App` | Prüf-APK (`….debug`), im Emulator gestartet. Der Schlüssel ist jedes Mal ein anderer: eine neue Prüf-APK lässt sich nicht über die alte installieren. Vorher eine Sicherung speichern |
 | `Android-App signiert` | APK mit festem Schlüssel, Updates behalten die Zettel. Nur von Hand, nur von `main` |
-| `Windows-App` | Installer ohne Signatur. Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“). Mit `veroeffentlichen` = `ja` kommt es zum Release und auf den Update-Server |
+| `Windows-App` | Installer ohne Signatur. Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“). Mit `veroeffentlichen` = `ja` bekommt es ein eigenes Release (`windows-v…`) und kommt auf den Update-Server |
 
 ## Der feste Schlüssel
 

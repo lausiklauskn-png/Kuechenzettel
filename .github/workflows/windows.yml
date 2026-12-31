@@ -1,8 +1,8 @@
 name: Windows-App
 
 # Der Notizblock für Windows: Tauri 2 / WebView2 (Muster: Private Akte, windows.yml). Baut den Installer, installiert ihn, startet ihn, entfernt ihn wieder. Ohne Signatur.
-# Veröffentlicht wird nur von Hand auf Klaus' Wort, von main, mit `veroeffentlichen = ja`: das Setup kommt zum GitHub-Release v<Fassung> und auf den Update-Server (docs/UPDATES.md).
-# Das Release legt vorher „Android-App signiert“ an. Die Geheimnisse sind dieselben wie dort (Umgebung android-production).
+# Veröffentlicht wird nur von Hand auf Klaus' Wort, von main, mit `veroeffentlichen = ja`: eigenes GitHub-Release windows-v<Fassung> (Muster: Workflow PDF Pro) und Update-Server
+# (docs/UPDATES.md). Eine ausgegebene Fassung wird nie ersetzt. Die Geheimnisse sind dieselben wie bei Android (Umgebung android-production).
 on:
   push:
     branches: [main]
@@ -73,12 +73,10 @@ jobs:
         run: |
           set -euo pipefail
           v=$(node -p "require('./package.json').version"); f="Notizblock-Windows-$v-x64-setup.exe"; echo "V=$v" >> "$GITHUB_ENV"; echo "F=$f" >> "$GITHUB_ENV"; mkdir -p ausgabe
-          gh release view "v$v" -R "$GITHUB_REPOSITORY" > /dev/null || { echo "::error::Release v$v fehlt. Erst „Android-App signiert“ mit veroeffentlichen = ja"; exit 1; }
-          da=$(gh release view "v$v" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
           if [ "$ART" = ja ]; then
-            if grep -qx "$f" <<< "$da"; then echo "::error::$f liegt schon am Release v$v"; exit 1; fi
-            (cd roh && sha256sum -c SHA256SUMS); cp "roh/$f" ausgabe/; cp roh/SHA256SUMS ausgabe/SHA256SUMS-windows
-          else gh release download "v$v" -R "$GITHUB_REPOSITORY" -D ausgabe -p "$f" -p SHA256SUMS-windows; (cd ausgabe && sha256sum -c SHA256SUMS-windows); fi
+            if git ls-remote --exit-code --tags origin "refs/tags/windows-v$v" > /dev/null; then echo "::error::windows-v$v gibt es schon. Eine ausgegebene Fassung wird nie ersetzt."; exit 1; fi
+            (cd roh && sha256sum -c SHA256SUMS); cp "roh/$f" ausgabe/; (cd ausgabe && sha256sum "$f" > "$f.sha256")
+          else gh release download "windows-v$v" -R "$GITHUB_REPOSITORY" -D ausgabe -p "$f" -p "$f.sha256"; (cd ausgabe && sha256sum -c "$f.sha256"); fi
         env:
           ART: ${{ inputs.veroeffentlichen }}
       - name: Update-Datei unterschreiben und gegen den Schlüssel in der App prüfen
@@ -89,14 +87,14 @@ jobs:
         run: bash paket/android/update-server.sh anmelden windows
         env:
           UPDATE_UPLOAD_KEY: ${{ secrets.UPDATE_UPLOAD_KEY }}
-      - name: Setup zum Release legen und von außen nachprüfen
+      - name: Release anlegen und von außen nachprüfen
         if: inputs.veroeffentlichen == 'ja'
         run: |
           set -euo pipefail
-          cp "ausgabe/$F" ausgabe/Notizblock-Windows-setup.exe   # fester Name für Links: …/releases/latest/download/Notizblock-Windows-setup.exe
-          gh release upload "v$V" "ausgabe/$F" ausgabe/Notizblock-Windows-setup.exe ausgabe/SHA256SUMS-windows -R "$GITHUB_REPOSITORY"
-          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/$F" | cmp - "ausgabe/$F"
-          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/$F"
+          gh release create "windows-v$V" "ausgabe/$F" "ausgabe/$F.sha256" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "Notizblock $V für Windows" \
+            --notes "Installieren über die vorhandene App, die Zettel bleiben. Das Setup hat kein Windows-Zertifikat: Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“)."
+          curl -fsSL --retry 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/windows-v$V/$F" | cmp - "ausgabe/$F"
+          echo "Download: https://github.com/$GITHUB_REPOSITORY/releases/download/windows-v$V/$F"
       - name: Auf den Update-Server
         run: bash paket/android/update-server.sh hochladen windows
         env:
