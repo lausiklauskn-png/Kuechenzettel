@@ -1,0 +1,18 @@
+# Repo umbenennen in `Notizblock` – was dann nachzuziehen ist
+
+Letzter Schritt des Auftrags. Erst, wenn Klaus Ja sagt, alles gemergt ist und hier kein PR mehr offen ist. Stand der Suche: 2026-12-31.
+
+**Was passiert:** Aus `lausiklauskn-png.github.io/Kuechenzettel/` wird `…/Notizblock/`. Die alte Adresse leitet nicht weiter. Wer die PWA installiert hat, muss sie einmal neu
+installieren. **Die Zettel bleiben:** der Speicher hängt an `lausiklauskn-png.github.io`, nicht am Ordner, und `SBKIM_DB_SUFFIX` bleibt `kuechenzettel`. Android- und Windows-App sind nicht betroffen.
+
+| Repo | Stellen, die laufen | Nötig |
+|---|---|---|
+| hier | `index.html` (3×), `README.md`, `assets/siegel-inhalt.js` (`endpoint`), `assets/sbkim-init.js` (`repoUrl`), `tests/knoten.test.mjs` (K22); Cache heben | ja, gleich danach |
+| PWA-Toolpoint | `assets/config/listings.js` (`url`, `img`), dann `statische-listen`, `detailseiten`, `sitemap-bauen`, Cache | ja |
+| family-project | dasselbe, dazu `forschung/messziele.json` und `tests/gegenprobe_angleichen.sh`; `spore-stand.json` schreibt der nächtliche Lauf | ja |
+| Sage-Protokol | `mycel-karte/index.html`, `sbkim-demo/sbkim-init.js` | ja, eigener PR |
+| BookLedgerPro, BookLedger-Basic | `apps/needs/assets/daten/markt.js` (kopierte Marktliste) | mit der nächsten Übernahme |
+
+Berichte, Archive, Messreihen und Kommentare (Sage `docs/`, Kimhub, Kimboard, Kochfreunde, `comm-core/`) bleiben: sie beschreiben, was damals galt.
+
+Die Kennungen `eigen-kuechenzettel` (Marktplätze), `kuechenzettel` (Knoten, Vorrat) und `kz_…` (alte Einträge im Browser) werden **nicht** umbenannt.
