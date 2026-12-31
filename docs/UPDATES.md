@@ -9,9 +9,9 @@ Größe, Prüfsumme, Paket, Zertifikat und eine höhere Nummer trägt. Der Baust
 | Was | Wo |
 |---|---|
 | Öffentlicher Schlüssel | `paket/android/update-ziel.json` |
-| Geheimer Schlüssel | bei Klaus in Termux: `~/notizblock-update.pem`, Sicherung `~/notizblock-update.age` |
+| Geheimer Schlüssel | nur bei Klaus, verschlüsselt als `~/notizblock-update.age`; die offene `.pem` ist weggeräumt |
 | Ordner auf dem Server | `/srv/family-project/updates/notizblock` |
-| Geheimnisse, Umgebung `android-production` | `UPDATE_SIGNING_KEY` (Inhalt von `notizblock-update.pem`) und `UPDATE_UPLOAD_KEY` (Hochlade-Schlüssel, derselbe wie bei den anderen Apps); trägt Klaus ein |
+| Geheimnisse, Umgebung `android-production` | `UPDATE_SIGNING_KEY` und `UPDATE_UPLOAD_KEY`, beide eingetragen. Der Hochlade-Schlüssel ist derselbe wie bei den anderen Apps, am 31.12.2026 für alle ausgetauscht (bei Klaus `~/blp-update/upload`, Sicherung `~/update-upload-neu.age`) |
 
 Solange auf dem Server noch keine Fassung liegt, antwortet er mit seiner Startseite. Die App lehnt sie ab und sagt „Auf dem Update-Server liegt noch keine gültige Fassung.“
 Wäre `schluessel` leer, hieße es „Updates sind noch nicht eingerichtet.“
