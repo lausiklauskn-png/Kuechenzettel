@@ -6,6 +6,13 @@
 (function () {
   "use strict";
   var w = document.documentElement, hol = function (k) { try { return localStorage.getItem(k) === "an"; } catch (_e) { return false; } };
+  /* Schriftgröße, vor dem ersten Zeichnen: A··A (nb_schrift, 85 bis 150) mal Systemschrift. Im Browser vergrößert der Browser selbst; die Android-App
+   * sagt sie der Seite (NotizblockGeraet). Die Wurzel trägt beides, --aa nur A··A: daran hängt der Kalender, der nicht mit der Systemschrift wächst. */
+  (window.__nbSchrift = function () {
+    var g = 100, s = 1; try { g = +localStorage.getItem("nb_schrift") || 100; } catch (_e) {} try { s = window.NotizblockGeraet ? +window.NotizblockGeraet.schrift() || 1 : 1; } catch (_e) {}
+    g = Math.max(85, Math.min(150, g)); s = Math.max(0.8, Math.min(2, s)); var p = Math.round(g * s * 10) / 10; w.style.fontSize = p === 100 ? "" : p + "%"; w.style.setProperty("--aa", g / 100);
+    try { window.dispatchEvent(new Event("resize")); } catch (_e) {}
+  })();
   if (hol("nb_knoten")) w.classList.add("knoten-an");
   if (hol("nb_internet")) { w.classList.add("netz-an"); return; }
   var m = document.createElement("meta"), eigen = "'self' data: blob:";

@@ -14,7 +14,7 @@
 <head>
 <!-- Schublade des SBKIM-Knotens: steht VOR jedem Skript, weil Modul 01 den Wert beim Laden liest. Nie ändern. -->
 <script>window.SBKIM_DB_SUFFIX = "kuechenzettel";</script>
-<script src="assets/tor.js?v=1"></script>
+<script src="assets/tor.js?v=2"></script>
 <script>/* Als APK oder Windows-App: der Installieren-Knopf ist von Anfang an weg */if(window.__TAURI_INTERNALS__||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))document.documentElement.classList.add('paket');</script>
 <script>/* FP-COPYRIGHT */window._CR=Object.freeze({c:'\u00a9 2026 Klaus Nitzsche',m:'info@family-projekt.de',r:'All rights reserved',repo:'Kuechenzettel'});</script>
 <script src="assets/installieren.js?v=1" data-name="Notizblock" data-vor="mehrknopf" defer></script>
@@ -41,6 +41,7 @@
 <link rel="modulepreload" href="./app/blatt.mjs">
 <link rel="modulepreload" href="./app/bon.mjs">
 <link rel="modulepreload" href="./app/deuten.mjs">
+<link rel="modulepreload" href="./app/eingang.mjs">
 <link rel="modulepreload" href="./app/einkauf-ziehen.mjs">
 <link rel="modulepreload" href="./app/einkauf.mjs">
 <link rel="modulepreload" href="./app/einstellungen.mjs">
@@ -49,6 +50,7 @@
 <link rel="modulepreload" href="./app/geld-satz.mjs">
 <link rel="modulepreload" href="./app/geld.mjs">
 <link rel="modulepreload" href="./app/geraet.mjs">
+<link rel="modulepreload" href="./app/groesse.mjs">
 <link rel="modulepreload" href="./app/internet.mjs">
 <link rel="modulepreload" href="./app/kalender-geraet.mjs">
 <link rel="modulepreload" href="./app/kalender-tuer.mjs">
@@ -113,6 +115,7 @@
     </div>
     <button type="button" class="geist kopfzeichen" id="netzknopf" data-a="internet"></button>
     <button type="button" class="geist glockenknopf" id="glockenknopf" data-a="glocke" aria-label="Erinnerungen"></button>
+    <button type="button" class="rund schriftknopf" id="schriftknopf" data-a="schrift" aria-label="Schriftgröße" title="Schriftgröße">A··A</button>
     <button type="button" class="rund farbknopf" data-a="farbe" aria-label="Farbe" title="Farbe"></button>
     <button type="button" class="rund" id="mehrknopf" data-a="mehr" aria-label="Alle Knöpfe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
   </div>

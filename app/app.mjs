@@ -1,5 +1,5 @@
 /* Notizblock – der Rahmen: laden, zeichnen, Tippen und Ziehen verteilen. Die Werkzeuge stehen je in einer eigenen Datei und tragen sich in lage.mjs ein. */
-import { $, $$, esc, ic, zu, toast, fensterOffen } from './basis.mjs';
+import { $, $$, esc, ic, zu, toast, fensterOffen, einmal } from './basis.mjs';
 import { Z, S, ANSICHT, TUN, FORMULAR, NACH, VERLASSEN, KACHELN, DEUTER, WERKZEUGE, buehne, merke, GEMERKT } from './lage.mjs';
 import { oeffnen, lies, beiFremd } from './speicher.mjs';
 import { da, zettel, notizDeuter, schreiben, entwurf } from './notizen.mjs';
@@ -18,9 +18,11 @@ import { internetAn, uebernehmen, zurueckgekommen, felderZurueck } from './inter
 import { befehlDeuter } from './befehle.mjs';
 import { suchDeuter, vorbereiten, suchFeld, frageWeg } from './suche.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
+import './groesse.mjs';
 import { kopf, laeuten, leistePassen } from './kopf.mjs';
 import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
+import { eingangAn } from './eingang.mjs';
 import { umziehen } from './umzug.mjs';
 import { alsPaket } from './geraet.mjs';
 import { abgleichen as kalenderAbgleichen, amGeraet } from './kalender-geraet.mjs';
@@ -33,7 +35,7 @@ DEUTER.unshift(suchDeuter, befehlDeuter); DEUTER.push(einkaufDeuter, notizDeuter
 ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1>${suchFeld()}<div id="startrest" ${S.frage ? 'hidden' : ''}>
  <div class="schrank"><div class="vier" data-ordnung="start">${geordnet('start', KACHELN.map((f) => f()), (k) => k.ziel).map((k) => `<button type="button" data-o="${k.ziel}" data-a="geh" data-ziel="${k.ziel}"><strong>${k.titel}</strong><small>${esc(k.unter)}</small><b>${esc(k.zahl)}</b></button>`).join('')}</div></div>
  <div class="abschnitt"><h2>Letzte Zettel</h2><div class="wand" data-ordnung="notizen">${da().slice(0, 4).map(zettel).join('') || '<p class="leer">Noch leer. Schreib oben etwas hinein, zum Beispiel „Erinnere mich morgen um 9 Uhr, Jens anzurufen“.</p>'}</div></div></div>`;
-FORMULAR.schnell = async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); };
+FORMULAR.schnell = einmal(async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); f.q.value = ''; const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); });
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
 let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); buehne.mik?.(); };
@@ -79,7 +81,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()
   const lief = !!navigator.serviceWorker.controller; if (internetAn() || !lief) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch((f) => console.warn(f));
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (lief) vorratNeu(); });
 }
-document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten();
+document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten(); eingangAn();
 if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
 window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (S.ansicht === 'start') return false; history.back(); return true; };

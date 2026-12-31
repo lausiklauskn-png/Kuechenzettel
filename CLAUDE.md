@@ -22,6 +22,8 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/ziehen.mjs`, `einkauf-ziehen.mjs` | Ziehen und Ablegen überall: `data-o` in einem Kasten mit `data-ordnung`; Zettel und Blätter tragen ihren Platz in `o` |
 | `app/suche.mjs`, `bedeutung.mjs`, `bedeutung-arbeiter.mjs` | das Eingabefeld der Startseite: suchen über alle Bereiche, Funken-Zeichen = Suche nach Bedeutung (e5-small, gepinnt, im Vorrat `notizblock-bedeutung-1`) |
 | `app/befehle.mjs`, `folge.mjs`, `schweben.mjs` | feste Befehle am allgemeinen Mikrofon, Nachfragen, das Mikrofon über anderen Apps (`paket/android/java/SchwebePlugin.java`) |
+| `app/groesse.mjs`, `assets/tor.js` | A··A: Schriftgröße der App (`nb_schrift`, mal Systemschrift) und Ansicht des Notizblatts |
+| `app/einlesen.mjs`, `eingang.mjs` | Art einer Datei an den ersten Bytes, Webseiten als Text; was andere Android-Apps teilen |
 | `app/update.mjs`, `paket/android/java-update/`, `update-ziel.json` | Fassung und Update-Fähnchen im Kopf; Android-Baustein byte-gleich aus dem Datei-Organizer. ⛔ nie hier ändern. Einrichten: [`docs/UPDATES.md`](docs/UPDATES.md) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
@@ -53,6 +55,9 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   Einstellungen (statt ⟳ in der Kopfleiste). Neue Dateien trägt `node tools/vorrat.mjs` in `sw.js` ein; `tests/rechnen.test.mjs` merkt es.
 - **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
 - **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.
+- **Schriftgrößen in `rem`** (`node tools/rem.mjs` stellt um, `npm test` merkt es). Die Android-App vergrößert nicht selbst (`setTextZoom(100)`), sondern sagt der Seite die Systemschrift; sonst verrutscht der Umbruch auf dem Notizblatt. Der Kalender hängt nur an A··A (`--aa`): Klaus will ihn so groß wie in der Privaten Akte. Alles muss bei 145 % und A··A 150 % passen (`tests/schrift.test.mjs`, `groesse.test.mjs`).
+- **Nichts darf die Oberfläche länger als eine halbe Sekunde anhalten:** langer Text wird je Blatt gemessen (`aufteilen`), gespeichert erst, wenn alles fertig ist. Was nach einem `await` etwas anlegt, bekommt `einmal(…)`.
+- **Das allgemeine Mikrofon gibt es einmal:** frei schwebend oder in die Leiste gezogen (`mikLage`). Antippen legt die App nie in den Hintergrund.
 - **Abgleich:** Stand und Merker immer zusammen mit `sichereAlle` schreiben. Formate (`notizblock-abgleich-1`, `kueche-abgleich-1`, `private-akte-abgleich-1`) nie ändern, sonst findet kein verbundenes Gerät sein Fach. Neue Felder an Zettel, Blatt oder Buchung reisen von selbst mit; was nur hier gilt, gehört in `HIER` (`abgleich-teile.mjs`).
 - **Zwei Mikrofone, nicht mischen:** `TUN.festhalten` (schwebend, „Sprechen“ oben) nimmt alles und sortiert selbst; `TUN.sprechen` gehört zur offenen Seite, auf dem Einkaufszettel nur zum Laden.
 - **Alles, was ins Internet will,** fragt vorher `brauchtInternet(…)`; sonst sieht der Mensch nur einen unerklärten Fehler.

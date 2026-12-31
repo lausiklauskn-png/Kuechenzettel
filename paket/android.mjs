@@ -25,6 +25,9 @@ tausch(join(H, "AndroidManifest.xml"), ['android:allowBackup="true"', 'android:a
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>`]);
+/* „Teilen“ und „Öffnen mit“: Dateien fürs Notizblatt, Text für einen Zettel (EingangPlugin). Der erste </intent-filter> gehört zum Startsymbol. */
+{ const typen = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/*", "text/*", "application/json", "application/xhtml+xml"], d = (l) => l.map((t) => `<data android:mimeType="${t}" />`).join(""), f = (aktion, l, mehr = "") => `            <intent-filter><action android:name="android.intent.action.${aktion}" /><category android:name="android.intent.category.DEFAULT" />${mehr}${d(l)}</intent-filter>\n`;
+  tausch(join(H, "AndroidManifest.xml"), [/(<category android:name="android.intent.category.LAUNCHER" \/>\s*<\/intent-filter>\s*\n)/, "$1" + f("SEND", typen) + f("SEND_MULTIPLE", ["image/*", "application/pdf"]) + f("VIEW", typen.map((t) => t), '<data android:scheme="content" />')]); }
 /* Update-Fähnchen: der Baustein aus dem Datei-Organizer (byte-gleich, geprüft gegen HERKUNFT.json), das Ziel als Angaben im Manifest */
 const U = join(HIER, "java-update"), pin = JSON.parse(readFileSync(join(U, "HERKUNFT.json"), "utf8")).dateien, ziel = JSON.parse(readFileSync(join(HIER, "update-ziel.json"), "utf8")), uz = join(J, "dateiorganizer"); mkdirSync(uz, { recursive: true });
 for (const [f, soll] of Object.entries(pin)) { const b = readFileSync(join(U, f)); if (createHash("sha256").update(b).digest("hex") !== soll) throw new Error("Von Hand geändert: " + f); writeFileSync(join(uz, f), b); }
