@@ -21,6 +21,7 @@ verlauf() { local t0; t0=$(date +%s%N); for _ in $(seq 14); do adb exec-out scre
 start() { adb shell am force-stop "$P"; sleep 2; adb shell am start -W -n "$P/de.familyprojekt.notizblock.MainActivity" | grep -i 'status\|TotalTime' | tr '\n' ' '; echo; verlauf; warte 'Was möchtest du festhalten' || { adb logcat -d -t 2000 | grep "$P" | grep -i 'ActivityManager\|ActivityTaskManager\|died\|crash' | tail -15; return 1; }; echo "$1: Startseite zu sehen"; }
 start 'Neustart'; s=$(sicht); echo "$s" | grep -q 'Was möchtest du festhalten' && echo "$s" | grep -q 'Emulatorzettel' || { bild fehlt; echo 'Nach dem Neustart fehlt der Zettel'; exit 1; }
 ! echo "$s" | grep -q 'Installieren' || { bild fehlt; echo 'Der Installieren-Knopf ist in der App zu sehen'; exit 1; }
+echo "Auf dem Bildschirm nach dem Neustart: $(echo "$s" | grep -o '\(text\|content-desc\)="[^"]\+"' | cut -d'"' -f2 | awk '!x[$0]++' | head -40 | paste -sd'|')"
 bild 04-neustart
 # Gegenprobe: ohne Speicher darf der Zettel nicht mehr zu sehen sein, sonst misst die Probe oben nichts
 adb shell am force-stop "$P"; adb shell pm clear "$P"; sleep 4; start 'Geleert'; if sicht | grep -q 'Emulatorzettel'; then echo 'Gegenprobe: der Zettel ist nach dem Leeren noch zu sehen, die Probe taugt nichts'; exit 1; fi; bild 05-geleert; echo 'Gegenprobe: in Ordnung'
