@@ -12,6 +12,8 @@
   "haushalt/artikel.mjs": "0e206b80a178406bd2fef943d6251f098143edff905008e60d7841e7aae198b0",
   "haushalt/blatt.mjs": "4572bb17bb3acd64f69febb8644393b8a2bd3940076fd97b21fa80cc7c6dca7d",
   "haushalt/bon.mjs": "1e87f90b072d365f04e115a3b97f67708403c018b7007f790a4b5abf5a8a05b0",
+  "haushalt/gleich-akte.mjs": "7a4d0e7e0aefb26c6ff72a79bff7d3e0c351742e9966467962c46d90f21e5a47",
+  "haushalt/gleich.mjs": "ef1fdc86475491fd6a744eee1476d6ba12c97a4c3f663106433fbe2356718947",
   "haushalt/liste.mjs": "325c94c35a49758f6d6af3f15a9c5b2115137a168c16dcb06011fb1f525055c5",
   "haushalt/rechnen.mjs": "72eba3e3cc1a9dad44085fda850e928dc5ea0e44031254412a622c04d99ac7c3",
   "haushalt/regeln.mjs": "11273b9a6132a2f4ae29b559073a4f8f4a9e74d4015770ff9f7ec2be4606e7e4",

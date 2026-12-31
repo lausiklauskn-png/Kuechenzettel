@@ -23,7 +23,15 @@ function schreib(s, k, w) {
 }
 /** Einen Bereich ablegen; andere offene Fenster der App lesen ihn dann neu. */
 export async function sichere(k, w) { await schreib('stand', k, structuredClone(w)); kanal?.postMessage(k); }
-export const beiFremd = (f) => { if (kanal) kanal.onmessage = (e) => f(e.data); };
+/** Mehreres zusammen, ganz oder gar nicht: { bereich: wert }; `undefined` nimmt den Satz weg. */
+export function sichereAlle(o) {
+  const l = Object.entries(o).map(([k, w]) => [k, w === undefined ? w : structuredClone(w)]), tun = () => { if (notfall) { for (const [k, w] of l) w === undefined ? notfall.stand.delete(k) : notfall.stand.set(k, w); return; }
+    return new Promise((gut, schlecht) => { const t = db.transaction('stand', 'readwrite'), s = t.objectStore('stand'); for (const [k, w] of l) w === undefined ? s.delete(k) : s.put(w, k); t.oncomplete = gut; t.onerror = t.onabort = () => schlecht(t.error || new Error('Speicher')); }); };
+  const p = kette.then(tun); kette = p.catch(() => {}); return p.then(() => { for (const [k] of l) kanal?.postMessage(k); });
+}
+const fremde = []; if (kanal) kanal.onmessage = (e) => { for (const f of fremde) f(e.data); };
+/** Ein anderes Fenster hat diesen Bereich geschrieben. */
+export const beiFremd = (f) => { fremde.push(f); };
 export const dateiRein = async (id, d) => schreib('dateien', id, d);
 export const dateiWeg = (id) => { const u = adressen.get(id); if (u) { URL.revokeObjectURL(u); adressen.delete(id); } return schreib('dateien', id, undefined); };
 export const datei = (id) => lies('dateien', id);

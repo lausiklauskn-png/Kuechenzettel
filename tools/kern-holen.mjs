@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const W = join(dirname(fileURLToPath(import.meta.url)), ".."), [RB, PA] = process.argv.slice(2); if (!RB || !PA) { console.error("Zwei Pfade nötig: Mein-Rezeptbuch und Private-Akte."); process.exit(1); }
 const WURZELN = ["modell/einkauf.mjs", "modell/einkauf-sprache.mjs", "modell/einkauf-teile.mjs", "modell/laeden.mjs", "modell/abteilungen.mjs", "zeit/tag.mjs", "ausgabe/ics.mjs", "oberflaeche/diktat.mjs", "oberflaeche/spracherkennung.mjs",
   "import/web.mjs", "import/bon.mjs", "sicherung/sicherung.mjs", "teilen/qr.mjs", "abgleich/tuer.mjs", "abgleich/regal.mjs", "abgleich/abgleich.mjs"];
-const HAUSHALT = ["rechnen", "regeln", "artikel", "bon", "blatt", "liste"];
+const HAUSHALT = ["rechnen", "regeln", "artikel", "bon", "blatt", "liste", "gleich", "gleich-akte"];
 const stand = (p) => execFileSync("git", ["-C", p, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), sha = (t) => createHash("sha256").update(t).digest("hex"), aus = {};
 const ablegen = (f, t) => { const z = join(W, "kern", f); mkdirSync(dirname(z), { recursive: true }); writeFileSync(z, t); aus[f] = sha(t); };
 rmSync(join(W, "kern"), { recursive: true, force: true });

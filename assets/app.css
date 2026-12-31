@@ -182,3 +182,6 @@ body::before{opacity:.16!important}
 .bonartikel{margin-top:10px;font-size:14px}.bonartikel summary{cursor:pointer;color:var(--akz);font-weight:600}
 #druck{display:none}
 @media print{@page{size:A4;margin:0}body.druck-einzel>*:not(#druck){display:none!important}body.druck-einzel::before{display:none}body.druck-einzel #druck{display:block!important;padding:0!important}#druck .papier{width:210mm;max-width:none;height:296.5mm;aspect-ratio:auto;box-shadow:none;margin:0}.st{outline:0}}
+/* Etappe 4: Tresor */
+.tform{display:grid;gap:12px}.tform label{display:grid;gap:4px;font-size:14px;color:var(--navy)}.tform p{margin:0}.tform details summary{cursor:pointer;color:var(--akz);font-weight:600;font-size:14px}.tform details label{margin:8px 0 4px}.tform .reihe{margin:0}
+.warn{color:#a3271f}p.warn{font-weight:600}.grosszahl{font-size:46px;font-weight:700;letter-spacing:.18em;text-align:center;margin:14px 0;color:var(--navy);font-variant-numeric:tabular-nums}.ziffernfeld{font-size:24px;letter-spacing:.2em}

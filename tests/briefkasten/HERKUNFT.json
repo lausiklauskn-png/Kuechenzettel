@@ -1,0 +1,9 @@
+{
+ "quelle": "lausiklauskn-png/Mein-Rezeptbuch tests/briefkasten (dort byte-gleich aus Datei-Post)",
+ "stand": "f857cf642cf7697e03d8da0a8e09846c1e1c3228",
+ "dateien": {
+  "briefkasten.mjs": "991a64d75e3a64745299e356d86b2cb50b50ed9bee5fa12a1fb1eafdddb99ad4",
+  "freischalten.mjs": "f995e20d856b80f179c4a34b33c52219b4509a2124470166048a28121126ce23",
+  "server.mjs": "19283602971951601abed4bffc27bee3b4f8b2ab115fd9db983aa9778bf29389"
+ }
+}

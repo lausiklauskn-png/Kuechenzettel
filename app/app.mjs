@@ -12,10 +12,12 @@ import './bon.mjs';
 import './rechner.mjs';
 import { verarbeite, hoerAuf, sprechFenster } from './sprechen.mjs';
 import './einstellungen.mjs';
+import { anfangen as abgleichAnfangen } from './tresor.mjs';
 import { kopf, leiste, laeuten } from './kopf.mjs';
 import { umziehen } from './umzug.mjs';
 
 WERKZEUGE.sprechen = { zeichen: 'mikro', name: 'Sprechen', farben: ['#e08a3c', '#a3520f'] };
+WERKZEUGE.tresor = { zeichen: 'schild', name: 'Tresor', farben: ['#3c5a8a', '#1d3557'], ton: ['#a9cff2', '#c9e2f7', '#dcedf5', '#0b3154', '#2f6ea8', '#e4eef7'] };
 DEUTER.push(einkaufDeuter, notizDeuter);
 
 ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1><form class="suche" data-form="schnell">${ic('stift')}<input name="q" placeholder="Schreiben oder sprechen" aria-label="Festhalten" autocomplete="off" enterkeyhint="done"><button type="button" class="suchknopf" data-a="sprechen" aria-label="Sprechen">${ic('mikro')}</button><button class="knopf">Notieren</button></form>
@@ -67,7 +69,7 @@ const umgezogen = await umziehen(); buehne.zeig(); mikStellen(); griffStellen();
 beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fensterOffen() && !$('#main :is(input,textarea,[contenteditable]):focus')) buehne.zeig(); });
 if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.'); else if (umgezogen) toast(`${umgezogen} Zettel aus dem Küchenzettel liegen jetzt bei den Notizen.`);
 setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
-laeuten(toast); setInterval(() => laeuten(toast), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { laeuten(toast); if (!fensterOffen()) kopf(); } });
+abgleichAnfangen().catch((f) => console.warn(f)); laeuten(toast); setInterval(() => laeuten(toast), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { laeuten(toast); if (!fensterOffen()) kopf(); } });
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.Capacitor?.isNativePlatform?.()) {
   const lief = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').catch((f) => console.warn(f));
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (lief) toast('Eine neue Fassung ist da.', 'Jetzt laden', () => location.reload()); });

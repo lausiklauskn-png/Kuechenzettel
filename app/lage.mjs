@@ -13,5 +13,7 @@ export const ANSICHT = {}, TUN = {}, FORMULAR = {}, NACH = {};
 export const KACHELN = [];
 /** Satzdeuter für das Mikrofon, der Reihe nach: (text, ansicht) => Promise<Antwort|''> */
 export const DEUTER = [];
-export async function merke(bereich) { try { await sichere(bereich, Z[bereich]); return true; } catch (f) { console.error(f); toast(/quota/i.test(f?.name) ? 'Der Speicher ist voll. Das wurde nicht gesichert.' : 'Das konnte nicht gesichert werden.'); return false; } }
+/** Wer wissen will, dass hier etwas geändert und gespeichert wurde (der Abgleich): (bereich) => … */
+export const GEMERKT = [];
+export async function merke(bereich) { try { await sichere(bereich, Z[bereich]); for (const f of GEMERKT) f(bereich); return true; } catch (f) { console.error(f); toast(/quota/i.test(f?.name) ? 'Der Speicher ist voll. Das wurde nicht gesichert.' : 'Das konnte nicht gesichert werden.'); return false; } }
 export const buehne = { zeig() {}, geh() {} };
