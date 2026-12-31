@@ -1,7 +1,7 @@
 /* Die bewegliche Werkzeugleiste am Rand (Klaus 31.12.2026: „frei verschiebbar, damit ich … das links schieben kann … oder nach unten oder nach oben“).
  * Breit (ab 1000): sie trägt die Werkzeuge des offenen Bereichs, die feste Leiste links bleibt. Schmal: darunter noch Start, Alle Zettel, Papierkorb, Einstellungen.
  * Drei Zustände: 'zu' (nur der Griff), 'zeichen' (schmal, der Inhalt rückt daneben ein), dazu S.sgWorte: mit Beschriftung, liegt dann über dem Inhalt.
- * Ein Werkzeug trägt seine Knöpfe in LEISTE ein: LEISTE.blatt = () => [Gruppe, …], Gruppe = [{ a: Handlung, i: Zeichen, t: Name, d?: { k: … }, html?, rot? }].
+ * Ein Werkzeug trägt seine Knöpfe in LEISTE ein: LEISTE.blatt = () => [Gruppe, …], Gruppe = [{ a: Handlung, i: Zeichen, t: Name, d?: { k: … }, html?, rot?, an? (gedrückt), aus? (geht gerade nicht) }].
  * Z.wahl.sg = { breit: { y, links, stand }, schmal: { … } }: je Ansicht getrennt gemerkt; y = oberer Rand, von der Kopfleiste (0) bis unten (1). Ist die Leiste dafür zu lang, rückt sie hinauf. */
 import { $, esc, ic } from './basis.mjs';
 import { Z, S, TUN, LEISTE, buehne, merke } from './lage.mjs';
@@ -12,7 +12,7 @@ const lage = () => ({ y: null, links: false, stand: 'zeichen', ...(!breit() && Z
 const setze = (d) => { Z.wahl.sg = { ...Z.wahl.sg, [art()]: { ...lage(), ...d } }; };
 /** 'weg' (breit ohne eigene Werkzeuge), 'zu', 'zeichen' oder 'worte' */
 function stand() { const w = gruppen().length > 0; if (!w) return breit() ? 'weg' : S.sgWorte ? 'worte' : 'zu'; const l = lage().stand; return l === 'zu' ? 'zu' : S.sgWorte ? 'worte' : 'zeichen'; }
-const knopf = (x) => `<button type="button" class="sgw${x.rot ? ' rot' : ''}" data-a="${x.a}" ${Object.entries(x.d || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} aria-label="${esc(x.t)}" title="${esc(x.t)}" ${x.an === undefined ? '' : `aria-pressed="${x.an}"`} ${x.hier ? 'aria-current="page"' : ''}>${x.html || ic(x.i)}<span>${esc(x.t)}</span></button>`;
+const knopf = (x) => `<button type="button" class="sgw${x.rot ? ' rot' : ''}" data-a="${x.a}" ${Object.entries(x.d || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} aria-label="${esc(x.t)}" title="${esc(x.t)}" ${x.an === undefined ? '' : `aria-pressed="${x.an}"`} ${x.hier ? 'aria-current="page"' : ''} ${x.aus ? 'disabled' : ''}>${x.html || ic(x.i)}<span>${esc(x.t)}</span></button>`;
 
 /** Zeichnet die Leiste und stellt sie an ihren Ort. */
 export function leisteRand() {

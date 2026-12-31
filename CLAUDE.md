@@ -25,11 +25,12 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/groesse.mjs`, `assets/tor.js` | A··A: Größe der ganzen App (`nb_schrift`; Android und Handy über `viewport`, Windows über den Zoom des Fensters, PC-Browser nur die Schrift) und Ansicht des Notizblatts |
 | `app/seitenleiste.mjs` | die bewegliche Werkzeugleiste am Rand; ein Werkzeug trägt seine Knöpfe in `LEISTE` ein. Bilder: `docs/vorschau/leisten/` (`node tools/leisten-bilder.mjs <ordner>`) |
 | `app/einlesen.mjs`, `eingang.mjs` | Art einer Datei an den ersten Bytes, Webseiten als Text; was andere Android-Apps teilen |
-| `app/update.mjs`, `paket/android/java-update/`, `update-ziel.json` | Fassung und Update-Fähnchen im Kopf; Android-Baustein byte-gleich aus dem Datei-Organizer. ⛔ nie hier ändern. Einrichten: [`docs/UPDATES.md`](docs/UPDATES.md) |
+| `app/update.mjs`, `paket/android/java-update/`, `update-ziel.json` | Fassung und Update-Fähnchen im Kopf; Android-Baustein byte-gleich aus dem Datei-Organizer. ⛔ nie hier ändern. Windows: `paket/windows/src-tauri/src/update.rs`, derselbe Schlüssel. Einrichten: [`docs/UPDATES.md`](docs/UPDATES.md) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
+| `app/markieren.mjs` | Marker, Unterstreichen, Malen, Radieren, Kopieren, Notizen auf dem Notizblatt (`b.mk`). Rechnung und PDF-Anmerkungen aus `vendor/markieren/` (Workflow PDF Pro). Bilder: `docs/vorschau/markieren/` (`node tools/markieren-bilder.mjs <ordner>`) |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
 | `app/geraet.mjs`, `kalender-geraet.mjs`, `paket/` | was die Android- und Windows-App mehr kann; Hüllen und Bau: [`docs/APK-UND-WINDOWS.md`](docs/APK-UND-WINDOWS.md). Das Android-Projekt entsteht bei jedem Bau neu, geändert wird `paket/android.mjs` |
-| `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf>`. ⛔ nie hier ändern |
+| `vendor/` | Scanner, Texterkennung, PDF, Schrift: byte-gleich aus Workflow-PDF und Workflow-PDF-Pro, neu ziehen mit `node tools/vendor-holen.mjs <workflow-pdf> <workflow-pdf-pro>`. ⛔ nie hier ändern |
 | `kern/` | Küchen-Kern aus Mein-Rezeptbuch (byte-gleich) und Haushaltsbuch der Privaten Akte (`haushalt/`, nur ohne Typen). ⛔ nie hier ändern, neu ziehen mit `node tools/kern-holen.mjs <rezeptbuch> <private-akte>`; Prüfsummen in `kern/HERKUNFT.json` |
 | `assets/akte.css`, `app/zeichen-akte.mjs` | aus der Privaten Akte, erzeugt mit `node tools/akte-stil.mjs <pfad>`. ⛔ nie von Hand; nach neuen Klassen neu erzeugen |
 | `assets/app.css` | nur was die Private Akte nicht hat |
@@ -56,6 +57,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   Einstellungen (statt ⟳ in der Kopfleiste). Neue Dateien trägt `node tools/vorrat.mjs` in `sw.js` ein; `tests/rechnen.test.mjs` merkt es.
 - **Rezeptbuch und Mixarium im selben Browser:** der Notizblock liest deren Speicher (`KuechenKern-…`) nur, weil alle Apps unter derselben Adresse liegen, und legt ihn nie an.
 - **Notizblatt:** Schriftgrößen nur in `cqw` und nur Noto Sans; die PDF übernimmt die Zeilen, wie der Browser sie umbricht (`ausmessen`). Ein `px` darin, und Ausgabe und Blatt laufen auseinander.
+- **Markierungen:** wer `s.t` eines Stücks ändert, ruft `M.textNeu` (die Marke hängt an den Zeichen); wer ein Stück entfernt, `M.mitStueck`. Die Fläche `.mkf` unter dem Finger nie neu anlegen, sonst reißt der Zug ab.
 - **Schriftgrößen in `rem`** (`node tools/rem.mjs` stellt um, `npm test` merkt es). Die Android-App vergrößert nicht selbst (`setTextZoom(100)`), sondern sagt der Seite die Systemschrift; sonst verrutscht der Umbruch auf dem Notizblatt. Der Kalender hängt nur an A··A (`--aa`): Klaus will ihn so groß wie in der Privaten Akte. Alles muss bei 145 % und A··A 150 % passen (`tests/schrift.test.mjs`, `groesse.test.mjs`).
 - **Nichts darf die Oberfläche länger als eine halbe Sekunde anhalten:** langer Text wird je Blatt gemessen (`aufteilen`), gespeichert erst, wenn alles fertig ist. Was nach einem `await` etwas anlegt, bekommt `einmal(…)`.
 - **Werkzeuge gehören in die Leiste am Rand,** nie als Kasten über den Inhalt (Klaus 2026-12-31). Nur mit Zeichen verdeckt sie nichts: `main` rückt ein (`body[data-sg]`).

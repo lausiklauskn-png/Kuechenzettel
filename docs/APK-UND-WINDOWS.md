@@ -6,13 +6,13 @@ Beide Apps enthalten dieselbe Seite wie die PWA. Gebaut wird auf GitHub, unter �
 |---|---|
 | `Android-App` | Prüf-APK (`….debug`), im Emulator gestartet. Der Schlüssel ist jedes Mal ein anderer: eine neue Prüf-APK lässt sich nicht über die alte installieren. Vorher eine Sicherung speichern |
 | `Android-App signiert` | APK mit festem Schlüssel, Updates behalten die Zettel. Nur von Hand, nur von `main` |
-| `Windows-App` | Installer ohne Signatur. Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“) |
+| `Windows-App` | Installer ohne Signatur. Windows warnt beim ersten Start („Weitere Informationen“, „Trotzdem ausführen“). Mit `veroeffentlichen` = `ja` kommt es zum Release und auf den Update-Server |
 
 ## Der feste Schlüssel
 
 Einmal einrichten, Schritt für Schritt: [`SIGNIERUNG.md`](SIGNIERUNG.md).
 
-Updates der Android-App: [`UPDATES.md`](UPDATES.md).
+Updates beider Apps und das Veröffentlichen: [`UPDATES.md`](UPDATES.md).
 
 ## Was fest bleibt
 

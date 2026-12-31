@@ -2,11 +2,17 @@
 import { skript, leinwand } from './scan.mjs';
 const V = new URL('../vendor/', import.meta.url).href;
 /* ---------- PDF lesen ---------- */
-/** Jede Seite als Leinwand mit ihrem Text. seite(canvas, text, nr, gesamt) wird der Reihe nach gerufen; gibt sie false zurück, ist Schluss. */
+/** Die Textstücke einer Seite mit Rahmen, zum Markieren: [Text, x, y, Breite, Höhe, Ecken?] in % der Seite; Ecken nur bei schiefer Schrift */
+function lagen(items, v) {
+  const aus = [], r = (n) => Math.round(n * 100) / 100; for (const i of items) { if (!i.str?.trim() || !i.transform || !(i.width > 0)) continue; const [a, b, c, d, e, f] = i.transform, l = Math.hypot(a, b) || 1, h = Math.hypot(c, d) || 1, g = i.height || h, p = (u, o) => { const [x, y] = v.convertToViewportPoint(e + a / l * u + c / h * o, f + b / l * u + d / h * o); return [x / v.width * 100, y / v.height * 100]; };
+    const k = [p(0, g * 0.82), p(i.width, g * 0.82), p(i.width, -g * 0.22), p(0, -g * 0.22)], xs = k.map((q) => q[0]), ys = k.map((q) => q[1]), x = Math.min(...xs), y = Math.min(...ys), schief = Math.abs(k[1][1] - k[0][1]) > 0.15 && Math.abs(k[1][0] - k[0][0]) > Math.abs(k[1][1] - k[0][1]); aus.push([i.str, r(x), r(y), r(Math.max(...xs) - x), r(Math.max(...ys) - y), ...(schief ? [k.flat().map(r)] : [])]); }
+  return aus;
+}
+/** Jede Seite als Leinwand mit ihrem Text. seite(canvas, text, nr, gesamt, stuecke) wird der Reihe nach gerufen; gibt sie false zurück, ist Schluss. */
 export async function pdfLesen(bytes, seite) {
   await skript('pdfjs/pdf.min.js'); const L = window.pdfjsLib; L.GlobalWorkerOptions.workerSrc = V + 'pdfjs/pdf.worker.min.js'; const auftrag = L.getDocument({ data: bytes, isEvalSupported: false }), pdf = await auftrag.promise;
   try { for (let n = 1; n <= pdf.numPages; n++) { const p = await pdf.getPage(n), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(3, 1600 / Math.max(v0.width, v0.height)) }), c = leinwand(v.width, v.height), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await p.render({ canvasContext: x, viewport: v }).promise;
-    const t = await p.getTextContent(); let text = ''; for (const i of t.items) text += i.str + (i.hasEOL ? '\n' : ''); if (await seite(c, text.replace(/[ \t]+\n/g, '\n').trim(), n, pdf.numPages) === false) { p.cleanup(); break; } p.cleanup(); } } finally { auftrag.destroy(); }
+    const t = await p.getTextContent(); let text = ''; for (const i of t.items) text += i.str + (i.hasEOL ? '\n' : ''); if (await seite(c, text.replace(/[ \t]+\n/g, '\n').trim(), n, pdf.numPages, lagen(t.items, v)) === false) { p.cleanup(); break; } p.cleanup(); } } finally { auftrag.destroy(); }
 }
 /* ---------- Word lesen ---------- */
 async function entpacken(bytes) {

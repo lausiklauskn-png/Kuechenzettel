@@ -1,1 +1,1 @@
-{ "$schema": "../gen/schemas/desktop-schema.json", "identifier": "default", "description": "Die Seite bekommt keinen Zugriff auf Befehle des Rechners, nur die eigene Vergrößerung (A··A)", "windows": ["main"], "permissions": ["core:webview:allow-set-webview-zoom"] }
+{ "$schema": "../gen/schemas/desktop-schema.json", "identifier": "default", "description": "Die Seite bekommt keinen Zugriff auf Befehle des Rechners, nur die eigene Vergrößerung (A··A). Dazu kommen die drei Update-Befehle aus main.rs", "windows": ["main"], "permissions": ["core:webview:allow-set-webview-zoom"] }

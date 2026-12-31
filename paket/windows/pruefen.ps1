@@ -15,6 +15,11 @@ try {
   # Hat die Seite ihren Speicher angelegt? Dann ist sie wirklich gelaufen, nicht nur das Fenster.
   $ort = Join-Path $env:LOCALAPPDATA 'de.familyprojekt.notizblock'; for ($i = 0; $i -lt 20; $i++) { $db = Get-ChildItem $ort -Recurse -Force -Directory -Filter '*tauri.localhost*.indexeddb.leveldb' -ErrorAction SilentlyContinue; if ($db) { break }; Start-Sleep -Seconds 1 }
   if (!$db) { Get-ChildItem $env:LOCALAPPDATA -Force | Select-Object Name | Out-Host; Get-ChildItem $ort -Recurse -Force -Directory -Depth 4 -ErrorAction SilentlyContinue | Select-Object FullName | Out-Host; throw 'Die Seite hat keinen Speicher angelegt.' }
+  # Das Update: dasselbe Setup noch einmal so, wie die App es startet (main.rs). Es muss von selbst durchlaufen und die App wieder öffnen; ihr Speicher bleibt.
+  Get-Process notizblock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2; $u = Start-Process -FilePath $setup -ArgumentList '/P', '/R', '/UPDATE' -PassThru
+  if (!$u.WaitForExit(180000)) { $u | Stop-Process -Force; throw 'Das Update blieb hängen.' }; if ($u.ExitCode -ne 0) { throw 'Das Update schlug fehl.' }
+  for ($i = 0; $i -lt 40; $i++) { $neu = Get-Process notizblock -ErrorAction SilentlyContinue; if ($neu) { break }; Start-Sleep -Milliseconds 500 }; if (!$neu) { throw 'Nach dem Update kam die App nicht wieder.' }
+  if (!(Test-Path $db.FullName)) { throw 'Das Update nahm den Speicher mit.' }; Start-Sleep -Seconds 3
 } finally { Get-Process notizblock -ErrorAction SilentlyContinue | Stop-Process -Force }
 Start-Sleep -Seconds 2; Lauf (Join-Path $ordner 'uninstall.exe')
-Write-Output 'Installieren, starten, entfernen: in Ordnung'
+Write-Output 'Installieren, starten, darüber erneuern, entfernen: in Ordnung'

@@ -1,0 +1,14 @@
+/* Bilder vom Markieren für die Durchsicht, in drei Breiten: vorher, mit offenen Werkzeugen, die kleine Leiste, eine Notiz. Lauf: node tools/markieren-bilder.mjs <ordner> */
+import { mkdirSync } from "node:fs"; import { starten } from "../tests/_browser.mjs";
+const ORT = process.argv[2]; if (!ORT) { console.error("Ordner fehlt."); process.exit(1); } mkdirSync(ORT, { recursive: true });
+const { browser, basis, ende } = await starten();
+for (const [w, h] of [[1270, 860], [635, 900], [390, 844]]) {
+  const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 700 ? 2 : 1, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block" }), p = await c.newPage(); await p.goto(basis); await p.waitForFunction(() => window.__nb);
+  await p.evaluate(() => {
+    const t = "Zuerst das Wasser abstellen und die Leitung entleeren. Danach Holzbretter für das Dach messen und bei Hage Baumarkt kaufen, dazu Schrauben und eine Rolle Dachpappe.\nAm Samstag dichten wir die Fenster ab, bitte warme Sachen mitbringen.", s = (a) => [t.indexOf(a), t.indexOf(a) + a.length], m = (id, a, f, x, n) => { const [von, bis] = s(x); return { id, a, f, st: "s", von, bis, ...(n ? { n } : {}) }; }, bogen = [], haken = [34, 70, 38, 76, 48, 60]; for (let i = 0; i <= 60; i++) bogen.push(+(66 + 13 * Math.cos(i / 9.4)).toFixed(1), +(62 + 8 * Math.sin(i / 9.4)).toFixed(1));
+    __nb.Z.blaetter = [{ id: "b", neu: 1, geaendert: 1, st: [{ id: "k", a: "t", x: 7, y: 6, b: 86, t: "Laube winterfest machen" }, { id: "s", a: "t", x: 7, y: 14, b: 86, t }, { id: "z", a: "t", x: 58, y: 42.6, b: 30, t: "Leiter!" }], mk: [m("1", "m", "Gelb", "Wasser abstellen", "Haupthahn im Keller"), m("2", "m", "Grün", "Holzbretter für das Dach"), m("3", "u", "Rosa", "Schrauben und eine Rolle Dachpappe"), m("4", "m", "Blau", "Samstag"), { id: "5", a: "z", f: "#c62828", d: 0.8, p: bogen }, { id: "6", a: "z", f: "#15803d", d: 1.7, p: haken }, { id: "7", a: "n", f: "Orange", x: 25, y: 66, n: "Schlüssel liegt bei Oma" }] }]; __nb.S.blatt = "b"; __nb.buehne.geh("blatt");
+  });
+  const bild = async (n) => { await p.waitForTimeout(250); await p.screenshot({ path: `${ORT}/${n}-${w}.png` }); }; await p.waitForSelector(".mkn"); await bild("1-blatt"); await p.click("[data-a=markieren]"); await p.waitForSelector(".mkf"); await p.click("[data-a=mkwerk][data-w=m]"); await bild("2-marker"); await p.click("[data-a=mkwerk][data-w=z]"); await bild("3-malen"); await p.click("[data-a=mkwerk][data-w=m]");
+  const r = await p.locator('[data-mk="2"]').first().boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await bild("4-antippen"); await p.keyboard.press("Escape"); const n = await p.locator('.mkn[data-id="1"]').boundingBox(); await p.mouse.click(n.x + n.width / 2, n.y + n.height / 2); await bild("5-notiz"); await c.close();
+}
+await browser.close(); ende();

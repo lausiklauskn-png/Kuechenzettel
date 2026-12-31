@@ -2,6 +2,8 @@
 export const android = () => !!globalThis.Capacitor?.isNativePlatform?.();
 /** Als App installiert (APK oder Windows): kein Vorrat des Browsers, kein Installieren-Knopf. */
 export const alsPaket = () => android() || !!globalThis.__TAURI_INTERNALS__;
+/** Ein Befehl an die Windows-Hülle (paket/windows/src-tauri/src/main.rs) */
+export const windows = (befehl, d) => globalThis.__TAURI_INTERNALS__.invoke(befehl, d);
 export const plugin = (name) => (android() && globalThis.Capacitor.Plugins?.[name]) || null;
 const b64 = (blob) => new Promise((gut, schlecht) => { const r = new FileReader(); r.onload = () => gut(String(r.result).split(',')[1] || ''); r.onerror = () => schlecht(r.error); r.readAsDataURL(blob); });
 /** Android: Speichern-Dialog. → Name der Datei, '' = abgebrochen, null = geht hier nicht */

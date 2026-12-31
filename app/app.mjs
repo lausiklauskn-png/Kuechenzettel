@@ -25,6 +25,7 @@ import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
 import { eingangAn } from './eingang.mjs';
 import { umziehen } from './umzug.mjs';
+import { fertig as markierenFertig } from './markieren.mjs';
 import { alsPaket } from './geraet.mjs';
 import { abgleichen as kalenderAbgleichen, amGeraet } from './kalender-geraet.mjs';
 
@@ -47,7 +48,7 @@ addEventListener('popstate', (e) => { zu(); hoerAuf(); randNeu(); S.kvoll = fals
 /* ---------- Tippen ---------- */
 document.addEventListener('click', (ev) => { if (ev.target.classList.contains('schleier') || ev.target.classList.contains('menuefl')) return zu(); const e = ev.target.closest('[data-a]'); if (e && TUN[e.dataset.a]) TUN[e.dataset.a](e, ev); });
 document.addEventListener('submit', (ev) => { const f = FORMULAR[ev.target.dataset.form]; if (!f) return; ev.preventDefault(); f(ev.target); });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (fensterOffen()) zu(); else randZu(); } if (ev.target.id === 'stext' && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); TUN.sok(); } if (ev.target.id === 'ntext' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) TUN.nok();
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (fensterOffen()) zu(); else if (!randZu()) markierenFertig(); } if (ev.target.id === 'stext' && ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); TUN.sok(); } if (ev.target.id === 'ntext' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) TUN.nok();
   if (ev.key === 'Tab' && $('.fenster')) { const l = $$('.fenster :is(button,input,select,textarea,a[href],[contenteditable])').filter((x) => x.offsetParent && !x.disabled), a = l[0], z = l.at(-1); if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } } });
 
 /* ---------- Ziehen: Leiste, Mikrofon, Seitengriff, Zeilen ---------- */
@@ -82,5 +83,5 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()
 document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten(); eingangAn();
 if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
-window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (randZu()) return true; if (S.ansicht === 'start') return false; history.back(); return true; };
+window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (randZu() || markierenFertig()) return true; if (S.ansicht === 'start') return false; history.back(); return true; };
 window.__nb = { Z, S, buehne, verarbeite, sprechFenster };
