@@ -58,6 +58,8 @@ document.addEventListener('pointerdown', (ev) => {
   for (const f of ZIEHEN) if (f(ev, zug)) return;
 });
 addEventListener('resize', () => { mikStellen(); griffStellen(); });
+/* Die Seitenleiste beginnt genau unter der Kopfleiste. Deren Höhe hängt an der Schriftgröße des Geräts und am Update-Fähnchen, darum gemessen und nicht fest. */
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--kopfh', e.target.getBoundingClientRect().height + 'px')).observe($('#kopf'));
 TUN.griff = () => { $('#sgk').hidden = !$('#sgk').hidden; };
 
 /* ---------- Start ---------- */

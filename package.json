@@ -1,11 +1,11 @@
 {
   "name": "notizblock",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "type": "module",
   "description": "Notizblock: Notizen, Kalender, Einkaufszettel (vorher Küchenzettel).",
   "scripts": {
-    "test": "node tools/drift-guard.mjs && node tests/comm-core.test.mjs && node tests/rechnen.test.mjs && node tests/update-server.mjs && node tools/vorrat.mjs --pruefen",
+    "test": "node tools/drift-guard.mjs && node tests/comm-core.test.mjs && node tests/rechnen.test.mjs && node tests/update-server.mjs && node tests/paket.test.mjs && node tools/vorrat.mjs --pruefen",
     "test:browser": "node tests/alle-browser.mjs",
     "gegenprobe": "node tests/gegenprobe_app.mjs && node tests/gegenprobe_knoten.mjs",
     "drift": "node tools/drift-guard.mjs",

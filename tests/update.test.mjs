@@ -2,7 +2,7 @@
  * Lauf: node tests/update.test.mjs · GEGEN=1… nimmt je eine Zusicherung weg. */
 import { starten } from "./_browser.mjs";
 const GEGEN = process.env.GEGEN || ""; let gut = 0, rot = 0; const ok = (b, t, x = "") => { if (b) gut++; else { rot++; console.error("  ✗ " + t, x); } };
-const STELLEN = { 1: ["app/update.mjs", "|| !teile(v)) throw fehler('server')", ") return ''"], 2: ["app/update.mjs", "internetAn() && !u.stand", "!u.stand"], 3: ["app/update.mjs", "(u.lauf ||= fragen()", "(u.lauf = fragen()"], 4: ["app/update.mjs", "neuer(v, FASSUNG) ? v : ''", "''"] };
+const STELLEN = { 1: ["app/update.mjs", "|| !teile(v)) throw fehler('server')", ") return ''"], 2: ["app/update.mjs", "internetAn() && !u.stand", "!u.stand"], 3: ["app/update.mjs", "(u.lauf ||= fragen()", "(u.lauf = fragen()"], 4: ["app/update.mjs", "neuer(v, FASSUNG) ? v : ''", "''"], 5: ["app/app.mjs", "setProperty('--kopfh'", "setProperty('--weg'"] };
 const { browser, basis, ende } = await starten({ netz: false });
 async function neu({ an = {}, vorher, ...opt } = {}) {
   const c = await browser.newContext({ viewport: { width: 1000, height: 800 }, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block", ...opt }), p = await c.newPage(); p.setDefaultTimeout(GEGEN ? 5000 : 15000); p.fehler = []; p.on("pageerror", (e) => p.fehler.push(e.message));
@@ -38,6 +38,11 @@ try { await alleTeile([
   })(),
   (async () => { /* Platz im Kopf, auch mit langer Nummer */
     for (const w of [320, 360, 412, 700, 820, 1000]) for (const k of ["aus", "an"]) { const m = await neu({ viewport: { width: w, height: 700 }, an: { nb_knoten: k } }); await m.evaluate(() => { const f = document.querySelector("#update-fahne"); f.hidden = false; f.textContent = "Update 10.10.10"; }); const r = await m.evaluate(() => { const l = [...document.querySelectorAll("#fassung,#update-fahne,.logoknopf,#kopfknoepfe > *,#werkleiste .werk")].filter((e) => e.offsetWidth).map((e) => ({ id: e.id || e.className, r: e.getBoundingClientRect() })), aus = l.filter((x) => x.r.left < 0 || x.r.right > innerWidth + 0.5).map((x) => x.id), uber = []; for (const a of l) if (/fassung|update/.test(a.id)) for (const b of l) if (a !== b && a.r.left < b.r.right - 0.5 && a.r.right > b.r.left + 0.5 && a.r.top < b.r.bottom - 0.5 && a.r.bottom > b.r.top + 0.5) uber.push(a.id + "/" + b.id); return { aus, uber, da: document.querySelector("#fassung").offsetWidth > 20 && document.querySelector("#update-fahne").offsetWidth > 40, hoch: document.querySelector("#kopf").offsetHeight }; }); ok(!r.aus.length && !r.uber.length && r.da, `Kopf mit Fähnchen passt bei ${w} px, Knoten ${k}`, JSON.stringify(r)); await m.context().close(); }
+  })(),
+  (async () => { /* Keine Stufe zwischen Kopfleiste und Seitenleiste, auch mit Fähnchen und großer Schrift am Gerät (gestellt: Text um die Hälfte größer, wie es Android in Apps tut) */
+    const m = await neu({ viewport: { width: 1333, height: 800 }, deviceScaleFactor: 1.5 }), mass = () => m.evaluate(async () => { await new Promise((g) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(g, 50)))); const r = (q) => document.querySelector(q).getBoundingClientRect(), k = r("#kopf"), n = r("#nav"); return { hoch: k.height, stufe: Math.abs(n.top - k.bottom), unten: Math.abs(n.bottom - innerHeight) }; });
+    const eng = await mass(); await m.evaluate(() => { const l = [...document.querySelectorAll("#kopf *")].map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]); for (const [e, g] of l) e.style.fontSize = g * 1.5 + "px"; const f = document.querySelector("#update-fahne"); f.hidden = false; f.textContent = "Update 10.10.10"; }); const weit = await mass();
+    ok(weit.hoch > eng.hoch + 4 && [eng, weit].every((x) => x.stufe < 0.6 && x.unten < 0.6), "Kopfleiste und Seitenleiste ohne Stufe", JSON.stringify({ eng, weit })); await m.context().close();
   })(),
 ]); } finally { await browser.close(); ende(); }
 console.log(`Fassung und Update-Fähnchen: ${gut} grün, ${rot} rot`); process.exit(rot ? 1 : 0);

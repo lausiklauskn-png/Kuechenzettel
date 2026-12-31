@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'paket/**', '.github/workflows/windows.yml']
+    paths: ['app/**', 'assets/**', 'kern/**', 'vendor/**', 'modules/**', 'comm-core/**', 'index.html', 'package.json', 'docs/vorschau/logo/**', 'paket/**', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read

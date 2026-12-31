@@ -4,7 +4,7 @@
  * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit der Vorrat der Küchenzettel-Zeit aufgeräumt wird.
  * Relais-Verkehr (WebSocket) und fremde Adressen gehen hier vorbei.
  */
-const CACHE_VERSION = "kuechenzettel-v23";
+const CACHE_VERSION = "kuechenzettel-v24";
 const SHELL = [
   "./",
   "./index.html",

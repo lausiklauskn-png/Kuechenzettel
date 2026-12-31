@@ -70,6 +70,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
   `modules/noble-secp256k1.js` ist dieselbe Datei wie `comm-core/vendor/…` (sha
   `8f3879ca`); 05b holt sie per relativem Import neben sich.
 - **`window.SBKIM_DB_SUFFIX` steht im `<head>`** vor jedem Skript; nie ändern.
+- **Zeichen:** die Apps für Android und Windows tragen das Pro-Zeichen (Farbring), der Browser das weiße; getauscht wird nur beim Bau (`proZeichen` in `paket/web.mjs`), eine geänderte Stelle in `index.html` bricht den Bau ab.
 - Am Handy ist die Kopfleiste knapp; gemessen bei 320, 360 und 1280 px (`tests/knoten.test.mjs`, B10).
 
 ## ⬇ Installieren-Knopf (2026-10-18)
