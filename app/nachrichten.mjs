@@ -1,4 +1,4 @@
-/* Verschlüsselte Nachrichten (comm-core, byte-gleich mit Kochfreunde). Der Teil ist unverändert aus dem Küchenzettel hierher gezogen:
+/* Verschlüsselte Nachrichten (comm-core, byte-gleich mit Kochfreunde). Der Teil ist unverändert aus der ersten Fassung der App:
  * derselbe Schlüssel im localStorage (kz_state_v1), dasselbe Netz. Lädt erst, wenn ihn jemand unter „Einstellungen“ öffnet. */
 import CommCore from "../comm-core/comm-core.js";
 import { toast, esc, fenster, zu, $ } from "./basis.mjs";

@@ -1,6 +1,8 @@
 **🔬 Regel: Forschung nur in Kimhub (Klaus 2026-10-31: „einheitlich alles in Kimhub … in den einzelnen Repos soll keine Forschungseinträge sein“):** jeder Forschungseintrag (Sitzungs-Befunde, Messungen, Stunden-Auswertungen, Forschungsnotizen) kommt nach **Kimhub `forschung/messungen/`**; in diesem Repo werden keine Forschungseinträge geführt und keine Forschungsdateien angelegt. Öffentliche Forschungs**aufgaben** stehen in Sage-Protokol.
 
-# Notizblock (vorher Küchenzettel) — Sitzungs-Anker
+# Notizblock — Sitzungs-Anker
+
+Der alte Name (bis 2026-12-31) soll nirgends mehr zu lesen sein (Klaus). `kuechenzettel` lebt nur in Kennungen weiter, an denen Daten hängen: Schublade, Vorrat, `kz_…`, `backupPrefix`. Die nie ändern. In den Märkten heißt die Karte `eigen-notizblock`.
 
 Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Etappen: [`docs/BRIEF_NOTIZBLOCK-BAU.md`](docs/BRIEF_NOTIZBLOCK-BAU.md),
 Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
@@ -50,8 +52,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 
 ## Was hier leicht kaputtgeht
 
-- **Alte Daten bleiben liegen:** `kz_recipes` und `kz_state_v1` im localStorage nie löschen. Eigene Rezept-Zettel kommen einmal als Notizen
-  herüber (`app/umzug.mjs`).
+- **Alte Einträge im Browser bleiben liegen:** `kz_state_v1` ist der Schlüssel der verschlüsselten Nachrichten, `kz_recipes` liest niemand mehr. Beide nie löschen.
 - **Nichts Erfundenes:** ein Termin ohne gesagten Tag bekommt keinen, die App fragt. Was noch nicht gebaut ist, hat keinen Knopf.
 - **Vorrat = eine Fassung** (Abweichung von NETZWEIT § 3b „Seiten Netz-zuerst“, mit Grund): `app/` und `kern/` holen sich gegenseitig ohne `?v=`,
   Netz-zuerst mischte zwei Fassungen. Darum alles aus dem Vorrat, dazu das Update-Fähnchen neben der Fassung und „Updates“ in den

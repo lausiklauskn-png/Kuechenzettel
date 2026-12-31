@@ -3,6 +3,8 @@
 set -euo pipefail
 P=de.familyprojekt.notizblock.debug; mkdir -p bilder
 adb install -r ausgabe/*.apk; adb shell settings put global notizblock_probe 1
+# Meldungen von Android über andere Apps („Pixel Launcher isn't responding“ auf dem langsamen Baurechner) legen sich sonst über den Notizblock. Abstürze der App selbst findet die letzte Zeile im Protokoll.
+adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 bild() { adb exec-out screencap -p > "bilder/$1.png"; }
 # Immer frisch: das alte Abbild kommt vorher weg. Gelingt kein neues, ist nichts zu sehen (nie das von vorhin).
 sicht() { adb shell rm -f /sdcard/s.xml; adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out 'cat /sdcard/s.xml 2>/dev/null' || true; }

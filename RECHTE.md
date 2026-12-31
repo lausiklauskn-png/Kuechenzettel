@@ -1,4 +1,4 @@
-# Rechte und Urheberschaft — Küchenzettel
+# Rechte und Urheberschaft — Notizblock
 
 **Rechteinhaber:** Klaus Nitzsche. **Stand:** 2026-08-16.
 

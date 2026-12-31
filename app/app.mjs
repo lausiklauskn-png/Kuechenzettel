@@ -24,7 +24,6 @@ import { kopf, laeuten, leistePassen } from './kopf.mjs';
 import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
 import { eingangAn } from './eingang.mjs';
-import { umziehen } from './umzug.mjs';
 import { fertig as markierenFertig } from './markieren.mjs';
 import { wahlFertig, rahmenZiehen } from './notizen-ordnen.mjs';
 import { alsPaket } from './geraet.mjs';
@@ -72,9 +71,9 @@ const kopfMass = new ResizeObserver(() => { leistePassen(); document.documentEle
 const BEREICHE = Object.keys(Z);
 export async function bereichLesen(b) { const w = await lies('stand', b); if (w === undefined) return; Z[b] = b === 'wahl' ? { ...Z.wahl, ...w } : w; }
 const dauerhaft = await oeffnen(); for (const b of BEREICHE) await bereichLesen(b);
-const umgezogen = await umziehen(), her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.entwurf) entwurf(her.entwurf); mikStellen(); history.replaceState({ z: S.ansicht }, '');
+const her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.entwurf) entwurf(her.entwurf); mikStellen(); history.replaceState({ z: S.ansicht }, '');
 beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fensterOffen() && !$('#main :is(input,textarea,[contenteditable]):focus')) buehne.zeig(); });
-if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.'); else if (umgezogen) toast(`${umgezogen} Zettel aus dem Küchenzettel liegen jetzt bei den Notizen.`);
+if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.');
 setTimeout(vorbereiten, 5000); setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
 abgleichAnfangen().catch((f) => console.warn(f)); laeuten(toast); setInterval(() => laeuten(toast), 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { laeuten(toast); if (!fensterOffen()) kopf(); } });
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()) {

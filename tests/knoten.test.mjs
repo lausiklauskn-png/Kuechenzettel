@@ -1,5 +1,5 @@
 /*
- * Knoten-Probe (Küchenzettel) — der SBKIM-Andock (Sammel-Brief 2026-10-15, Schritt 4b).
+ * Knoten-Probe (Notizblock) — der SBKIM-Andock (Sammel-Brief 2026-10-15, Schritt 4b).
  *
  * Teil 1 ohne Browser: 13 Module byte-gleich mit Sage, Schublade im <head>,
  * Kette, 05b getrennt, Vorrat, Identität ohne Nutzerdaten.
@@ -87,7 +87,7 @@ console.log("── Teil 1 · ohne Browser");
   const d = String(W.domainDescription || "");
   ok("K20 Beschreibung beginnt mit dem eigenen Namen und nennt Zweck, SBKIM, Mycel, Sage-Protokol, Knoten", d.startsWith("Notizblock") && ["ZWECK", "SBKIM", "Mycel", "Sage-Protokol", "Knoten"].every((w) => d.includes(w)));
   ok("K21 Beschreibung trägt keine Mailadresse, keine Anschrift, keine Telefonnummer", !/@|\d{5}\s|\+?\d[\d ]{7,}/.test(d));
-  ok("K22 Endpunkt ist die eigene Adresse", W.endpoint === "https://lausiklauskn-png.github.io/Kuechenzettel/" && W.nodeName === "Notizblock");
+  ok("K22 Endpunkt ist die eigene Adresse", W.endpoint === "https://lausiklauskn-png.github.io/Notizblock/" && W.nodeName === "Notizblock");
 }
 
 let pw;
