@@ -1,5 +1,7 @@
 /* ---- Notizblock: nur was die Private Akte nicht hat ---- */
-body::before{background-image:url(bilder/wasserzeichen.webp)!important;opacity:.13!important}
+body::before{background-image:url(bilder/wasserzeichen.webp)!important;opacity:.1!important}
+/* Etwas dunkler als in der Akte: Text liegt auf dem großen Buch, dort sonst nur 3,9 : 1 */
+:root{--muted:#4e5e70}
 .app{padding-bottom:96px!important}
 main{padding-bottom:110px}
 .kopf{transition:background .3s}
