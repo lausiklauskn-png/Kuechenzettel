@@ -80,11 +80,44 @@ function unendlich(eltern, pos, m, mat) { // feine geprägte ∞ auf dem Deckel
   return netz(g, mat, eltern, pos);
 }
 
+
+// Deckel: blasser Aquarellton + echtes Zeichen der Privaten Akte als geprägtes, leicht verlaufenes Muster
+const TOENE = { hell: ['#bcdcf9', '#d3ecfb', '#e3f5f6', '#c4efe9'], mittel: ['#8fc3f5', '#b4dcf9', '#cdeff4', '#9fe6de'], zart: ['#d9eafb', '#ecf6fd', '#f3fbfa', '#daf5f0'] };
+async function deckelMitLogo(W, H, ton = 'hell', breite = .8, n = 1024) {
+  const bild = new Image(); bild.src = './pa-motiv.png'; await bild.decode();
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), t = TOENE[ton];
+  const gr = g.createLinearGradient(0, n, n, 0); t.forEach((f, i) => gr.addColorStop(i / (t.length - 1), f)); g.fillStyle = gr; g.fillRect(0, 0, n, n);
+  // dunklerer, „zusammengelaufener“ Rand wie bei Aquarell – hebt das Buch auf Weiß ab
+  const rd = g.createRadialGradient(n / 2, n / 2, n * .38, n / 2, n / 2, n * .74); rd.addColorStop(0, 'rgba(40,120,225,0)'); rd.addColorStop(1, 'rgba(40,120,225,.55)'); g.fillStyle = rd; g.fillRect(0, 0, n, n);
+  const bw = breite * n, bh = bw * (bild.height / bild.width) * (W / H), x = (n - bw) / 2 - n * .08, y = (n - bh) / 2 + n * .03;
+  g.filter = `blur(${n * .022}px)`; g.globalAlpha = .55; g.drawImage(bild, x, y, bw, bh);      // verlaufener Hof („Wassereffekt“)
+  // Prägekanten: Licht oben links, Schatten unten rechts
+  const v = n * .0045;
+  g.filter = `brightness(0) invert(1) blur(${n * .002}px)`; g.globalAlpha = .9; g.drawImage(bild, x - v, y - v * 1.2, bw, bh);
+  g.filter = `brightness(0) blur(${n * .003}px)`; g.globalAlpha = .3; g.drawImage(bild, x + v, y + v * 1.2, bw, bh);
+  g.filter = `blur(${n * .0012}px)`; g.globalAlpha = .96; g.drawImage(bild, x, y, bw, bh); g.filter = 'none'; g.globalAlpha = 1;
+  const farbe = new THREE.CanvasTexture(c); farbe.colorSpace = THREE.SRGBColorSpace; farbe.anisotropy = 16;
+  // Höhenkarte für die Prägung: Zeichen erhaben, weiche Kante
+  const h = document.createElement('canvas'); h.width = h.height = n; const k = h.getContext('2d'); k.fillStyle = '#000'; k.fillRect(0, 0, n, n);
+  k.filter = `brightness(0) invert(1) blur(${n * .003}px)`; k.drawImage(bild, x, y, bw, bh);
+  const hoehe = new THREE.CanvasTexture(h); hoehe.anisotropy = 16;
+  return { farbe, hoehe };
+}
+// schlichtes Lesezeichen: kurzes, leicht geschwungenes Seidenband
+function seidenband(eltern, pos, laenge = .75, breite = .3) {
+  const nu = 6, nv = 30, p = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = j / nv, u = i / nu - .5; const kerbe = v > .8 ? (v - .8) / .2 * .16 * (1 - Math.abs(u) * 2) : 0;
+    p.push(u * breite + .1 * v * v * laenge, v * laenge - kerbe * laenge, -.32 * Math.sin(v * 1.9) * laenge); uv.push(i / nu, v); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, c = a + nu + 1; idx.push(a, a + 1, c, a + 1, c + 1, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return netz(g, new THREE.MeshPhysicalMaterial({ map: verlauf([[0, F.orange], [1, F.gold]], 90), roughness: .5, side: THREE.DoubleSide, sheen: .6, sheenColor: new THREE.Color('#ffe0b0') }), eltern, pos);
+}
+
 // ───────── Idee A: geschlossenes Notizbuch, Gummiband, Flammen-Lesezeichen ─────────
-function ideeA(o = {}) {
+async function ideeA(o = {}) {
   const g = new THREE.Group(), W = 3.15, H = 3.9;
-  const deckT = verlauf([[0, '#1444cc'], [.3, '#2c80ec'], [.62, '#72c8f6'], [1, '#34cbc6']], 38);
-  const deck = lack(deckT, { clearcoat: .3, roughness: .5 });
+  const dk = await deckelMitLogo(W, H, o.ton ?? 'mittel', o.logobreite ?? .7);
+  const deck = lack(dk.farbe, { clearcoat: .25, roughness: .55, bumpMap: dk.hoehe, bumpScale: o.praegung ?? 14 });
   netz(platte(W, H, .26, .1), lack(verlauf([[0, '#1640b8'], [1, F.petrol]], 38)), g, [0, 0, -.3]);
   const seiten = new RoundedBoxGeometry(W - .3, H - .22, .5, 4, .05); flachUV(seiten, 'x', 'z');
   netz(seiten, papierM(linien(512, 46, 'rgba(110,140,180,.5)', true)), g, [0, 0, 0]);
@@ -94,8 +127,8 @@ function ideeA(o = {}) {
   // Gummiband
   const band = new RoundedBoxGeometry(.24, H + .07, .78, 4, .035); flachUV(band, 'x', 'y');
   netz(band, new THREE.MeshPhysicalMaterial({ map: verlauf([[0, F.orange], [1, F.gold]], 80), roughness: .5, clearcoat: .3 }), g, [.92, 0, 0]);
-  if (o.zeichen !== false) unendlich(g, [-.28, -.95, .365], .52, new THREE.MeshPhysicalMaterial({ color: '#eaf8ff', roughness: .2, clearcoat: 1, transparent: true, opacity: .92 }));
-  flamme(g, [-.5, H / 2 - .35, 0], .9, .15);
+  const lz = o.lesezeichen ?? 'band';
+  if (lz === 'flamme') flamme(g, [-.5, H / 2 - .35, 0], .9, .15); else if (lz === 'band') seidenband(g, [-.55, H / 2 - .12, .02]);
   // Klaus: lehnt leicht nach HINTEN (Oberkante vom Betrachter weg). Erst drehen, dann um die waagerechte Bildachse kippen: so wandert die Oberkante gerade nach hinten, ohne seitliche Schieflage
   g.rotation.order = 'XYZ'; g.rotation.set(-(o.kipp ?? 12) * Math.PI / 180, -(o.dreh ?? 19) * Math.PI / 180, 0);
   return g;
@@ -156,7 +189,7 @@ export async function rendern(idee, n = 2048, opt = {}) {
   Object.assign(sonne.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); sz.add(sonne);
   const kante = new THREE.DirectionalLight('#9fe9ff', 1.3); kante.position.set(6, 2, -4); sz.add(kante);
   const warm = new THREE.DirectionalLight('#ffd0a0', .5); warm.position.set(5, -3, 6); sz.add(warm);
-  const obj = ({ a: ideeA, b: ideeB, c: ideeC })[idee](opt);
+  const obj = await ({ a: ideeA, b: ideeB, c: ideeC })[idee](opt);
   const kiste = new THREE.Box3().setFromObject(obj), mitte = kiste.getCenter(new THREE.Vector3());
   obj.position.sub(mitte); sz.add(obj);
   r.render(sz, kam);

@@ -1,10 +1,11 @@
 # Nachbearbeitung: Farbintensität an das Logo der Privaten Akte angleichen, weiche Aquarell-Lasur, Standschatten.
 import numpy as np; from PIL import Image, ImageFilter
 def _rausch(n, sigma, saat):
-    r = np.random.default_rng(saat).random((n, n)).astype(np.float32)
-    b = np.asarray(Image.fromarray((r * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(sigma))).astype(np.float32)
+    k = max(4, int(round(n / sigma / 1.5)))  # grobes Rauschen, in Gleitkomma weich hochgezogen: keine Stufen
+    r = np.random.default_rng(saat).random((k, k)).astype(np.float32)
+    b = np.asarray(Image.fromarray(r, 'F').resize((n, n), Image.BICUBIC))
     return (b - b.mean()) / (b.std() + 1e-6)
-def aquarell(im, saett=1.08, hell=0.0, lasur=.05, korn=.012, schatten=.28):
+def aquarell(im, saett=1.08, hell=0.0, lasur=.03, korn=.012, schatten=.28):
     """saett: Faktor auf die Sättigung · hell: Anteil Weiß · lasur: Stärke der wolkigen Lasur · schatten: Deckkraft des Standschattens"""
     im = im.convert('RGBA'); n = im.size[0]; a = np.asarray(im).astype(np.float32) / 255; rgb, al = a[..., :3], a[..., 3]
     grau = rgb.mean(-1, keepdims=True); rgb = grau + (rgb - grau) * saett          # Sättigung

@@ -2,7 +2,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const dir = path.dirname(new URL(import.meta.url).pathname);
-const typ = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
+const typ = { '.png': 'image/png', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 const srv = http.createServer((q, a) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]));
   if (!f.startsWith(dir) || !fs.existsSync(f)) { a.writeHead(404); return a.end(); }
   a.writeHead(200, { 'content-type': typ[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(a); }).listen(0);

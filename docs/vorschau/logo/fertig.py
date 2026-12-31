@@ -1,3 +1,4 @@
+# Deckel trägt das Zeichen der Privaten Akte (pa-motiv.png, freigestellt aus icons/icon-512.png).
 # Erzeugt alle Lieferdateien aus den Roh-Rendern (roh-a/b/c.png) und prüft sie.   python3 fertig.py
 import os, math, subprocess, sys, numpy as np; from PIL import Image, ImageDraw, ImageChops, ImageFilter
 from zuschnitt import zuschnitt; from aquarell import aquarell; import mess
