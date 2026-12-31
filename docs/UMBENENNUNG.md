@@ -10,7 +10,7 @@ installieren. **Die Zettel bleiben:** der Speicher hängt an `lausiklauskn-png.g
 | hier | `index.html` (3×), `README.md`, `assets/siegel-inhalt.js` (`endpoint`), `assets/sbkim-init.js` (`repoUrl`), `tests/knoten.test.mjs` (K22); Cache heben | ja, gleich danach |
 | PWA-Toolpoint | `assets/config/listings.js` (`url`, `img`), dann `statische-listen`, `detailseiten`, `sitemap-bauen`, Cache | ja |
 | family-project | dasselbe, dazu `forschung/messziele.json` und `tests/gegenprobe_angleichen.sh`; `spore-stand.json` schreibt der nächtliche Lauf | ja |
-| Sage-Protokol | `mycel-karte/index.html`, `sbkim-demo/sbkim-init.js` | ja, eigener PR |
+| Sage-Protokol | `mycel-karte/index.html` (zwei Zeilen), `sbkim/kuechenzettel_inbox.json` (`endpoint`), `docs/daten/auslieferung.json`, die Proben `vorrat_wirkung.mjs` und `smoke_laeufer_nachbar.mjs` | ja, eigener PR |
 | BookLedgerPro, BookLedger-Basic | `apps/needs/assets/daten/markt.js` (kopierte Marktliste) | mit der nächsten Übernahme |
 
 Berichte, Archive, Messreihen und Kommentare (Sage `docs/`, Kimhub, Kimboard, Kochfreunde, `comm-core/`) bleiben: sie beschreiben, was damals galt.
