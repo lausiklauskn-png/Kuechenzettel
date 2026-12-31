@@ -1,0 +1,6 @@
+npm i three            (playwright muss vorhanden sein)
+node render.mjs a roh-A.png 2048 '{}'     # roh, transparent
+python3 fertig.py roh-A.png final         # Nachbearbeitung, alle Dateien nach final/ und final/pro/, Prüfung
+python3 bogen.py                          # Vergleichsbogen mit Vorbild
+Haltung in szene.js: kipp 12, dreh 19, hoehe 9. Zeichen: pa-motiv.png, Kasten exakt mittig auf dem Deckel, logobreite 0.8, Band rechts (bandx 0.92).
+Regel Pro-Symbol: private-akte CLAUDE.md „App-Symbol ohne weißen Rand“ (19.11.2026), tools/native/symbol-pro.py
