@@ -18,16 +18,21 @@ export const artZeichen = (a) => ARTEN[a] || 'notiz';
 export const dateienBenutzt = [() => Z.notizen.flatMap((n) => n.bilder || [])];
 /** Neues steht oben; was von Hand verschoben ist, trägt seinen Platz in `o`. */
 export const da = () => Z.notizen.filter((n) => !n.weg).sort((a, b) => platz(b) - platz(a));
+/** Die Zettel, die du selbst angelegt hast. Was aus dem Kalender des Geräts kommt, steht im Kalender und in der Suche, nicht zu Hunderten an der Wand. */
+export const eigene = () => da().filter((n) => !n.geraet);
 ABLEGEN.notizen = (k, reihe) => { if (S.ansicht === 'notizen' && Z.wahl.nsort) { toast('Die Zettel sind sortiert. Zum Verschieben stell „Sortieren“ auf „Von Hand“.'); return false; } einreihen(Z.notizen, k, reihe, true); merke('notizen'); };
 WERFEN.notizen = (k) => { const n = Z.notizen.find((x) => x.id === k); if (S.nwahl?.has(k)) TUN.nwahlweg(); else if (n) wegwerfen(n); };
 export const titel = (n) => n.t.split('\n')[0] || (n.bilder?.length ? 'Foto' : n.art);
 const farbeFuer = (n) => (n.art === 'Tagebuch' ? 'pfirsich' : n.tag ? 'flieder' : REIHE[Z.notizen.length % 4]);
 /** Neuer Zettel vorn, oder ein vorhandener geändert. Gibt den Zettel zurück. */
-export function ablegen(n) {
-  const jetzt = Date.now(), alt = n.id && Z.notizen.find((x) => x.id === n.id); if (alt) { if (alt.tag !== n.tag || alt.zeit !== n.zeit) delete alt.gemeldet; Object.assign(alt, n, { geaendert: jetzt }); merke('notizen'); return alt; }
+/** fest: Ende und letzter Tag sind so gemeint, wie sie dastehen. Sonst zieht ein Termin als Ganzes um. */
+export function ablegen(n, { fest = false } = {}) {
+  const jetzt = Date.now(), alt = n.id && Z.notizen.find((x) => x.id === n.id); if (alt) { if (alt.tag !== n.tag || alt.zeit !== n.zeit) delete alt.gemeldet; if (!fest && n.zeit && alt.zeit && n.zeit !== alt.zeit && alt.endeZeit && (n.endeZeit ?? alt.endeZeit) === alt.endeZeit) n.endeZeit = spaeter(alt.endeZeit, alt.zeit, n.zeit); if (!fest && n.tag && alt.tag && n.tag !== alt.tag && alt.bisTag > alt.tag && (n.bisTag ?? alt.bisTag) === alt.bisTag && !('uidTag' in n)) n.bisTag = iso(new Date(alsTag(alt.bisTag).getTime() + (alsTag(n.tag) - alsTag(alt.tag)) + 36e5 * 2)); Object.assign(alt, n, { geaendert: jetzt }); merke('notizen'); return alt; }
   const x = { id: neueId(), art: 'Notiz', t: '', tag: '', zeit: '', bilder: [], neu: jetzt, geaendert: jetzt, ...n }; x.f ||= farbeFuer(x); Z.notizen.unshift(x); merke('notizen'); return x;
 }
-export function wegwerfen(...l) { for (const n of l) n.weg = n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); toast(l.length > 1 ? `${l.length} Zettel liegen im Papierkorb.` : 'Liegt im Papierkorb.', 'Rückgängig', () => { for (const n of l) { delete n.weg; n.geaendert = Date.now(); } merke('notizen'); buehne.zeig(); }); }
+/** Verschiebt sich der Beginn von a nach b, verschiebt sich das Ende mit, höchstens bis Mitternacht. */
+export const spaeter = (ende, a, b) => { const m = (z) => +z.slice(0, 2) * 60 + +z.slice(3, 5), x = Math.max(0, Math.min(1439, m(ende) + m(b) - m(a))); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+export function wegwerfen(...l) { for (const n of l) n.weg = n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); toast(l.length > 1 ? `${l.length} Zettel liegen im Papierkorb.` : l[0].geraet ? 'Hier ausgeblendet. Im Kalender bleibt er stehen.' : 'Liegt im Papierkorb.', 'Rückgängig', () => { for (const n of l) { delete n.weg; n.geaendert = Date.now(); } merke('notizen'); buehne.zeig(); }); }
 export function erledigen(n, ja = !n.ok) { n.ok = ja; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); }
 
 export const zettel = (n) => { const [a, ...r] = n.t.split('\n'); return `<button type="button" class="zettel ${n.ok ? 'ok' : ''}" style="--z:${FARBEN[n.f] || FARBEN.gelb}" data-o="${n.id}" ${S.nwahl && S.ansicht === 'notizen' ? `data-a="nwahlzettel" aria-pressed="${S.nwahl.has(n.id)}"` : 'data-a="zettel"'} data-id="${n.id}">${n.bilder?.[0] ? `<img data-bild="${n.bilder[0]}" alt="">` : ''}<strong>${esc(a || titel(n))}</strong>${r.length ? `<p>${esc(r.join('\n'))}</p>` : ''}<small>${ic(artZeichen(n.art))}<span>${n.ok ? 'Erledigt' : n.art}${n.tag ? ` · ${wann(n)}` : ''}</span></small></button>`; };
@@ -36,7 +41,7 @@ NACH.bilder = (w) => { for (const b of $$('img[data-bild]:not([src])', w)) adres
 
 LEISTE.notizen = () => leiste([[{ a: 'neu', i: 'plus', t: 'Neue Notiz' }, { a: 'neu', d: { art: 'Erinnerung' }, i: 'glocke', t: 'Neue Erinnerung' }, { a: 'neu', d: { art: 'Termin' }, i: 'kalender', t: 'Neuer Termin' }, { a: 'neu', d: { art: 'Tagebuch' }, i: 'buch', t: 'Tagebuch' }], [{ a: 'festhalten', i: 'mikro', t: 'Sprechen' }]]);
 /** Die Zettel, die gerade zu sehen sind: Art, Suche, Sortierung */
-export const gezeigt = () => { const w = (S.suche || '').toLocaleLowerCase('de'); return sortiert(da().filter((n) => (S.filter === 'alle' || n.art === S.filter) && (!w || n.t.toLocaleLowerCase('de').includes(w)))); };
+export const gezeigt = () => { const w = (S.suche || '').toLocaleLowerCase('de'); return sortiert(eigene().filter((n) => (S.filter === 'alle' || n.art === S.filter) && (!w || n.t.toLocaleLowerCase('de').includes(w)))); };
 ANSICHT.notizen = () => {
   const F = [['alle', 'Alle'], ['Notiz', 'Notizen'], ['Erinnerung', 'Erinnerungen'], ['Termin', 'Termine'], ['Tagebuch', 'Tagebuch']], w = S.suche || '', l = gezeigt();
   return `<div class="wkopf"><h1>Notizen</h1><button type="button" class="knopf" data-a="neu">${ic('plus')}Notiz</button></div>
@@ -45,11 +50,12 @@ ANSICHT.notizen = () => {
 };
 document.addEventListener('input', (e) => { if (e.target.id !== 'nsuche') return; S.suche = e.target.value; const p = e.target.selectionStart; buehne.zeig(); const f = $('#nsuche'); f.focus(); f.setSelectionRange(p, p); });
 TUN.filter = (e) => { S.filter = e.dataset.k; buehne.zeig(); };
-ANSICHT.papierkorb = () => { const l = Z.notizen.filter((n) => n.weg).sort((a, b) => b.weg - a.weg);
+ANSICHT.papierkorb = () => { const l = Z.notizen.filter((n) => n.weg && !n.fort).sort((a, b) => b.weg - a.weg);
   return `<div class="wkopf"><h1>Papierkorb</h1>${l.length ? '<button type="button" class="knopf hell" data-a="korbleeren">Leeren</button>' : ''}</div>${l.length ? `<div class="liste">${l.map((n) => `<div class="zeile">${ic(artZeichen(n.art))}<span class="mitte"><strong>${esc(titel(n))}</strong><small>${n.art}</small></span><button type="button" class="knopf hell klein" data-a="korbzurueck" data-id="${n.id}">Zurückholen</button></div>`).join('')}</div>` : '<div class="liste"><p class="leer">Der Papierkorb ist leer.</p></div>'}`; };
 TUN.korbzurueck = (e) => { const n = Z.notizen.find((x) => x.id === e.dataset.id); delete n.weg; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); };
-TUN.korbleeren = async () => { const l = Z.notizen.filter((n) => n.weg); if (!await frage('Papierkorb leeren', `${l.length} Zettel werden endgültig gelöscht. Das lässt sich nicht zurücknehmen.`, 'Endgültig löschen')) return;
-  Z.notizen = Z.notizen.filter((n) => !n.weg); await merke('notizen'); for (const n of l) for (const b of n.bilder || []) dateiWeg(b); buehne.zeig(); };
+TUN.korbleeren = async () => { const l = Z.notizen.filter((n) => n.weg && !n.fort); if (!await frage('Papierkorb leeren', `${l.length} Zettel werden endgültig gelöscht. Das lässt sich nicht zurücknehmen.`, 'Endgültig löschen')) return;
+  /* Ein ausgeblendeter Termin des Geräts bleibt gemerkt, sonst stünde er beim nächsten Abgleich wieder da. */ for (const n of l) if (n.geraet) n.fort = true;
+  Z.notizen = Z.notizen.filter((n) => !n.weg || n.geraet); await merke('notizen'); for (const n of l) for (const b of n.bilder || []) dateiWeg(b); buehne.zeig(); };
 
 /* ---------- Schreiben ---------- */
 let N = null;

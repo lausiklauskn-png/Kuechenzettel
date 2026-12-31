@@ -2,8 +2,9 @@
 import { $, $$, esc, ic, zu, toast, fensterOffen, einmal } from './basis.mjs';
 import { Z, S, ANSICHT, TUN, FORMULAR, NACH, VERLASSEN, KACHELN, DEUTER, WERKZEUGE, buehne, merke, GEMERKT } from './lage.mjs';
 import { oeffnen, lies, beiFremd } from './speicher.mjs';
-import { da, zettel, notizDeuter, schreiben, entwurf } from './notizen.mjs';
+import { eigene, zettel, notizDeuter, schreiben, entwurf } from './notizen.mjs';
 import './kalender.mjs';
+import { formularZurueck } from './kalender-liste.mjs';
 import { einkaufDeuter } from './einkauf.mjs';
 import { einkaufZiehen } from './einkauf-ziehen.mjs';
 import './rezepte.mjs';
@@ -23,11 +24,14 @@ import { randZiehen, randNeu, randZu } from './seitenleiste.mjs';
 import { kopf, laeuten, leistePassen } from './kopf.mjs';
 import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
+import './knoten-datei.mjs';
+import './rechts.mjs';
+import './tipps.mjs';
 import { eingangAn } from './eingang.mjs';
 import { fertig as markierenFertig } from './markieren.mjs';
 import { wahlFertig, rahmenZiehen } from './notizen-ordnen.mjs';
 import { alsPaket } from './geraet.mjs';
-import { abgleichen as kalenderAbgleichen, amGeraet } from './kalender-geraet.mjs';
+import { abgleichen as kalenderAbgleichen, amGeraet, LAGE as KALLAGE } from './kalender-geraet.mjs';
 
 WERKZEUGE.sprechen = { zeichen: 'mikro', name: 'Sprechen', farben: ['#2bb3a8', '#0b3154'] };
 WERKZEUGE.tresor = { zeichen: 'schild', name: 'Tresor', farben: ['#3c5a8a', '#1d3557'], ton: ['#a9cff2', '#c9e2f7', '#dcedf5', '#0b3154', '#2f6ea8', '#e4eef7'] };
@@ -36,7 +40,7 @@ DEUTER.unshift(suchDeuter, befehlDeuter); DEUTER.push(einkaufDeuter, notizDeuter
 /* Ein Feld für beides: was man schreibt oder spricht, wird gesucht, während man tippt, und mit „Notieren“ festgehalten. */
 ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1>${suchFeld()}<div id="startrest" ${S.frage ? 'hidden' : ''}>
  <div class="schrank"><div class="vier" data-ordnung="start">${geordnet('start', KACHELN.map((f) => f()), (k) => k.ziel).map((k) => `<button type="button" data-o="${k.ziel}" data-a="geh" data-ziel="${k.ziel}"><strong>${k.titel}</strong><small>${esc(k.unter)}</small><b>${esc(k.zahl)}</b></button>`).join('')}</div></div>
- <div class="abschnitt"><h2>Letzte Zettel</h2><div class="wand" data-ordnung="notizen">${da().slice(0, 4).map(zettel).join('') || '<p class="leer">Noch leer. Schreib oben etwas hinein, zum Beispiel „Erinnere mich morgen um 9 Uhr, Jens anzurufen“.</p>'}</div></div></div>`;
+ <div class="abschnitt"><h2>Letzte Zettel</h2><div class="wand" data-ordnung="notizen">${eigene().slice(0, 4).map(zettel).join('') || '<p class="leer">Noch leer. Schreib oben etwas hinein, zum Beispiel „Erinnere mich morgen um 9 Uhr, Jens anzurufen“.</p>'}</div></div></div>`;
 FORMULAR.schnell = einmal(async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); f.q.value = ''; const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); });
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
@@ -71,7 +75,7 @@ const kopfMass = new ResizeObserver(() => { leistePassen(); document.documentEle
 const BEREICHE = Object.keys(Z);
 export async function bereichLesen(b) { const w = await lies('stand', b); if (w === undefined) return; Z[b] = b === 'wahl' ? { ...Z.wahl, ...w } : w; }
 const dauerhaft = await oeffnen(); for (const b of BEREICHE) await bereichLesen(b);
-const her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.entwurf) entwurf(her.entwurf); mikStellen(); history.replaceState({ z: S.ansicht }, '');
+const her = await uebernehmen() ? {} : zurueckgekommen(); if (ANSICHT[her.z]) S.ansicht = her.z; buehne.zeig(); if (her.frage) { S.frage = her.frage; buehne.zeig(); } felderZurueck(her.felder); if (her.kform) { formularZurueck(her.kform); buehne.zeig(); } if (her.entwurf) entwurf(her.entwurf); mikStellen(); history.replaceState({ z: S.ansicht }, '');
 beiFremd(async (b) => { if (!(b in Z)) return; await bereichLesen(b); if (!fensterOffen() && !$('#main :is(input,textarea,[contenteditable]):focus')) buehne.zeig(); });
 if (!dauerhaft) toast('Dieser Browser speichert hier nichts. Was du schreibst, ist nach dem Schließen weg.');
 setTimeout(vorbereiten, 5000); setTimeout(() => aufraeumen().catch((f) => console.warn(f)), 4000); navigator.storage?.persist?.().catch(() => {});
@@ -81,7 +85,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !alsPaket()
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (lief) vorratNeu(); });
 }
 document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); updateStarten(); eingangAn();
-if (amGeraet()) { let uhr; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { if (await kalenderAbgleichen() && !fensterOffen()) buehne.zeig(); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); }); bald(1200); }
+/* Der Kalender des Geräts, im Takt der Familienakte: beim Start, beim Zurückkommen (höchstens jede Minute), nach jeder eigenen Änderung und sonst alle 15 Minuten. Neu gezeichnet wird nur, wenn niemand gerade schreibt oder zieht. */
+if (amGeraet()) { let uhr, zuletzt = 0; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { zuletzt = Date.now(); if (await kalenderAbgleichen() && !fensterOffen() && !document.querySelector('.zieht') && !$('#main :is(input,textarea,select,[contenteditable]):focus,#main .kform')) buehne.zeig(); if (KALLAGE.bald) bald(60000); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zuletzt > 60000) bald(300); }); setInterval(() => { if (!document.hidden && Date.now() - zuletzt > 15 * 60000) bald(0); }, 60000); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
 window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (randZu() || markierenFertig() || wahlFertig()) return true; if (S.ansicht === 'start') return false; history.back(); return true; };
 window.__nb = { Z, S, buehne, verarbeite, sprechFenster };

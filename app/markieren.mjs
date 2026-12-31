@@ -185,16 +185,20 @@ function strichDazu(b, p, m) {
   tu(b, { hinzu: [{ id: neueId(), a: 'z', ...m, ...(drin ? { st: s.id, d: r2(m.d / s.b * 100), p: punkte.flatMap((q) => [r2((q.x - s.x) / s.b * 100), r2((q.y - s.y) * HOCH / s.b * 100)]) } : { p }) }] });
 }
 /** Neue Marker über alten: am getippten Text weicht die alte dem neuen Stück, auf Bildern geht eine ganz überdeckte. */
-function textmarke(b, teile, a) {
-  const hinzu = [], weg = []; for (const t of teile) { const { text, ...o } = t; for (const m of marken(b)) { if (m.st !== t.st || m.a !== a) continue; if (t.von !== undefined) { if (m.bis <= t.von || m.von >= t.bis) continue; weg.push(m); if (m.von < t.von) hinzu.push({ ...kopie(m), id: neueId(), bis: t.von, w: undefined }); if (m.bis > t.bis) { const r = { ...kopie(m), id: neueId(), von: t.bis, w: undefined }; if (m.von < t.von) delete r.n; hinzu.push(r); } } else if (m.r?.every((x) => t.r.some((y) => x.x >= y.x - 1 && x.x + x.w <= y.x + y.w + 1 && Math.abs(x.y - y.y) < y.h / 2))) weg.push(m); } hinzu.push({ id: neueId(), a, f: S.mk.fm, ...o }); }
+function textmarke(b, teile, a, f = S.mk?.fm) {
+  const hinzu = [], weg = []; for (const t of teile) { const { text, ...o } = t; for (const m of marken(b)) { if (m.st !== t.st || m.a !== a) continue; if (t.von !== undefined) { if (m.bis <= t.von || m.von >= t.bis) continue; weg.push(m); if (m.von < t.von) hinzu.push({ ...kopie(m), id: neueId(), bis: t.von, w: undefined }); if (m.bis > t.bis) { const r = { ...kopie(m), id: neueId(), von: t.bis, w: undefined }; if (m.von < t.von) delete r.n; hinzu.push(r); } } else if (m.r?.every((x) => t.r.some((y) => x.x >= y.x - 1 && x.x + x.w <= y.x + y.w + 1 && Math.abs(x.y - y.y) < y.h / 2))) weg.push(m); } hinzu.push({ id: neueId(), a, f, ...o }); }
   tu(b, { hinzu: hinzu.filter((m) => m.von === undefined || b.st.find((s) => s.id === m.st).t.slice(m.von, m.bis).trim()), weg });
 }
 /** Auf einem Foto ohne gelesenen Text: der Text lässt sich lesen, dann geht es Wort für Wort. */
 function anbieten(s, satz = '') { toast(`${satz} Auf diesem Bild ist noch kein Text gelesen.`.trim(), 'Text lesen', async () => { toast('Der Text wird gelesen … Beim ersten Mal dauert es etwas länger.'); try { const n = await O.worteLesen(s); toast(n ? 'Der Text ist gelesen. Jetzt kannst du ihn markieren und kopieren.' : 'Auf dem Bild habe ich keinen Text gefunden.'); } catch (f) { console.warn(f); toast('Der Text ließ sich nicht lesen.'); } }); }
-async function kopieren(t) {
+export async function kopieren(t) {
   let ging = false; try { await navigator.clipboard.writeText(t); ging = true; } catch { const f = document.createElement('textarea'); f.value = t; f.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.append(f); f.select(); try { ging = document.execCommand('copy'); } catch { /* geht hier nicht */ } f.remove(); }
-  toast(ging ? `Kopiert: „${t.length > 60 ? t.slice(0, 58).trimEnd() + ' …' : t}“` : 'Kopieren geht hier nicht.');
+  toast(ging ? `Kopiert: „${t.length > 60 ? t.slice(0, 58).trimEnd() + ' …' : t}“` : 'Kopieren geht hier nicht.'); return ging;
 }
+/** Rechte Maustaste auf einer Marke: ihre kleine Leiste. nur: nichts zeigen, sondern → () löscht sie. → false, wenn dort keine ist */
+export function leisteBei(e, nur = false) { const b = O?.blatt(), m = b && papier() && treffer(b, e); if (!m) return false; if (nur) return () => TUN.mkweg({ dataset: { id: m.id } }); kleineLeiste(m.id, e); return true; }
+/** Markiert oder unterstreicht ausgewählten Text eines Textfelds, auch wenn die Werkzeuge zu sind. */
+export async function markiere(st, von, bis, a) { const b = O.blatt(), s = b.st.find((x) => x.id === st); while (von < bis && /\s/.test(s.t[von])) von++; while (bis > von && /\s/.test(s.t[bis - 1])) bis--; if (bis <= von) return; await baustein(); textmarke(b, [{ st, von, bis, text: s.t.slice(von, bis) }], a, S.mk?.fm || Z.wahl.mkWahl?.fm || 'Gelb'); toast(a === 'm' ? 'Markiert.' : 'Unterstrichen.', 'Rückgängig', () => gehe(b, 'zurueck', 'vor')); }
 /** Was liegt unter dem Finger? Notizzettel vor Strichen vor Markern; das Oberste zuerst. */
 function treffer(b, e) {
   const q = papier().getBoundingClientRect(), nah = (r, g) => e.clientX >= r.left - g && e.clientX <= r.right + g && e.clientY >= r.top - g && e.clientY <= r.bottom + g, z = $$('.mkn', papier()).findLast((n) => nah(n.getBoundingClientRect(), 3)); if (z) return { ...marken(b).find((m) => m.id === z.dataset.id), zettel: true };
