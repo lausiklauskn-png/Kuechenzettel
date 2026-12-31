@@ -4,7 +4,7 @@
  * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit der Vorrat der Küchenzettel-Zeit aufgeräumt wird.
  * Relais-Verkehr (WebSocket) und fremde Adressen gehen hier vorbei.
  */
-const CACHE_VERSION = "kuechenzettel-v12";
+const CACHE_VERSION = "kuechenzettel-v13";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,8 +12,8 @@ const SHELL = [
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png",
   "./assets/akte.css", "./assets/app.css", "./assets/nachrichten.css", "./assets/bilder/logo.webp", "./assets/bilder/wasserzeichen.webp",
   /* Die App und der Küchen-Kern (byte-gleich aus Mein Rezeptbuch) */
-  "./app/app.mjs", "./app/basis.mjs", "./app/deuten.mjs", "./app/einkauf.mjs", "./app/einstellungen.mjs", "./app/fassung.mjs", "./app/kalender-tuer.mjs", "./app/kalender.mjs", "./app/kopf.mjs", "./app/lage.mjs", "./app/nachrichten.mjs", "./app/notizen.mjs", "./app/recht.mjs", "./app/sicherung.mjs", "./app/speicher.mjs", "./app/sprechen.mjs", "./app/umzug.mjs", "./app/zeichen-akte.mjs",
-  "./kern/ausgabe/ics.mjs", "./kern/modell/abteilungen.mjs", "./kern/modell/angebot.mjs", "./kern/modell/einkauf-sprache.mjs", "./kern/modell/einkauf-teile.mjs", "./kern/modell/einkauf.mjs", "./kern/modell/laeden.mjs", "./kern/modell/mengen.mjs", "./kern/modell/warengruppen.mjs", "./kern/oberflaeche/diktat.mjs", "./kern/oberflaeche/sprache.mjs", "./kern/oberflaeche/spracherkennung.mjs", "./kern/zeit/tag.mjs",
+  "./app/app.mjs", "./app/basis.mjs", "./app/bibliothek.mjs", "./app/deuten.mjs", "./app/einkauf.mjs", "./app/einstellungen.mjs", "./app/fassung.mjs", "./app/geld-satz.mjs", "./app/geld.mjs", "./app/kalender-tuer.mjs", "./app/kalender.mjs", "./app/kopf.mjs", "./app/lage.mjs", "./app/nachrichten.mjs", "./app/notizen.mjs", "./app/rechnen.mjs", "./app/rechner.mjs", "./app/recht.mjs", "./app/rezepte.mjs", "./app/sicherung.mjs", "./app/speicher.mjs", "./app/sprechen.mjs", "./app/umzug.mjs", "./app/zeichen-akte.mjs",
+  "./kern/abgleich/abgleich.mjs", "./kern/abgleich/briefkasten.mjs", "./kern/abgleich/gleich.mjs", "./kern/abgleich/kueche.mjs", "./kern/abgleich/regal.mjs", "./kern/abgleich/tuer.mjs", "./kern/ausgabe/ics.mjs", "./kern/haushalt/artikel.mjs", "./kern/haushalt/blatt.mjs", "./kern/haushalt/bon.mjs", "./kern/haushalt/liste.mjs", "./kern/haushalt/rechnen.mjs", "./kern/haushalt/regeln.mjs", "./kern/import/bon.mjs", "./kern/import/scan.mjs", "./kern/import/text.mjs", "./kern/import/web.mjs", "./kern/ki/claude.mjs", "./kern/ki/ocr.mjs", "./kern/ki/reinigung.mjs", "./kern/modell/abteilungen.mjs", "./kern/modell/angebot.mjs", "./kern/modell/doppel.mjs", "./kern/modell/einkauf-sprache.mjs", "./kern/modell/einkauf-teile.mjs", "./kern/modell/einkauf.mjs", "./kern/modell/kategorien-fest.mjs", "./kern/modell/kategorien.mjs", "./kern/modell/kosten.mjs", "./kern/modell/laeden.mjs", "./kern/modell/mengen.mjs", "./kern/modell/notiz.mjs", "./kern/modell/ordner.mjs", "./kern/modell/plan.mjs", "./kern/modell/rezept.mjs", "./kern/modell/warengruppen.mjs", "./kern/modell/zustand.mjs", "./kern/oberflaeche/bild.mjs", "./kern/oberflaeche/diktat.mjs", "./kern/oberflaeche/sprache.mjs", "./kern/oberflaeche/spracherkennung.mjs", "./kern/pruefung/datei.mjs", "./kern/sicherung/sicherung.mjs", "./kern/teilen/qr.mjs", "./kern/zeit/tag.mjs",
   "./comm-core/comm-core.js",
   "./comm-core/relay-transport.js",
   "./comm-core/vendor/noble-secp256k1.js",

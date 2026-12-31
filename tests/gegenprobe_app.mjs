@@ -1,4 +1,4 @@
 /* Gegenprobe: jede mit GEGEN=n weggenommene Zusicherung muss die Probe rot machen. */
 import { execFile } from "node:child_process";
-const hier = new URL(".", import.meta.url).pathname, FAELLE = [["app.test.mjs", 6]]; let schlecht = 0;
+const hier = new URL(".", import.meta.url).pathname, FAELLE = [["app.test.mjs", 6], ["geld-rezept.test.mjs", 5]]; let schlecht = 0;
 const l = FAELLE.flatMap(([f, n]) => Array.from({ length: n }, (_, i) => [f, i + 1])); await Promise.all([1, 2, 3].map(async () => { while (l.length) { const [f, n] = l.shift(); await new Promise((g) => execFile(process.execPath, [hier + f], { env: { ...process.env, GEGEN: String(n) }, encoding: "utf8", timeout: 120000 }, (e, a, b) => { const tot = /Toter Anker/.test(b); if (!e || tot) schlecht++; console.log(`${tot ? "☠ toter Anker" : e ? "✓ rot" : "✗ DURCHGERUTSCHT"} ${f} GEGEN=${n}${e ? " → " + (b.split("\n").find((z) => z.includes("✗")) || b.split("\n")[0]).trim().slice(0, 110) : ""}`); g(); })); } })); process.exit(schlecht ? 1 : 0);

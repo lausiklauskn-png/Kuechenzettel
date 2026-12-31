@@ -8,6 +8,7 @@ const P = { ...AKTE,
   blatt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 12h8M8 16h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', weiter: '<path d="m9 5 7 7-7 7"/>', links: '<path d="m15 5-7 7 7 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',
   start: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>',
+  rezept: '<path d="M5 20h14M6 17V9a6 6 0 0 1 12 0v8ZM9 5l-1-2M15 5l1-2M12 4V2"/>', glas: '<path d="M5 4h14l-7 9ZM12 13v7M8 20h8M8 7h8"/>',
   laden: '<path d="M4 9h16l-1.500-5h-13ZM5 9v11h14V9M9 20v-6h6v6"/>',
   rad: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>' };
 export const ic = (n) => { if (!P[n]) throw new Error('Zeichen fehlt: ' + n); return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`; };
@@ -32,7 +33,7 @@ export function toast(t, wort, tun) {
 let davor = null, beimZu = null;
 export function fenster(titel, html, { zu: weg = null, fokus = true } = {}) {
   if (!$('#fensterort').firstChild) davor = document.activeElement; const vorher = beimZu; beimZu = null; vorher?.(); beimZu = weg;
-  $('#menueort').innerHTML = '';
+  $('#menueort').innerHTML = ''; $('#toast').classList.remove('da');
   $('#fensterort').innerHTML = `<div class="schleier"><div class="fenster" role="dialog" aria-modal="true" aria-label="${esc(titel)}"><div class="fkopf"><h2>${esc(titel)}</h2><button type="button" class="rund k" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>${html}</div></div>`;
   if (fokus) $('#fensterort :is(textarea,input:not([type=radio],[type=checkbox])),#fensterort .fenster button')?.focus({ preventScroll: true });
 }

@@ -153,3 +153,11 @@ body::before{opacity:.16!important}
 @media(max-width:420px){.suche>.icon{display:none}}
 @media(max-width:359.98px){.ez label{gap:7px;padding-left:8px}.wkopf .chips{gap:5px}}
 @media(max-width:759.98px){.laeden{grid-template-columns:minmax(0,1fr)}}
+/* Etappe 2: Portemonnaie, Rechner, Rezepte */
+.monate{display:flex;align-items:center;gap:8px}.monate b{min-width:112px;text-align:center;font-size:14.5px;color:var(--navy)}.monate [disabled]{opacity:.35}
+.pmz{width:100%;text-align:left}.pmz small{color:var(--muted);font-size:12.5px}.pmz .plus{color:#107c41}.pmb.eng{flex:0 0 auto;padding:6px 14px}.pmb .icon{width:18px;height:18px}
+.chips.mitte{justify-content:center;margin:14px 0}.knopf.breit{flex:1}.waechst{flex:1 1 180px;width:auto!important}
+.nwann select.feld{max-width:210px}
+.menge{display:flex;align-items:center;gap:10px;margin-bottom:8px}.menge .rund{font-size:18px}
+.wort{color:var(--akz);text-decoration:underline;font-size:inherit}#rzsuche{margin:0 0 8px}#rzliste{min-height:120px}.zeile>.icon{flex:none}
+#rzliste .liste{max-height:52svh;overflow:auto}a.knopf{text-decoration:none}

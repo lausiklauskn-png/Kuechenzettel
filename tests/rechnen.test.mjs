@@ -28,6 +28,16 @@ ok(fremd.termine.length === 1 && fremd.termine[0].t === "Urlaub" && fremd.termin
 const zone = icsLesen("BEGIN:VEVENT\nUID:z\nDTSTART;TZID=America/New_York:20270105T090000\nSUMMARY:Anruf\nEND:VEVENT").termine[0], soll = new Date(Date.UTC(2027, 0, 5, 14, 0));
 ok(zone.zeit === `${String(soll.getHours()).padStart(2, "0")}:00`, "Uhrzeit aus einer anderen Zone wird umgerechnet", zone.zeit);
 
+/* Portemonnaie: Sätze */
+const { geldSatz, centAus } = await import("../app/geld-satz.mjs"), { rechne, zahlText } = await import("../app/rechnen.mjs");
+const geld = (t, cent, titel, am = "2026-12-31") => { const d = geldSatz(t, J); ok(d && d.cent === cent && d.titel === titel && d.am === am, `„${t}“`, JSON.stringify(d)); };
+geld("12,50 Euro beim Bäcker ausgegeben", -1250, "Bäcker"); geld("zwölf Euro fünfzig bei Rossmann", -1250, "Rossmann"); geld("200 Euro eingenommen für Fahrrad", 20000, "Fahrrad"); geld("Ich habe gestern 30 Euro getankt", -3000, "Getankt", "2026-12-30");
+geld("1.250 € Gehalt bekommen", 125000, "Gehalt"); geld("45,90 Euro am 28.12. bei Aldi", -4590, "Aldi", "2026-12-28"); geld("3 Euro 20 für Brötchen", -320, "Brötchen"); ok(geldSatz("Milch und Brot", J) === null, "ohne Betrag keine Buchung");
+ok(centAus("1.250") === 125000 && centAus("12,5") === 1250 && centAus("-3,20") === -320 && centAus("zwölf") === null && centAus("1,234") === null, "Beträge lesen");
+/* Rechner */
+for (const [a, b] of [["2+3×4", "14"], ["(12,5+7,5)×3", "60"], ["0,1+0,2", "0,3"], ["−5+3", "−2"], ["2(3+4)", "14"], ["10÷4", "2,5"], ["8÷2÷2", "2"], ["5×−2", "−10"]]) ok(zahlText(rechne(a)) === b, `${a} = ${b}`, rechne(a));
+for (const a of ["1÷0", "5+", "1,2,3", "", ")", "2 abc"]) ok(rechne(a) === null, `„${a}“ ergibt nichts Erfundenes`, rechne(a));
+
 /* Vorrat: jede Datei, die die App holt, steht darin; und umgekehrt gibt es jede */
 const sw = lies("sw.js"), shell = new Set([...sw.match(/const SHELL = \[([\s\S]*?)\n\];/)[1].matchAll(/"\.\/([^"]*)"/g)].map((m) => m[1].split("?")[0]).filter(Boolean));
 const gesehen = new Set(), offen = ["app/app.mjs", "comm-core/comm-core.js"];

@@ -33,6 +33,8 @@ a{color:var(--akz)}
 .werkleiste{order:9;flex:1 1 100%;display:flex;gap:12px;justify-content:center;padding:2px 0 4px}
 .werk{--a:#3f8fe0;--b:#185abd;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px color-mix(in srgb,var(--b) 35%,transparent)}
 .werk .icon{width:22px;height:22px}
+.tupfer{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 8px color-mix(in srgb,var(--b) 35%,transparent)}
+.tupfer .icon{width:16px;height:16px}
 .werk:hover{transform:translateY(-1px)}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;padding:6px 6px calc(6px + var(--sicher-unten,0px))}
 .nav button{display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:12px;font-size:11.5px;color:var(--muted);position:relative}
@@ -88,8 +90,9 @@ main{grid-column:2;padding:24px 28px}
 .leiste .knopf{background:#fff;color:var(--navy);margin-left:auto;box-shadow:none}
 .leer{padding:22px;text-align:center;color:var(--muted)}
 .karte{background:var(--glas);border:1px solid rgba(255,255,255,.9);box-shadow:var(--schatten);border-radius:16px;padding:14px}
+.zweier{display:grid;gap:8px}
 @media(min-width:640px){
-
+.zweier{grid-template-columns:1fr 1fr}
 }
 .schleier{position:fixed;inset:0;background:#0b315466;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .fenster{background:#f8fafd;width:100%;max-width:560px;max-height:92vh;max-height:92svh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + var(--sicher-unten,0px));color:var(--ink)}
@@ -105,7 +108,9 @@ main{grid-column:2;padding:24px 28px}
 .reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sicher-unten,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:13.5px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .toast:empty{display:none}
+.geld{font-size:34px;font-weight:700;color:var(--akz);line-height:1.1}
 .plus{color:var(--teal);font-weight:600;white-space:nowrap}
+.minus{color:var(--red);font-weight:600;white-space:nowrap}
 .feld{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;min-width:0}
 textarea.feld{width:100%;min-height:96px;resize:vertical;display:block}
 @media(min-width:640px){
