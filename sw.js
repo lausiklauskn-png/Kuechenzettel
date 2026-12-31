@@ -1,10 +1,10 @@
 /*
  * Notizblock — Service Worker (offline zuerst). Der ganze Vorrat gehört zu EINER Fassung: die Dateien in app/ und kern/ holen sich
  * gegenseitig ohne ?v=, darum wird nie gemischt. Wer eine Datei aus dem Vorrat ändert, erhöht CACHE_VERSION; die App meldet dann
- * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit der Vorrat der Küchenzettel-Zeit aufgeräumt wird.
+ * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit auch der Vorrat der ersten Fassungen aufgeräumt wird.
  * Relais-Verkehr (WebSocket) und fremde Adressen gehen hier vorbei.
  */
-const CACHE_VERSION = "kuechenzettel-v28";
+const CACHE_VERSION = "kuechenzettel-v29";
 const SHELL = [
   "./",
   "./index.html",

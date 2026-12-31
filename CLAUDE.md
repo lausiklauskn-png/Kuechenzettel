@@ -1,6 +1,8 @@
 **🔬 Regel: Forschung nur in Kimhub (Klaus 2026-10-31: „einheitlich alles in Kimhub … in den einzelnen Repos soll keine Forschungseinträge sein“):** jeder Forschungseintrag (Sitzungs-Befunde, Messungen, Stunden-Auswertungen, Forschungsnotizen) kommt nach **Kimhub `forschung/messungen/`**; in diesem Repo werden keine Forschungseinträge geführt und keine Forschungsdateien angelegt. Öffentliche Forschungs**aufgaben** stehen in Sage-Protokol.
 
-# Notizblock (vorher Küchenzettel) — Sitzungs-Anker
+# Notizblock — Sitzungs-Anker
+
+Der alte Name (bis 2026-12-31) soll nirgends mehr zu lesen sein (Klaus). `kuechenzettel` lebt nur in Kennungen weiter, an denen Daten hängen: Schublade, Vorrat, `kz_…`, `backupPrefix`, `eigen-kuechenzettel` in den Märkten. Die nie ändern.
 
 Installierbare PWA ohne Bau-Schritt, Schwester der Privaten Akte. Auftrag und Etappen: [`docs/BRIEF_NOTIZBLOCK-BAU.md`](docs/BRIEF_NOTIZBLOCK-BAU.md),
 Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.

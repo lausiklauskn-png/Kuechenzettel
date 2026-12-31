@@ -57,7 +57,7 @@ try {
     await laden(p); ok(await p.evaluate(() => document.querySelector("#werkleiste .werk").dataset.ziel) === "einkauf", "die Leiste bleibt so");
     await p.click("[data-a=nav]"); ok(await p.evaluate(() => document.body.classList.contains("nav-zu")), "Seitenleiste klappt ein"); ok(!p.fehler.length, "keine Fehler (Ziehen)", p.fehler.join(" | "));
   })(),
-  (async () => { /* Umzug aus dem Küchenzettel */
+  (async () => { /* Umzug aus der ersten Fassung */
     const p = await neu({}, () => { if (!localStorage.kz_recipes) localStorage.kz_recipes = JSON.stringify([{ id: "z4", name: "Grießbrei mit Zimt", cat: "Süßes", ing: ["500 ml Milch", "60 g Grieß", "2 EL Zucker", "Zimt", "1 Apfel"], steps: ["Milch erhitzen, Grieß einrühren.", "Quellen lassen.", "Mit Zimt & Apfelspalten servieren."] }, { id: "z99", name: "Omas Eintopf", cat: "Suppen", time: "60 Min", ing: ["500 g Möhren"], steps: ["Alles kochen."], img: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }]); });
     ok((await text(p, ".zettel strong")).join() === "Omas Eintopf" && /500 g Möhren/.test(await p.textContent(".zettel p")), "eigene Rezept-Zettel ziehen um, Beispiele nicht"); ok(await p.evaluate(() => JSON.parse(localStorage.kz_recipes).length) === 2, "der alte Eintrag bleibt liegen");
     await p.waitForSelector(".zettel img[src^=blob]"); ok(true, "das Foto kommt mit"); await p.evaluate(async () => { const { ablegen } = await import("./app/notizen.mjs"); ablegen({ ...__nb.Z.notizen[0], t: "Omas Eintopf, geändert" }); }); await laden(p); ok(await p.evaluate(() => __nb.Z.notizen.length) === 1, "der Umzug läuft nur einmal");

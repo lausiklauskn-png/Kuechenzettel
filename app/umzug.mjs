@@ -1,4 +1,4 @@
-/* Einmaliger Umzug aus der Küchenzettel-Zeit: eigene Rezept-Zettel (localStorage „kz_recipes“) werden Notizen. Der alte Eintrag bleibt liegen, wie er ist. */
+/* Einmaliger Umzug aus der ersten Fassung der App: eigene Rezept-Zettel (localStorage „kz_recipes“) werden Notizen. Der alte Eintrag bleibt liegen, wie er ist. */
 import { Z, merke } from './lage.mjs';
 import { dateiRein } from './speicher.mjs';
 import { neueId } from './basis.mjs';

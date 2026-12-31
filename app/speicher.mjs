@@ -1,5 +1,5 @@
 /* Speicher des Notizblocks: eine eigene IndexedDB „notizblock“ auf diesem Gerät. Je Bereich ein Satz („notizen“, „einkauf“, „wahl“ …), Bilder und Dateien einzeln daneben.
- * Unangetastet bleiben die alten Einträge der Küchenzettel-Zeit im localStorage (kz_recipes, kz_state_v1) und die Schublade des Knotens. */
+ * Unangetastet bleiben die alten Einträge der ersten Fassung im localStorage (kz_recipes, kz_state_v1) und die Schublade des Knotens. */
 const NAME = 'notizblock', FASSUNG = 1;
 let db = null, notfall = null, kette = Promise.resolve();
 const kanal = typeof BroadcastChannel === 'function' ? new BroadcastChannel('notizblock') : null;

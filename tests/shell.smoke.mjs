@@ -1,5 +1,5 @@
 /* Verschlüsselte Nachrichten im Browser: der Weg über „Einstellungen“ führt hin, Einrichten, Sperren und Entsperren gehen, ein Bestand aus der
- * Küchenzettel-Zeit (kz_state_v1) geht mit demselben Passwort wieder auf, die Ablage trägt keine Etiketten, das Impressum ist offen erreichbar.
+ * ersten Fassung (kz_state_v1) geht mit demselben Passwort wieder auf, die Ablage trägt keine Etiketten, das Impressum ist offen erreichbar.
  * NICHT geprüft: öffentliche Relais, zweites Gerät, echtes Mikrofon. Lauf: node tests/shell.smoke.mjs */
 import { starten } from "./_browser.mjs";
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.error("  ✗ " + m); } };

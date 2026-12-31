@@ -1,4 +1,4 @@
-/* Verschlüsselte Nachrichten: der Stil aus dem Küchenzettel, nur mit eigenen Farben statt denen der alten Seite. */
+/* Verschlüsselte Nachrichten: der Stil der ersten Fassung, nur mit eigenen Farben statt denen der alten Seite. */
 #priv,.pv-blatt{--amber:#c07a1e;--teal:#0f766e;--teal-d:#0b5d57;--teal-l:#e4f2f0}
 #priv .row,.pv-blatt .row{display:flex;gap:9px;flex-wrap:wrap}
 #priv label.fld,.pv-blatt label.fld{display:block;margin:0 0 12px}#priv label.fld span,.pv-blatt label.fld span{display:block;font-size:.78rem;margin-bottom:4px;font-weight:600}

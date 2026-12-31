@@ -1,5 +1,5 @@
 /* ============================================================================
- * Notizblock (vorher Küchenzettel) — SBKIM-Andock (Klebstoff zwischen Seite und Modulen).
+ * Notizblock — SBKIM-Andock (Klebstoff zwischen Seite und Modulen).
  * Sammel-Brief 2026-10-15, Schritt 4b (Klaus 2026-10-15: andocken).
  *
  * Kopiert von `Mein-In-and-Out-Book/assets/sbkim-init.js` (Bauart Sende-Prüfer:
@@ -29,7 +29,7 @@
   var NETZ = {
     dbSuffix: "kuechenzettel",
     nodeName: "Notizblock",
-    repoUrl: "https://github.com/lausiklauskn-png/Kuechenzettel",
+    repoUrl: "https://github.com/lausiklauskn-png/Notizblock",
     /* Fremde Seiten, die per postMessage mit diesem Knoten reden dürfen:
        KEINE. Alles andere weist Modul 15 ab und meldet es an der FREMD-Lampe. */
     allowedOrigins: []
