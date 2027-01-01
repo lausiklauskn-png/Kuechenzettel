@@ -110,6 +110,6 @@ KACHELN.push(() => { const l = naechste(); return { ziel: 'kalender', titel: 'Al
 export const notizDeuter = (t) => {
   const n = /^notiz\s*[:,]?\s+/i.test(t), d = n ? null : deute(t);
   if (d?.fehlt) { schreiben(null, { art: d.art, t: d.t, zeit: d.zeit }); toast('Welcher Tag?'); $('#ntag').focus(); return ' '; }
-  if (d) { const x = ablegen(d); if (d.tag) { S.ktag = d.tag; S.kd = alsTag(d.tag); S.ansicht = 'kalender'; } else S.ansicht = 'notizen'; return `${x.art}${d.tag ? `: ${titel(x)} · ${wann(x)}` : ' gespeichert.'}`; }
+  if (d) { const x = ablegen(d); if (d.tag) { S.ktag = d.tag; S.kd = alsTag(d.tag); S.ansicht = 'kalender'; } else S.ansicht = 'notizen'; const vorbei = x.art === 'Erinnerung' && x.tag && new Date(`${x.tag}T${x.zeit || '23:59'}`) < new Date(); return `${x.art}${d.tag ? `: ${titel(x)} · ${wann(x)}${vorbei ? '. Die Zeit ist schon vorbei.' : ''}` : ' gespeichert.'}`; }
   t = n ? t.replace(/^notiz\s*[:,]?\s+/i, '') : t; if (!t) return ''; ablegen({ t: t[0].toLocaleUpperCase('de') + t.slice(1) }); S.ansicht = 'notizen'; return 'Notiz gespeichert.';
 };
