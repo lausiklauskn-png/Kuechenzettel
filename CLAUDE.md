@@ -32,6 +32,7 @@ Aussehen: `docs/vorschau/`, Bilder je Etappe: `docs/stand/`.
 | `app/knoten-datei.mjs` | Dateien, die die SBKIM-Module schreiben (Sicherung der Kennung): neuer Name im Dateinamen, in der Android-App über den Speichern-Dialog. `backupPrefix` bleibt darum, wie er ist |
 | `app/update.mjs`, `paket/android/java-update/`, `update-ziel.json` | Fassung und Update-Fähnchen im Kopf; Android-Baustein byte-gleich aus dem Datei-Organizer. ⛔ nie hier ändern. Windows: `paket/windows/src-tauri/src/update.rs`, derselbe Schlüssel. Einrichten: [`docs/UPDATES.md`](docs/UPDATES.md) |
 | `app/tresor.mjs`, `abgleich.mjs`, `abgleich-teile.mjs`, `abgleich-akte.mjs` | Tresor (Oberfläche), Ablauf, Rechenteil eigene Geräte, Rechenteil Portemonnaie der Privaten Akte |
+| `app/familie.mjs`, `familie-teil.mjs`, `kern/familie/` | Familientermine: Haken „Familie“, Passt / Passt nicht (Speicher und Ablauf, das Sichtbare, Rechenkern). Regeln: Familienakte `docs/FAMILIENTERMINE.md`. Kern nur mit `node tools/familie-holen.mjs <familienakte>` von dort, ⛔ nie von Hand |
 | `app/markieren.mjs` | Marker, Unterstreichen, Malen, Radieren, Kopieren, Notizen auf dem Notizblatt (`b.mk`). Rechnung und PDF-Anmerkungen aus `vendor/markieren/` (Workflow PDF Pro). Bilder: `docs/vorschau/markieren/` (`node tools/markieren-bilder.mjs <ordner>`) |
 | `app/blatt.mjs`, `scan.mjs`, `dokument.mjs`, `bon.mjs` | Notizblatt, Foto gerade ziehen und lesen, PDF und Word lesen und schreiben, Bon |
 | `app/kalender-geraet.mjs`, `kalender-liste.mjs`, `kalender-leisten.mjs`, `erinnern.mjs` | Abgleich mit dem Kalender des Geräts, Formular und Zeilen, einklappbare Leisten, Erinnerungen und Farben. **Vorlage ist die Familienakte** (`lib/kalender*.ts`, `app/kalender-*.ts`, `app/mein-kalender.tsx`; Klaus 2026-12-31: „1:1 nachbauen, wenn es machbar ist“): vor jeder Änderung dort nachsehen. Der Android-Baustein kommt mit `node tools/kalender-plugin.mjs <familienakte>` von dort, ⛔ nie von Hand |
@@ -50,6 +51,7 @@ npm install playwright-core   # einmal
 npm test                      # Drift-Guard, comm-core, reine Rechnung, Vorrat vollständig
 npm run test:browser          # App, Nachrichten und Knoten im echten Browser, nebeneinander
 node tests/akte-echt.mjs <private-akte>   # Abgleich gegen die echte Private Akte und den Kern des Rezeptbuchs
+node tests/familie-echt.mjs <familienakte>   # Familientermine gegen den TypeScript-Kern der Familienakte
 node tests/bedeutung-echt.mjs <ordner>    # Suche nach Bedeutung mit dem echten Sprachmodell (Ordner mit den sechs Dateien)
 node tests/wechsel-echt.mjs <ordner>       # übersteht eine vorhandene Kennung neue Module? (Ordner mit den alten)
 npm run gegenprobe            # nimmt jede Zusicherung einzeln weg
@@ -75,6 +77,7 @@ npm run bilder -- <ordner>    # Bilder in Tablet-, Handy- und kleiner Größe
 - **`SchwebePlugin`** ist abgenommen („perfekt so, so soll es sein“): Aussehen und Verhalten nicht ändern.
 - **Das allgemeine Mikrofon gibt es einmal:** frei schwebend oder in die Leiste gezogen (`mikLage`). Antippen legt die App nie in den Hintergrund.
 - **Abgleich:** Stand und Merker immer zusammen mit `sichereAlle` schreiben. Formate (`notizblock-abgleich-1`, `kueche-abgleich-1`, `private-akte-abgleich-1`) nie ändern, sonst findet kein verbundenes Gerät sein Fach. Neue Felder an Zettel, Blatt oder Buchung reisen von selbst mit; was nur hier gilt, gehört in `HIER` (`abgleich-teile.mjs`).
+- **Familientermine:** die Reihenfolge in `rundeGanz` (`app/abgleich.mjs`) nie ändern: Zettel der Gruppe holen, eigener Abgleich ganz, erst dann der eigene Zettel. Kein Gerät wechselt von selbst die Gruppe, und nach einem Wechsel geht kein Termin von selbst mit. `abgl:familie` nie in Sicherung oder Heft. Fremde Termine nie als Zettel und nie in den Kalender des Geräts. Format `familientermine-1` nie ändern.
 - **Zwei Mikrofone, nicht mischen:** `TUN.festhalten` (schwebend, „Sprechen“ oben) nimmt alles und sortiert selbst; `TUN.sprechen` gehört zur offenen Seite, auf dem Einkaufszettel nur zum Laden.
 - **Alles, was ins Internet will,** fragt vorher `brauchtInternet(…)`; sonst sieht der Mensch nur einen unerklärten Fehler.
 - **Einstellungen und „Alle Knöpfe“ bleiben schlicht** wie in der Privaten Akte (Klaus 2026-12-31: „Diese einfache Darstellung reicht“): je Zeile Zeichen, Name, Stand rechts; keine Erklärsätze. Eine neue Zeile kommt über `ZEILEN`.
