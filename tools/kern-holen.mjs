@@ -5,7 +5,7 @@
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 const W = join(dirname(fileURLToPath(import.meta.url)), ".."), [RB, PA] = process.argv.slice(2); if (!RB || !PA) { console.error("Zwei Pfade nötig: Mein-Rezeptbuch und Private-Akte."); process.exit(1); }
@@ -14,7 +14,8 @@ const WURZELN = ["modell/einkauf.mjs", "modell/einkauf-sprache.mjs", "modell/ein
 const HAUSHALT = ["rechnen", "regeln", "artikel", "bon", "blatt", "liste", "gleich", "gleich-akte"];
 const stand = (p) => execFileSync("git", ["-C", p, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), sha = (t) => createHash("sha256").update(t).digest("hex"), aus = {};
 const ablegen = (f, t) => { const z = join(W, "kern", f); mkdirSync(dirname(z), { recursive: true }); writeFileSync(z, t); aus[f] = sha(t); };
-rmSync(join(W, "kern"), { recursive: true, force: true });
+/* kern/familie kommt aus der Familienakte und hat sein eigenes Werkzeug (tools/familie-holen.mjs): es bleibt stehen. */
+for (const f of readdirSync(join(W, "kern"))) if (f !== "familie") rmSync(join(W, "kern", f), { recursive: true, force: true });
 const offen = [...WURZELN], da = new Set();
 while (offen.length) { const f = offen.pop(); if (da.has(f)) continue; da.add(f); const t = readFileSync(join(RB, "kern", f)); ablegen(f, t); for (const m of String(t).matchAll(/^(?:import|export)\s[^'"]*?['"](\.[^'"]+\.mjs)['"]|import\(['"](\.[^'"]+\.mjs)['"]\)/gm)) offen.push(posix.join(posix.dirname(f), m[1] || m[2])); }
 const wege = [undefined, execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim() + "/"]; let ts; for (const w of wege) try { ts = createRequire(w || import.meta.url)("typescript"); break; } catch { /* nächster Ort */ }

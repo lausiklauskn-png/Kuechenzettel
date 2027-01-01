@@ -12,6 +12,7 @@ import { zeigen as einkaufText } from '../kern/modell/einkauf-teile.mjs';
 import { stamm } from '../kern/modell/einkauf.mjs';
 import { hoeren } from './sprechen.mjs';
 import { brauchtInternet, MITNEHMEN } from './internet.mjs';
+import { famSuche } from './familie-teil.mjs';
 import * as B from './bedeutung.mjs';
 const REGISTER = { Notizen: 'notiz', Kalender: 'kalender', Einkauf: 'korb', Portemonnaie: 'geld', Notizblätter: 'blatt', Rezepte: 'rezept' };
 
@@ -20,6 +21,7 @@ const REGISTER = { Notizen: 'notiz', Kalender: 'kalender', Einkauf: 'korb', Port
 export function eintraege() {
   const aus = [], ab = (x) => aus.push(x), monat = (t) => new Date(t + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
   for (const n of zettelDa()) ab({ id: 'n:' + n.id, reg: n.tag ? 'Kalender' : 'Notizen', titel: titel(n), unter: [n.art, wann(n)].filter(Boolean).join(' · '), text: n.t, wort: `${n.art} ${n.tag ? monat(n.tag) : ''} ${n.zeit || ''}`, zeichen: artZeichen(n.art), auf: () => schreiben(Z.notizen.find((x) => x.id === n.id)) });
+  aus.push(...famSuche());
   const abts = abteilungen(Z.einkauf, einkaufZeilen()), abt = (g) => heisst(abts.find((a) => a.id === g) || { id: 'Einkauf' });
   for (const x of einkaufZeilen()) { const l = ladenVon(Z.einkauf, x.schluessel), v = x.eigen ? einkaufText(x.name) : x; ab({ id: 'e:' + x.schluessel, reg: 'Einkauf', titel: v.name, unter: [v.menge, l, Z.einkauf.haken[x.schluessel] ? 'abgehakt' : 'offen'].filter(Boolean).join(' · '), text: `${v.name}, ${abt(x.gruppe)}`, wort: `${l} Einkaufszettel`, zeichen: 'korb', auf: () => { S.laden = l; buehne.geh('einkauf'); zeigeStelle(`[data-zeile="${CSS.escape(x.schluessel)}"]`); } }); }
   for (const b of buchungen()) if (!b.umbuchung) { const f = b.cent < 0 ? fachName(fachVon(b)) : 'Einnahme'; ab({ id: 'g:' + b.id, reg: 'Portemonnaie', titel: b.titel, unter: `${euro(b.cent)} · ${tagText(b.am)} · ${f}`, text: `${b.titel}, ${f}${b.artikel?.length ? ': ' + b.artikel.map((a) => a.n).join(', ') : ''}`, wort: `${monat(b.am)} ${euro(Math.abs(b.cent))}`, zeichen: 'geld', auf: () => { S.geldMonat = b.am.slice(0, 7); S.geldSicht = 'Buchungen'; S.geldFach = ''; buehne.geh('geld'); if (b.erzeugt) TUN.regelauf({ dataset: { id: b.regel.split(':')[0] } }); else TUN.geldauf({ dataset: { id: b.id } }); } }); }

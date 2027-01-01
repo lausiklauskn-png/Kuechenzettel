@@ -55,6 +55,7 @@ ANSICHT.papierkorb = () => { const l = Z.notizen.filter((n) => n.weg && !n.fort)
 TUN.korbzurueck = (e) => { const n = Z.notizen.find((x) => x.id === e.dataset.id); delete n.weg; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); };
 TUN.korbleeren = async () => { const l = Z.notizen.filter((n) => n.weg && !n.fort); if (!await frage('Papierkorb leeren', `${l.length} Zettel werden endgültig gelöscht. Das lässt sich nicht zurücknehmen.`, 'Endgültig löschen')) return;
   /* Ein ausgeblendeter Termin des Geräts bleibt gemerkt, sonst stünde er beim nächsten Abgleich wieder da. */ for (const n of l) if (n.geraet) n.fort = true;
+  if (l.some((n) => n.familie)) await (await import('./abgleich.mjs')).familie.endgueltig(l);   /* auch die Familie sieht ihn dann nicht mehr */
   Z.notizen = Z.notizen.filter((n) => !n.weg || n.geraet); await merke('notizen'); for (const n of l) for (const b of n.bilder || []) dateiWeg(b); buehne.zeig(); };
 
 /* ---------- Schreiben ---------- */
@@ -87,7 +88,7 @@ TUN.nkal = () => plugin('FamilienakteKalender') ? (Z.wahl.geraetekal ? toast(`St
 TUN.nok = () => {
   hoerAuf(); const t = $('#ntext').value.trim(), termin = /Erinnerung|Termin/.test(N.art); if (!t && !N.bilder.length) return toast('Schreib oder sprich zuerst etwas.');
   if (termin && !N.tag) { $('#ntag').focus(); return toast('Welcher Tag?'); }
-  const { neueBilder, gewaehlt, hand, d, behalten, ...n } = N, war = N.id && Z.notizen.find((x) => x.id === N.id)?.bilder || []; n.t = d && d.art === N.art ? d.t : t; if (!termin) n.tag = n.zeit = '';
+  const { neueBilder, gewaehlt, hand, d, behalten, familie, ...n } = N, war = N.id && Z.notizen.find((x) => x.id === N.id)?.bilder || []; n.t = d && d.art === N.art ? d.t : t; if (!termin) n.tag = n.zeit = '';
   N.behalten = true; const x = ablegen(n); for (const b of [...war, ...neueBilder]) if (!n.bilder.includes(b)) dateiWeg(b);
   if (x.tag) { S.ktag = x.tag; S.kd = alsTag(x.tag); } zu(); buehne.zeig(); toast(x.tag ? `${x.art} steht im Kalender: ${wann(x)}` : `${x.art} gespeichert.`);
 };
