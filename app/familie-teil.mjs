@@ -1,7 +1,7 @@
 /* Familientermine, das Sichtbare: der Haken „Familie“ am Termin, „Wer bist du?“, Passt und Passt nicht, die Termine der anderen im Kalender. Vorlage: Familienakte app/familie-teil.tsx.
  * Speicher, Netz und Regeln stehen in app/familie.mjs; geladen wird das erst, wenn etwas verbunden ist oder jemand den Haken antippt. S.fam ist der zuletzt gelesene Stand.
  * Ein Termin der anderen ist nur Anzeige: kein Zettel, keine Erinnerung, nicht im Kalender des Geräts, nicht in der Sicherung. */
-import { $, esc, fenster, zu, toast, alsTag } from './basis.mjs';
+import { $, esc, fenster, zu, toast, alsTag, iso } from './basis.mjs';
 import { Z, S, TUN, FORMULAR, buehne } from './lage.mjs';
 import { titel } from './notizen.mjs';
 import { brauchtInternet, internetAn } from './internet.mjs';
@@ -25,7 +25,8 @@ const antwort = (a) => `${a.name}: ${a.gilt ? `${a.wort === 'passt' ? 'passt' : 
 export function famUnter(n) {
   const s = S.fam; if (!s?.bereit) return ''; if (n.fam) return wahl(n.fam, s.ich.pid); if (!frei(n)) return '';
   if (s.haengt.includes(uid(n))) return `<div class="famunter" data-fam="haengt">Auf einem anderen Gerät zurückgenommen · <button type="button" class="wort" data-a="famwieder" data-id="${n.id}">Wieder zeigen</button></div>`;
-  const t = s.termine.find((x) => x.meiner && x.uid === uid(n)), m = n.familie.marke, l = t ? Object.values(t.antworten) : []; if (!t && m && !m.weg) return '';
+  const t = s.termine.find((x) => x.meiner && x.uid === uid(n)), l = t ? Object.values(t.antworten) : [];
+  if (!t && !s.getippt.includes(uid(n))) return s.gezeigt.includes(uid(n)) || (n.bisTag || n.tag) < iso(new Date()) ? '' : `<div class="famunter" data-fam="ungezeigt">Die Familiengruppe sieht ihn nicht · <button type="button" class="wort" data-a="famwieder" data-id="${n.id}">Zeigen</button></div>`;
   return `<div class="famunter" data-fam="meiner">Familie · ${esc(l.length ? l.map(antwort).join(' · ') : !t || s.wartet ? 'noch nicht hinausgegangen' : 'noch keine Antwort')}</div>`;
 }
 function wahl(x, ich) {
@@ -39,7 +40,7 @@ FORMULAR.famsatz = async (f) => { const t = f.satz.value, u = f.dataset.uid; S.f
 TUN.famwieder = async (e) => { await (await F()).getippt(uid({ id: e.dataset.id })); buehne.zeig(); };
 /** Eine offene Frage steht unter der Liste, nie über dem Kalenderbild. */
 export function famFrage() {
-  const s = S.fam, k = (a, t) => ` <button type="button" class="wort" data-a="${a}">${t}</button>`; if (!s) return ''; const satz = s.wer ? `${esc(teilen(s.leute))} Familientermine mit dir.${k('famauf', 'Ansehen')}` : s.beendet ? `Die Familiengruppe wurde beendet. Die Termine bleiben hier stehen.${k('famauf', 'Neu beginnen')}` : s.angebot && !s.angebot.still ? `${esc(teilen(s.angebot.leute))} Familientermine mit dir.${k('famauf', 'Ansehen')}${k('famnein', 'Nein')}` : '';
+  const s = S.fam, k = (a, t) => ` <button type="button" class="wort" data-a="${a}">${t}</button>`; if (!s) return ''; const satz = s.wer ? `${esc(teilen(s.leute))} Familientermine mit dir.${k('famauf', 'Ansehen')}` : s.angebot ? `${s.bereit ? `${s.angebot.akte ? 'Im gemeinsamen Portemonnaie' : 'Auf deinem anderen Gerät'} steht eine andere Familiengruppe${s.angebot.leute.length ? ` (${esc(namen(s.angebot.leute))})` : ''}.` : `${esc(teilen(s.angebot.leute))} Familientermine mit dir.`}${k('famauf', s.bereit ? 'Wechseln' : 'Ansehen')}${k('famnein', 'Nein')}` : s.beendet ? `Die Familiengruppe wurde beendet. Die Termine bleiben hier stehen, neue gehen nicht mehr hin und her.${k('famauf', 'Neu beginnen')}` : '';
   return satz ? `<p class="famfrage" role="status">${satz}</p>` : '';
 }
 TUN.famnein = async () => { const a = S.fam?.angebot; if (a) await (await F()).ablehnen(a.text); buehne.zeig(); };
@@ -53,16 +54,18 @@ document.addEventListener('change', (e) => {
 /** Was das Formular am Zettel merkt; `alt`: der Zettel vorher */
 export const famFeld = (form, alt) => { const an = form.art === 'Termin' && !!form.familie && !(alt && !teilbar(alt)); return an || alt?.familie ? { familie: { ...(alt?.familie || {}), frei: an } } : {}; };
 /** Nach dem Speichern: der Haken ist eben hier getippt worden. */
-export const famGetippt = async (n, war) => { if (!!n.familie?.frei !== war) await (await F()).getippt(uid(n)); };
+export const famGetippt = async (n, war) => { if (!!n.familie?.frei === war) return; S.fam?.getippt.push(uid(n)); await (await F()).getippt(uid(n)); };
 
 /* ---------- Fenster: verbinden, beitreten oder beginnen ---------- */
 let dann = null;
 export async function famAuf(fertig) { if (!brauchtInternet('Termine mit der Familie zu teilen')) return; await (await F()).neu(false); dann = fertig || null; anders = false; fensterAuf(); }
 const HILFE = `<details class="famhilfe"><summary>Was sehen die anderen?</summary><p>Setzt du an einem Termin den Haken „Familie“, sehen ihn die anderen in ihrem Kalender, mit deinem Namen. Sie tippen auf „Passt“ oder „Passt nicht“, und du siehst es an deinem Termin.</p><p>Hinaus gehen nur die erste Zeile des Termins, Tag, Uhrzeit, dein Name und die Antworten. Alles ist verschlüsselt, der Server kann es nicht lesen. Was ohne Haken ist, geht nie hinaus.</p><p>Änderst du Titel, Tag oder Uhrzeit, gelten alte Antworten nicht mehr. Termine der anderen stehen nur in der App und erinnern nicht.</p><p>Einzeln herausnehmen lässt sich niemand. Was jemand schon bekommen hat, behält er.</p></details>`;
 const werBistDu = (leute, name = '') => `<p><strong>Wer bist du?</strong></p>${leute.length ? `<div class="chips">${leute.map((p) => `<button type="button" class="chip" data-a="famich" data-pid="${p.pid}">${esc(p.name)}</button>`).join('')}</div>` : ''}<form class="tform" data-form="famname"><label>${leute.length ? 'Jemand Neues' : 'Dein Name, so sehen ihn die anderen'} <input class="feld" name="name" maxlength="60" autocomplete="given-name" value="${esc(name)}"></label><div class="reihe"><button class="knopf${leute.length ? ' hell' : ''}">Weiter</button></div></form>`;
+/** Vor jedem Wechsel, mit Namen. Auch app/tresor.mjs fragt damit nach den vier Ziffern. */
+export const wechselSatz = (bisher) => `<strong>Du bist schon in einer Gruppe${bisher.length ? ` mit ${esc(bisher.join(', '))}` : ''}.</strong> Wechselst du, sehen sie neue Termine von dir nicht mehr, und du ihre nicht. Deine Termine zeigst du der neuen Gruppe einzeln.`;
 let anders = false;   /* „Ich bin jemand anderes“ */
 function fensterAuf() {
-  const s = S.fam, a = s.angebot; const h = anders || s.wer ? werBistDu(s.leute) : a && !s.bereit ? `<p>${esc(teilen(a.leute))} hier schon Termine${a.akte ? ', über euer gemeinsames Portemonnaie' : ''}.</p>${werBistDu(a.leute)}`
+  const s = S.fam, a = s.angebot; const h = anders || s.wer ? werBistDu(s.leute) : a ? `<p>${esc(teilen(a.leute))} Termine${a.akte ? ', über euer gemeinsames Portemonnaie' : '. Auf deinem anderen Gerät ist diese Gruppe eingestellt'}.</p>${s.bereit ? `<p data-famwechsel>${wechselSatz(s.leute.map((p) => p.name))}</p>` : ''}${werBistDu(a.leute)}`
     : !s.kann ? `<p>Verbinde zuerst deine Geräte, oder lass dir von jemandem aus der Familie vier Ziffern geben.</p><div class="reihe"><button type="button" class="knopf" data-a="famdazu">Vier Ziffern eingeben</button><button type="button" class="knopf hell" data-a="zutresor">Geräte verbinden</button></div>` : werBistDu([], s.ich?.name);
   fenster('Familie', `${h}${HILFE}<p class="warn" data-fehler role="alert" hidden></p>`);
 }
@@ -82,13 +85,13 @@ TUN.famauf = () => famAuf();
 /** Der Abschnitt dort. zeile: das Bauteil von app/tresor.mjs */
 export function famTresor(zeile) {
   const s = S.fam, l = [], leute = s && (s.wer ? s.leute : s.angebot?.leute); let satz = '';
-  if (s?.bereit) { satz = `<p class="klein" data-abgl="${s.fehler ? 'fehler' : 'an'}">Du bist ${esc(s.ich.name)}. ${s.leute.length ? `Mit dabei: ${esc(namen(s.leute))}.` : 'Noch ist niemand sonst dabei.'}${s.fehler ? `<br><b class="warn">${esc(s.fehler)}</b>` : ''}</p>`; if (s.kann) l.push(zeile('famzeigen', 'Jemanden dazuholen', 'Sieht die Termine mit dem Haken „Familie“, sonst nichts')); l.push(zeile('famanders', 'Ich bin jemand anderes', 'Falsch getippt? Hier berichtigen'), zeile('famweg', 'Nicht mehr teilen', 'Nur auf diesem Gerät')); }
-  else { if (s?.wer || s?.angebot) l.push(zeile('famauf', 'Wer bist du?', `${teilen(leute)} Termine mit dir`)); else if (s?.kann) l.push(zeile('famauf', s.beendet ? 'Neue Familiengruppe beginnen' : 'Termine mit der Familie teilen', s.beendet ? 'Die bisherige wurde beendet' : 'Nur die mit dem Haken „Familie“')); if (!s?.wer) l.push(zeile('famdazu', 'Zu einer Familie dazukommen', 'Mit vier Ziffern vom anderen Gerät')); if (s?.wer) l.push(zeile('famweg', 'Nicht teilen', 'Nur auf diesem Gerät')); }
+  if (s?.bereit) { satz = `<p class="klein" data-abgl="${s.fehler ? 'fehler' : 'an'}">Du bist ${esc(s.ich.name)}. ${s.leute.length ? `Mit dabei: ${esc(namen(s.leute))}.` : 'Noch ist niemand sonst dabei.'}${s.fehler ? `<br><b class="warn">${esc(s.fehler)}</b>` : ''}</p>`; if (s.angebot) l.push(zeile('famauf', 'Andere Familiengruppe', `${teilen(leute)} Termine`)); if (s.kann) l.push(zeile('famzeigen', 'Jemanden dazuholen', 'Sieht die Termine mit dem Haken „Familie“, sonst nichts')); l.push(zeile('famanders', 'Ich bin jemand anderes', 'Falsch getippt? Hier berichtigen'), zeile('famdazu', 'Zu einer anderen Familie wechseln', 'Mit vier Ziffern vom anderen Gerät'), zeile('famweg', 'Gruppe verlassen', 'Nur auf diesem Gerät')); }
+  else { if (s?.wer || s?.angebot) l.push(zeile('famauf', 'Wer bist du?', `${teilen(leute)} Termine mit dir`)); else if (s?.kann) l.push(zeile('famauf', s.beendet ? 'Neue Familiengruppe beginnen' : 'Termine mit der Familie teilen', s.beendet ? 'Die bisherige wurde beendet' : 'Nur die mit dem Haken „Familie“')); if (!s?.wer) l.push(zeile('famdazu', 'Zu einer Familie dazukommen', 'Mit vier Ziffern vom anderen Gerät')); if (s?.wer) l.push(zeile('famweg', 'Gruppe verlassen', 'Nur auf diesem Gerät')); }
   return `<div class="karte">${l.join('')}</div>${satz}${HILFE}`;
 }
 TUN.famanders = async () => { if (!S.fam?.bereit) return; anders = true; dann = null; fensterAuf(); };
-TUN.famweg = () => fenster('Nicht mehr teilen', '<p>Die Termine der anderen verschwinden auf diesem Gerät. Was die anderen von dir schon sehen, bleibt dort stehen: Nimm vorher den Haken „Familie“ heraus, wenn sie etwas nicht mehr sehen sollen.</p><div class="reihe"><button type="button" class="knopf" data-a="famwegja">Nicht mehr teilen</button><button type="button" class="knopf hell" data-a="zu">Abbrechen</button></div>');
-TUN.famwegja = async () => { zu(); await (await F()).abmelden(); buehne.zeig(); toast('Auf diesem Gerät ausgeschaltet.'); };
+TUN.famweg = () => fenster('Gruppe verlassen', '<p>Die Termine der anderen verschwinden auf diesem Gerät. Deine eigenen anderen Geräte bleiben dabei. Was die anderen von dir schon sehen, bleibt dort stehen: Nimm vorher den Haken „Familie“ heraus, wenn sie etwas nicht mehr sehen sollen.</p><div class="reihe"><button type="button" class="knopf" data-a="famwegja">Verlassen</button><button type="button" class="knopf hell" data-a="zu">Abbrechen</button></div>');
+TUN.famwegja = async () => { zu(); await (await F()).verlassen(); buehne.zeig(); toast('Dieses Gerät gehört nicht mehr zur Familiengruppe.'); };
 
 /* ---------- Suche ---------- */
 /** Treffer für app/suche.mjs */
