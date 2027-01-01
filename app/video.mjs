@@ -13,7 +13,7 @@ const V = window.FPVideoHandbuch?.einrichten({ video: 'notizblock-erklaervideo',
 if (V) {
   /* Ist das Internet der App aus, fragt sie, statt einen Fehler zu zeigen. Im Einfang, also bevor der Baustein den Tipp bekommt. */
   document.addEventListener('click', (ev) => { if (internetAn() || !ev.target.closest?.('[data-fpv-kamera],[data-fpv-zeigen],[data-fpv-kapitel]')) return; ev.stopImmediatePropagation(); ev.preventDefault(); brauchtInternet('Das Erklärvideo'); }, true);
-  $('#fassung').after(V.kamera());
+  $('#videoplatz').append(V.kamera());
   ZEILEN.push(() => ({ k: 'hilfe', z: 'buch', t: 'Hilfe', a: 'hilfe', st: '' })); TUN.hilfe = () => { fenster('Hilfe', '<div id="hilfeort"></div>', { fokus: false }); V.liste($('#hilfeort'), zu); };
 }
 /** Nach jedem Wechsel der Seite */
