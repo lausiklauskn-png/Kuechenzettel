@@ -83,8 +83,10 @@ async function vonHand(p, k, e) {
   return e.erinnerungen && sortiert(e.erinnerungen) !== sortiert(JSON.parse(k.r)) ? e.erinnerungen : null;
 }
 /** Müssen die Erinnerungen noch hinaus? Regel der Familienakte (lib/kalender.ts, wasFehlt): eine hier geänderte Wahl immer; stimmen nur die Minuten nicht mehr, nur dann, wenn der Mensch dort keine eigenen gestellt hat.
- *  Was dort „ganztägig“ steht, bleibt es: wegen der Erinnerungen allein wird die Zeit nie geschrieben, und nur wegen der Minuten geht gar nichts hinaus. */
+ *  Was dort „ganztägig“ steht, bleibt es, und nur wegen der Minuten geht gar nichts hinaus. Ausnahme: hier wird eine Erinnerung gewählt, die es an einem ganztägigen Eintrag nicht gibt (ganzMinuten). */
 const faellig = async (p, k, n, e, K) => andereWahl(k, n, K) || (k.r !== JSON.stringify(erinnerungen(n, K)) && !(e?.ganztags && k.r !== '') && !await vonHand(p, k, e));
+/** Ein ganztägiger Eintrag beginnt für das Gerät um Mitternacht, die Wahl hier zählt ab 9 Uhr: „1 Tag vorher“ sind dort 900 Minuten. Was erst am Tag selbst erinnern soll, geht dort nicht: null, dann muss der Eintrag auf 9 Uhr. */
+const ganzMinuten = (l) => (l.every((m) => m >= 540) ? l.map((m) => m - 540) : null);
 /** Hat sich hier etwas geändert, das als Titel oder Zeit im Kalender steht? Ohne Merker zählt, was dort steht. */
 const zeitTeil = (s) => { const [t, tag, uhr, letzter, art, , ende = ''] = JSON.parse(s); return JSON.stringify([erste(t) || art, tag, uhr, letzter, ende]); }, zeitNeu = (k, n, e) => (k.h ? zeitTeil(k.h) !== zeitTeil(stand(n)) : standDort(eintrag(n)) !== standDort(e));
 /** Was hinter der Kennung steht, als Text */
@@ -144,9 +146,10 @@ async function lauf() {
         const { text, ...w } = eintrag(n), s = kennung(n), eigen = e && kennungAus(e) === s, gleich = eigen && (k.h === h || k.b === text);
         /* Geschrieben wird nur der Teil, der sich geändert hat; Titel und Zeit gehen immer zusammen. Muss die ganze Beschreibung neu, gehen die dort von Hand gestellten Erinnerungen wieder mit. */
         const hand = k && !andereWahl(k, n, K) ? await vonHand(p, k, e) : null, zeitlich = !k || !e || zeitNeu(k, n, e), erinnern = !k?.r || andereWahl(k, n, K) || (k.r !== r && !hand && !(gleich && e.ganztags && !zeitlich));
-        const teil = !gleich || !k.r ? null : zeitlich ? (erinnern ? 'beides' : 'zeit') : erinnern ? 'erinnerungen' : ''; if (teil === '') { k.h = h; k.w ??= wahlVon(n, K); merk = true; continue; }
-        const a = await p.schreiben({ ...(teil ? { teil } : {}), kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: hand || JSON.parse(r), ...(e ? altbestand(e) : {}) });
-        K.eintraege[n.id] = { e: String(a.eintragId), h, d: teil === 'erinnerungen' ? standDort(e) : standDort(w), w: erinnern ? wahlVon(n, K) : k.w ?? wahlVon(n, K), r: erinnern ? r : k.r, b: gleich && k.b === null ? null : text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
+        let teil = !gleich || !k.r ? null : zeitlich ? (erinnern ? 'beides' : 'zeit') : erinnern ? 'erinnerungen' : ''; if (teil === '') { k.h = h; k.w ??= wahlVon(n, K); merk = true; continue; }
+        const ganz = teil === 'erinnerungen' && e.ganztags, min = ganz ? ganzMinuten(JSON.parse(r)) : null; if (ganz && !min) teil = 'beides';
+        const a = await p.schreiben({ ...(teil ? { teil } : {}), kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: hand || min || JSON.parse(r), ...(e ? altbestand(e) : {}) });
+        K.eintraege[n.id] = { e: String(a.eintragId), h, d: teil === 'erinnerungen' ? standDort(e) : standDort(w), w: erinnern ? wahlVon(n, K) : k.w ?? wahlVon(n, K), r: !erinnern ? k.r : min ? JSON.stringify(min) : r, b: gleich && k.b === null ? null : text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
       } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
     }
     /* Hier gelöscht oder erledigt: der eigene Eintrag geht mit. Nur, wenn hinter der Nummer wirklich noch derselbe steht. */
