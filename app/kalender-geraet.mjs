@@ -112,7 +112,7 @@ async function lauf() {
       if (k?.fehlt) continue; if (!k && Date.now() - (n.ankunft || 0) < GEDULD.ankunft) continue;
       if (e) {
         if (k.d === undefined) { k.d = standDort(e); merk = true; } const d = standDort(e), hierNeu = k.h !== h, dortNeu = k.d !== d;
-        if (dortNeu && (!hierNeu || standDort(eintrag(n)) === d)) { if (!hierNeu) { uebernehmen(n, e); neu = true; } k.h = stand(n); k.d = d; merk = true; continue; }
+        if (dortNeu && (!hierNeu || standDort(eintrag(n)) === d)) { if (!hierNeu) { uebernehmen(n, e); neu = true; if (k.r === r) k.r = JSON.stringify(erinnerungen(n, K)); /* die Minuten hängen an der Uhrzeit: sonst schriebe der nächste Lauf den Eintrag neu und nähme mit, was der Mensch dort ergänzt hat */ } k.h = stand(n); k.d = d; merk = true; continue; }
         if (dortNeu) { streit.push({ n, e, k, was: `${n.id}${d}` }); continue; }
       }
       if (k && k.h === h && k.r === r) continue;
@@ -173,7 +173,7 @@ async function klaeren(l) {
     if (gefragt.has(was) || fensterOffen()) continue; gefragt.add(was); if (fort) { if (await fortFragen(n)) anders = true; continue; } const dort = x || zettelAus(e), zeile = (o) => `${esc(erste(o.t))}, ${esc(wann(o))}`;
     const wahl = await new Promise((g) => { antwort = g; fenster('Hier und im Kalender geändert', `<p>Welche Fassung bleibt?</p><div class="reihe streit"><button type="button" class="knopf hell" data-a="kalstreit" data-k="hier">Meine: ${zeile(n)}</button><button type="button" class="knopf hell" data-a="kalstreit" data-k="dort">Aus dem Kalender: ${zeile(dort)}</button></div>`, { zu: () => { const f = antwort; antwort = null; f?.(''); } }); });
     if (!wahl) continue; anders = true;
-    if (k) { if (wahl === 'dort') { uebernehmen(n, e); k.h = stand(n); } k.d = standDort(e); } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
+    if (k) { if (wahl === 'dort') { uebernehmen(n, e); k.h = stand(n); k.r = JSON.stringify(erinnerungen(n, Z.wahl.geraetekal)); } k.d = standDort(e); } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
   }
   if (anders) { await merke('wahl'); await merke('notizen'); await abgleichen(); buehne.zeig(); }
 }
