@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Startbildschirm (erfunden)</title>
+<link rel="stylesheet" href="gemeinsam.css">
+<style>
+/* Erfundener Startbildschirm eines Tablets: Uhr, ein paar ausgedachte Apps und der Notizblock. */
+body{background:
+  radial-gradient(620px 420px at 14% 18%,rgba(255,214,170,.85),transparent 70%),
+  radial-gradient(700px 520px at 88% 12%,rgba(150,205,255,.80),transparent 70%),
+  radial-gradient(760px 520px at 70% 96%,rgba(120,210,200,.75),transparent 70%),
+  linear-gradient(150deg,#3b6fa8,#2a4f86 55%,#28426f)}
+#uhr{position:absolute;left:64px;top:56px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+#uhr b{display:block;font-size:88px;font-weight:300;letter-spacing:-.02em;line-height:1}
+#uhr span{display:block;font-size:22px;font-weight:500;margin-top:10px;opacity:.95}
+#apps{position:absolute;left:0;right:0;top:330px;display:flex;justify-content:center;gap:54px}
+#apps button{display:flex;flex-direction:column;align-items:center;gap:10px;width:96px;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+#apps img{width:60px;height:60px;border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,.18);background:#fff}
+#apps .laden svg{width:60px;height:60px;border-radius:17px;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+</style></head>
+<body class="dunkel">
+<div id="uhr"><b>10:12</b><span>Montag, 4. Januar</span></div>
+<div id="apps"></div>
+<div id="griff"><i></i></div>
+<script src="../waren.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+const APPS = [['nachrichten', 'Nachrichten', SYMBOL.nachrichten], ['laden', 'Mustermarkt', `<span class="laden">${MUSTERMARKT.ZEICHEN}</span>`], ['fotos', 'Fotos', SYMBOL.fotos], ['wetter', 'Wetter', SYMBOL.wetter], ['uhr', 'Uhr', SYMBOL.uhr],
+  ['notizblock', 'Notizblock', '<img src="/app/assets/bilder/logo-pro-rund.png" alt="">']];
+document.getElementById('apps').innerHTML = APPS.map(([k, n, s]) => `<button type="button" data-app="${k}">${s}<span>${n}</span></button>`).join('');
+document.getElementById('apps').addEventListener('click', e => { const b = e.target.closest('[data-app]'); if (!b) return; const k = b.dataset.app;
+  if (k === 'nachrichten') parent.B.fremdZu('post'); else if (k === 'laden') parent.B.fremdZu('laden'); else if (k === 'notizblock') parent.B.schwebe.heim(); });
+</script>
+</body></html>

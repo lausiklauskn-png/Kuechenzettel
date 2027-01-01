@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bühne — Erklärvideo Notizblock</title>
+<style>
+/* Bühne für die Aufnahme (1920×1080). Aufbau wie in Workflow-PDF-Pro und Private-Akte docs/erklaervideo/buehne.html
+   (Gerät, Hand, Band, Kapitel, Karten, Tafel, Kamera), Farben des Notizblocks. Neu hier:
+   · die Tafel ohne Kleintext (Klaus 2027-01-01: sieben kurze Punkte, einzeln, groß)
+   · das Schild „Nur in der Android-App“
+   · fremde Apps im Gerät (Ordner fremd/) und darüber die Mikrofon-Leiste, nachgezeichnet nach
+     paket/android/java/SchwebePlugin.java (Maße in dp, Farben, Texte und Abläufe von dort). */
+:root{--akz:#0b6f7a;--akz-d:#0b3154;--akz-h:#e2f1f1;--warm:#f08a24;--ink:#0b2a44}
+html,body{margin:0;overflow:hidden;background:#0a1a26;font-family:"Inter","DejaVu Sans",system-ui,sans-serif}
+/* overflow:clip, nicht hidden: „hidden“ ist ein Rollbereich und rollte im Vorbild einmal die ganze Bühne mit */
+#stage{position:relative;overflow:clip;background:
+  radial-gradient(900px 620px at 8% 4%,rgba(120,210,215,.50),transparent 70%),
+  radial-gradient(820px 640px at 96% 96%,rgba(246,170,96,.32),transparent 70%),
+  radial-gradient(700px 520px at 92% 6%,rgba(120,150,235,.30),transparent 70%),
+  linear-gradient(140deg,#e4f3f4,#edf2fb 55%,#f8f1e8)}
+.kreis{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.18) 62%,rgba(255,255,255,0));
+  box-shadow:0 18px 50px rgba(20,60,80,.10)}
+#wasser{position:absolute;right:-60px;bottom:-80px;width:600px;height:600px;opacity:.12;background:center/contain no-repeat}
+
+#kamera{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.45,.05,.2,1)}
+#geraet{position:absolute;background:#0b0c0f;border-radius:38px;padding:22px;
+  box-shadow:0 30px 70px rgba(20,50,70,.35),inset 0 0 0 2px #2c2f37,0 0 0 1px #000}
+#geraet::before{content:"";position:absolute;left:50%;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#23262e}
+#schirm{position:relative;overflow:hidden;border-radius:18px;background:#fff}
+#app{display:block;border:0;background:#fff;transform-origin:0 0}
+
+/* Über der App: fremde Apps und die Mikrofon-Leiste. Innen gilt 1 px = 1 dp des Geräts. */
+#ueber{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;overflow:hidden}
+#ueber iframe.fremd{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden;pointer-events:none}
+#ueber iframe.fremd.vorn{visibility:visible;pointer-events:auto}
+#schwebe{position:absolute;z-index:5;display:flex;align-items:center;box-sizing:border-box;background:rgba(11,49,84,.6);border-radius:30px;color:#fff;
+  font-family:"Roboto","Inter","DejaVu Sans",sans-serif;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:none}
+#schwebe[hidden]{display:none}
+#schwebe .z{display:flex;align-items:center;justify-content:center;flex:none;font-family:"DejaVu Sans","Inter",sans-serif;cursor:default}
+#schwebe .weg{width:44px;height:56px;font-size:18px}
+#schwebe .minus{width:40px;height:56px;font-size:22px}
+#schwebe .mitte{flex:1;min-width:0;display:flex;flex-direction:column;padding:2px 8px 2px 4px}
+#schwebe .zeile{font-size:14px;line-height:19px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+#schwebe .antwort{display:flex;align-items:center}
+#schwebe .antwort[hidden]{display:none}
+#schwebe .rueck{font-size:14px;font-weight:700;height:44px;display:flex;align-items:center;padding-right:10px}
+#schwebe .luft{flex:1}
+#schwebe .haken{width:56px;height:44px;border-radius:22px;background:rgba(47,106,74,.85);font-size:22px;font-weight:700}
+#schwebe .kamera{width:44px;height:56px;font-size:20px;font-family:"Noto Color Emoji",sans-serif}
+#schwebe .mikro{width:56px;height:56px;border-radius:28px;background:rgba(11,111,122,.7)}
+#schwebe .mikro.hoert{background:rgba(198,40,40,.85)}
+#schwebe .mikro svg{width:28px;height:28px}
+#schwebe.schmal .weg,#schwebe.schmal .minus,#schwebe.schmal .mitte,#schwebe.schmal .kamera{display:none}
+
+/* Erklärband unter dem Gerät */
+#band{position:absolute;left:0;right:0;display:flex;justify-content:center;pointer-events:none}
+#bandText{max-width:88%;background:#fff;color:var(--ink);border-radius:999px;padding:14px 34px;
+  font-size:30px;font-weight:700;line-height:1.25;text-align:center;box-shadow:0 10px 30px rgba(20,50,70,.18);
+  border:4px solid var(--akz);opacity:0;transform:translateY(24px) scale(.96);
+  transition:opacity .45s ease,transform .5s cubic-bezier(.2,1.4,.4,1)}
+#bandText.an{opacity:1;transform:none}
+#bandText b{color:var(--akz)}
+/* Gesprochen: der Satz steht im Band, davor ein Mikrofon mit Wellen */
+#bandText.sprich{border-color:var(--warm);padding-left:26px}
+#bandText.sprich b{color:#b85c00}
+#bandText .welle{display:inline-flex;align-items:center;gap:5px;height:30px;margin-right:16px;vertical-align:-4px}
+#bandText .welle i{display:block;width:6px;border-radius:3px;background:var(--warm);animation:welle .9s ease-in-out infinite}
+#bandText .welle i:nth-child(1){height:12px;animation-delay:-.1s}#bandText .welle i:nth-child(2){height:26px;animation-delay:-.4s}
+#bandText .welle i:nth-child(3){height:18px;animation-delay:-.7s}#bandText .welle i:nth-child(4){height:28px;animation-delay:-.2s}#bandText .welle i:nth-child(5){height:14px;animation-delay:-.55s}
+@keyframes welle{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+#kapitel{position:absolute;color:var(--ink);font-weight:800;letter-spacing:.02em;opacity:0;transition:opacity .5s;font-size:30px;
+  left:40px;top:60px;writing-mode:vertical-rl;transform:rotate(180deg)}
+#kapitel.an{opacity:.92}
+#kapitel .nr{display:inline-block;background:var(--akz);color:#fff;border-radius:12px;padding:10px 4px;margin-inline-end:14px}
+/* Schild: was nur die Android-App kann, steht so im Bild */
+#schild{position:absolute;right:22px;top:26px;z-index:60;width:236px;box-sizing:border-box;background:#fff;border:4px solid var(--warm);border-radius:20px;padding:12px 14px 13px;
+  font-size:23px;font-weight:800;line-height:1.2;color:var(--ink);box-shadow:0 10px 30px rgba(20,50,70,.18);opacity:0;transform:translateY(-12px);transition:opacity .4s ease,transform .4s ease}
+#schild.an{opacity:1;transform:none}
+#schild small{display:block;margin-top:6px;font-size:16.5px;font-weight:600;line-height:1.25;color:#47607a}
+
+/* Hand und Klick-Ring: die zwei Hände aus dem Workflow-PDF-Video („zeigen“ weist hin, „tippen“ führt aus) */
+#hand{position:absolute;left:0;top:0;width:110px;pointer-events:none;z-index:70;
+  filter:drop-shadow(6px 10px 8px rgba(20,50,70,.30));will-change:transform}
+#hand .dreh{position:relative;transition:transform .15s ease-in}
+#hand.dreht .dreh{transform:scaleX(0)}
+#hand img{position:absolute;left:0;top:0;width:110px;display:none;transition:transform .12s ease}
+#hand[data-art="zeigen"] .zeigen,#hand[data-art="tippen"] .tippen{display:block}
+#hand .zeigen{transform-origin:5px 5px}#hand .tippen{transform-origin:5px 4px}
+#hand.drueckt img{transform:scale(.86)}
+.ring{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:5px solid var(--warm);
+  pointer-events:none;z-index:69;animation:ring .6s ease-out forwards}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(3.4);opacity:0}}
+
+/* Karten: eine Ebene über allem (Titel, Tafel, Kapitel, Schluss) */
+#karte,#karteAlt{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,var(--akz),var(--akz-d));color:#fff;text-align:center;visibility:hidden}
+#karte .logo,#karteAlt .logo{position:relative;width:250px;height:250px;border-radius:50%;background:#fff center/78% no-repeat;
+  box-shadow:0 0 0 14px rgba(255,255,255,.16),0 24px 60px rgba(0,0,0,.28)}
+#karte h1,#karteAlt h1{font-size:104px;margin:34px 0 0;letter-spacing:-.02em;font-weight:800}
+#karte p,#karteAlt p{font-size:38px;margin:14px 0 0;opacity:.96}
+#karte .fassung,#karteAlt .fassung{font-size:26px;margin-top:26px;border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 26px;font-weight:600}
+#karte .adresse,#karteAlt .adresse{font-size:32px;margin-top:30px;background:#fff;color:var(--akz-d);border-radius:999px;padding:12px 34px;font-weight:800}
+
+/* Eröffnungstafel: links Logo und Frage, rechts die sieben Punkte. Groß und ohne Kleintext, lesbar auch in 480p. */
+#karte.tafel,#karteAlt.tafel{background:linear-gradient(140deg,#f3fafb,#eef3fb 60%,#faf3ea);color:var(--ink);
+  flex-direction:row;align-items:stretch;justify-content:flex-start;text-align:left}
+.tafel .links{width:590px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,var(--akz),var(--akz-d));color:#fff;text-align:center;padding:0 40px}
+.tafel .links .logo{width:220px;height:220px}
+.tafel .links h1{font-size:70px;line-height:1.12;margin:38px 0 0}
+.tafel .links .fassung{font-size:24px}
+.tafel ol{list-style:none;margin:0;padding:0 60px 0 70px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:30px}
+.tafel li{display:flex;align-items:center;gap:30px;opacity:0;transform:translateX(60px);transition:opacity .5s ease,transform .55s cubic-bezier(.2,1,.3,1)}
+.tafel li.da{opacity:1;transform:none}
+.tafel .nr{flex:none;width:86px;height:86px;border-radius:26px;background:var(--akz);color:#fff;font-size:50px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(11,111,122,.28);transition:background .6s ease,transform .6s cubic-bezier(.3,1.5,.5,1)}
+.tafel strong{display:block;font-size:56px;line-height:1.1;font-weight:800;letter-spacing:-.012em;transition:color .6s ease}
+.tafel li.frisch .nr{background:var(--warm);transform:scale(1.14)}
+.tafel li.frisch strong{color:#b85c00}
+
+/* Kapitelkarte: Nummer, Titel, eine Zeile */
+#karte.kap,#karteAlt.kap{background:linear-gradient(140deg,#f3fafb,#eef3fb 60%,#faf3ea);color:var(--ink)}
+.kap .nr{width:150px;height:150px;border-radius:42px;background:var(--akz);color:#fff;font-size:92px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 14px 34px rgba(11,111,122,.30)}
+.kap h1{font-size:88px!important;margin-top:38px!important;color:var(--akz-d)}
+.kap p{font-size:40px!important;color:#38506a;opacity:1!important;max-width:80%}
+.kap .nurandroid{margin-top:30px;font-size:28px;font-weight:800;color:var(--ink);background:#fff;border:4px solid var(--warm);border-radius:999px;padding:9px 30px}
+.auf{animation:auf .7s .2s cubic-bezier(.2,1,.3,1) both}
+.auf2{animation:auf .7s .45s cubic-bezier(.2,1,.3,1) both}
+@keyframes auf{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+.plopp{animation:plopp .8s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes plopp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="kreis" style="left:-90px;top:640px;width:330px;height:330px"></div>
+  <div class="kreis" style="left:1640px;top:-70px;width:300px;height:300px"></div>
+  <div class="kreis" style="left:1730px;top:420px;width:130px;height:130px"></div>
+  <div class="kreis" style="left:150px;top:90px;width:96px;height:96px"></div>
+  <div id="wasser"></div>
+  <div id="kamera">
+    <div id="geraet"><div id="schirm">
+      <iframe id="app" title="Notizblock"></iframe>
+      <div id="ueber">
+        <div id="schwebe" class="schmal" hidden>
+          <div class="z weg">&#x2715;</div><div class="z minus">&#x2013;</div>
+          <div class="mitte"><div class="zeile"></div><div class="antwort" hidden><span class="rueck"></span><span class="luft"></span><span class="z haken">&#x2713;</span></div></div>
+          <div class="z kamera">&#x1F4F7;</div>
+          <div class="z mikro"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+  <div id="kapitel"></div>
+  <div id="schild"></div>
+  <div id="band"><div id="bandText"></div></div>
+  <div id="hand" data-art="zeigen"><div class="dreh"><img class="zeigen" src="hand-zeigen.png" alt=""><img class="tippen" src="hand-tippen.png" alt=""></div></div>
+  <div id="karte"></div>
+</div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const W = +q.get('w') || 1920, H = +q.get('h') || 1080;
+  const LOGO = q.get('logo') || '/repo/docs/vorschau/logo/logo-1024.png';
+  document.getElementById('wasser').style.backgroundImage = `url(${LOGO})`;
+  // App-Fenster: ein Tablet, 1024×640 um 1,25 vergrößert (wie in den Vorbildern: die Schrift bleibt in 720p lesbar)
+  const appW = +q.get('aw') || 1024, appH = +q.get('ah') || 640, zoomApp = +q.get('z') || 1.25;
+  const stage = document.getElementById('stage');
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  const app = document.getElementById('app'), schirm = document.getElementById('schirm'), ueber = document.getElementById('ueber');
+  const geraet = document.getElementById('geraet'), kamera = document.getElementById('kamera');
+  app.style.width = appW + 'px'; app.style.height = appH + 'px'; app.style.transform = `scale(${zoomApp})`;
+  ueber.style.width = appW + 'px'; ueber.style.height = appH + 'px'; ueber.style.transform = `scale(${zoomApp})`;
+  schirm.style.width = appW * zoomApp + 'px'; schirm.style.height = appH * zoomApp + 'px';
+  const gW = appW * zoomApp + 44, gH = appH * zoomApp + 44;
+  const bandH = 150;
+  const gx = (W - gW) / 2, gy = Math.max(24, (H - bandH - gH) / 2);
+  geraet.style.left = gx + 'px'; geraet.style.top = gy + 'px';
+  document.getElementById('band').style.top = (gy + gH + 26) + 'px';
+  window.__geraet = { gx, gy, gW, gH, zoomApp };
+  const kap = document.getElementById('kapitel'), schild = document.getElementById('schild');
+  const schnell = !!q.get('schnell');
+  if (schnell) kamera.style.transition = 'none';   // beim Bauen des Drehbuchs: Kamerafahrt ohne Wartezeit
+
+  const warte = ms => new Promise(r => setTimeout(r, ms));
+  const merk = n => (window.__marken ||= []).push({ n, t: performance.now() });   // Zeitmarken für Schnitt und Musik
+  const hand = document.getElementById('hand');
+  let hx = W * 0.8, hy = H + 200;          // Hand wartet unten rechts außerhalb
+  const SPITZE = { zeigen: [5, 5], tippen: [5, 4] };   // Fingerspitze im Bild (bei 110 px Breite)
+  const setzeHand = (x, y) => { hx = x; hy = y; const [sx, sy] = SPITZE[hand.dataset.art]; hand.style.transform = `translate(${x - sx}px,${y - sy}px)`; };
+  async function art(neu) {   // Wechsel der Hand: kurz auf die Kante drehen, tauschen, zurückdrehen
+    if (hand.dataset.art === neu) return;
+    hand.classList.add('dreht'); await warte(150);
+    hand.dataset.art = neu; setzeHand(hx, hy);
+    hand.classList.remove('dreht'); await warte(150);
+  }
+  setzeHand(hx, hy);
+  const logoStil = `style="background-image:url(${LOGO})"`;
+
+  // ── Fremde Apps: je Seite ein Rahmen, schon geladen; immer höchstens einer vorn ──
+  const FREMD = {}; let vorn = null;
+  const fremdLaden = namen => Promise.all(namen.map(n => new Promise(r => { const f = document.createElement('iframe'); f.className = 'fremd'; f.title = n; f.onload = () => r(); f.src = `fremd/${n}.html`; FREMD[n] = f; ueber.insertBefore(f, ueber.firstChild); })));
+  async function fremdZu(name) {
+    const neu = FREMD[name]; if (!neu) throw new Error('fremde App fehlt: ' + name); if (vorn === neu) return;
+    const alt = vorn; vorn = neu; neu.style.zIndex = 2; if (alt) alt.style.zIndex = 1; neu.classList.add('vorn');
+    try { neu.contentWindow.vorn && neu.contentWindow.vorn(); } catch { /* Seite ohne Anfang */ }
+    if (!schnell) await neu.animate([{ opacity: 0, transform: 'scale(.93)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished;
+    if (alt) alt.classList.remove('vorn');
+  }
+  async function fremdWeg() {
+    const alt = vorn; if (!alt) return; vorn = null;
+    if (!schnell) await alt.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.93)' }], { duration: 300, easing: 'ease-in' }).finished;
+    alt.classList.remove('vorn');
+  }
+
+  // ── Die Mikrofon-Leiste über anderen Apps, nach SchwebePlugin.java (Klasse Dienst). Namen und Zahlen von dort. ──
+  const SW = (() => {
+    const el = document.getElementById('schwebe'), f = s => el.querySelector(s);
+    const weg = f('.weg'), minus = f('.minus'), zeile = f('.zeile'), antwort = f('.antwort'), rueck = f('.rueck'), haken = f('.haken'), kamera = f('.kamera'), mikro = f('.mikro');
+    const LANG = 450, RUHE_ANTWORT = 9000, WEIT = 8;        // langer Druck, Ruhe nach einer Antwort (ms), Spiel vor dem Ziehen (dp)
+    let texte = { hinweis: '' }, an = false, erlaubt = false, einmal = false;   // an: Einstellung der App · einmal: Laden-App geöffnet
+    let dienst = false, schmal = true, hoert = false, faltUhr = null, ruheUhr = null, erlaubnisGut = null;
+    const merkP = { fx: 0, fy: null };                                          // gemerkter Platz (SharedPreferences „schweben“)
+    const lage = { x: 0, y: 104, width: 56 };
+    const frei = quer => Math.max(1, (quer ? appW : appH) - (quer ? 56 : 110));
+    const im = (w, bis) => Math.max(0, Math.min(w, bis));
+    const melde = e => { try { app.contentWindow.__schwebe.melde(e); } catch (x) { console.error(x); } };
+    function breite() { const voll = Math.min(appW - 20, 560), x = Math.round(merkP.fx * frei(true)); lage.y = im(Math.round((merkP.fy ?? 104 / frei(false)) * frei(false)), frei(false)); lage.width = schmal ? 56 : voll; lage.x = schmal ? im(x, frei(true)) : (appW - voll) / 2; }
+    function neu() { el.style.right = lage.x + 'px'; el.style.bottom = lage.y + 'px'; el.style.width = lage.width + 'px'; }
+    function faltenIn(ms) { clearTimeout(faltUhr); if (ms > 0) faltUhr = setTimeout(() => { if (dienst && !schmal && !hoert) setSchmal(true); }, ms); }
+    function angefasst() { clearTimeout(ruheUhr); ruheUhr = setTimeout(schluss, 3600000); }
+    function setSchmal(a) { faltenIn(0); angefasst(); schmal = a; el.classList.toggle('schmal', a); breite(); neu(); merk(a ? 'leiste:klein' : 'leiste:auf'); }
+    function bauen() { schmal = false; hoert = false; zeile.textContent = texte.hinweis || ''; antwort.hidden = true; rueck.textContent = ''; mikro.classList.remove('hoert'); breite(); setSchmal(true); el.hidden = true; dienst = true; }
+    function zeigen() { if (dienst) el.hidden = false; }
+    function sage(text, wort, anH) {
+      if (!dienst) return; angefasst(); if (anH != null) hoert = anH; if (schmal && text && (hoert || wort)) setSchmal(false);   // etwas zu sagen: aufklappen
+      if (text != null) zeile.textContent = text;
+      if (wort != null) { rueck.textContent = wort; antwort.hidden = !wort; }
+      if (anH != null) mikro.classList.toggle('hoert', !!anH);
+      if (hoert) faltenIn(0); else if (!schmal) faltenIn(RUHE_ANTWORT);
+    }
+    function schluss() { clearTimeout(ruheUhr); faltenIn(0); const war = dienst; el.hidden = true; dienst = false; if (war) melde('zu'); }
+    // Der Notizblock geht nach hinten (handleOnPause, handleOnStop) …
+    async function verlassen(seite) {
+      const mit = (einmal || an) && erlaubt; if (mit) bauen();
+      try { app.contentWindow.__nachHinten(true); } catch { /* App noch nicht da */ }
+      await fremdZu(seite); if (mit) zeigen();
+    }
+    // … und kommt wieder nach vorn (handleOnResume): die Leiste hat dort nichts zu suchen
+    async function heim() { einmal = false; schluss(); try { app.contentWindow.__nachHinten(false); } catch { /* wie oben */ } await fremdWeg(); }
+    const masstab = () => el.getBoundingClientRect().width / (el.offsetWidth || 1);   // Bühnen-Pixel je dp (Zoom der App und der Kamera)
+    const klick = v => { if (v === zeile) return heim(); angefasst(); if (schmal) setSchmal(false); faltenIn(RUHE_ANTWORT); melde('mikro'); };
+    function ziehbar(v) {
+      let ab = null, zieht = false, lang = false, langUhr = null;
+      v.addEventListener('pointerdown', e => { v.setPointerCapture(e.pointerId); ab = [e.clientY, lage.y, e.clientX, lage.x]; zieht = lang = false; clearTimeout(langUhr); langUhr = setTimeout(() => { if (!zieht && schmal && v === mikro) { lang = true; setSchmal(false); faltenIn(RUHE_ANTWORT); } }, LANG); });
+      v.addEventListener('pointermove', e => { if (!ab) return; const m = masstab(), d = (ab[0] - e.clientY) / m, qx = (ab[2] - e.clientX) / m; if (lang || (!zieht && Math.abs(d) < WEIT && Math.abs(qx) < WEIT)) return;
+        if (!zieht) { zieht = true; clearTimeout(langUhr); faltenIn(0); } lage.y = im(Math.round(ab[1] + d), frei(false)); if (schmal) lage.x = im(Math.round(ab[3] + qx), frei(true)); neu(); });
+      const los = () => { if (!ab) return; clearTimeout(langUhr); ab = null; if (zieht) { angefasst(); if (schmal) { lage.x = lage.x < frei(true) / 2 ? 0 : frei(true); neu(); } merkP.fy = lage.y / frei(false); if (schmal) merkP.fx = lage.x / frei(true); if (!schmal) faltenIn(RUHE_ANTWORT); } else if (!lang) klick(v); };
+      v.addEventListener('pointerup', los); v.addEventListener('pointercancel', () => { clearTimeout(langUhr); ab = null; });
+    }
+    ziehbar(zeile); ziehbar(mikro);
+    weg.addEventListener('click', () => schluss());                       // bis man den Notizblock das nächste Mal verlässt
+    minus.addEventListener('click', () => setSchmal(true));               // aus dem Weg, etwa an der Kasse
+    rueck.addEventListener('click', () => { angefasst(); melde('zurueck'); });
+    haken.addEventListener('click', () => { angefasst(); melde('gut'); setSchmal(true); });
+    kamera.addEventListener('click', () => { angefasst(); melde('kamera'); heim(); });
+    const SEITE = { 'de.beispiel.mustermarkt': 'laden', 'de.beispiel.nachrichten': 'post' };
+    return {
+      // Seite des Plugins (von huelle.js gerufen)
+      texte(o) { an = !!o.an; texte = { ...texte, ...o }; },
+      erlauben() { return new Promise(gut => { erlaubnisGut = gut; try { app.contentWindow.__nachHinten(true); } catch { /* */ } fremdZu('erlaubnis'); }); },
+      async oeffnen(o) { if (o.hinweis) texte.hinweis = o.hinweis; einmal = true; await verlassen(SEITE[o.paket] || 'start'); },
+      nachHinten() { return verlassen('start'); },
+      sage(o) { sage(o.text, o.rueck, o.an); },
+      schliessen() { schluss(); },
+      // Seite der Bühne
+      async erlaubnisFertig(ueberErlaubt) { erlaubt = !!ueberErlaubt; try { app.contentWindow.__nachHinten(false); } catch { /* */ } await fremdWeg(); const g = erlaubnisGut; erlaubnisGut = null; if (g) g({ ueber: erlaubt }); },
+      heim, verlassen, zustand: () => ({ dienst, schmal, hoert, an, erlaubt, einmal, lage: { ...lage }, text: zeile.textContent, rueck: rueck.textContent, sichtbar: !el.hidden }),
+    };
+  })();
+
+  const B = window.B = {
+    W, H, LOGO, schwebe: SW, fremdLaden, fremdZu, fremdWeg,
+    fremd: () => vorn, fremdFenster: n => (n ? FREMD[n] : vorn)?.contentWindow,
+    appFenster: () => app.contentWindow,
+    laden: url => new Promise(r => { app.onload = () => r(); app.src = url; }),
+    // Lage eines Elements in Bühnen-Koordinaten. wo: nichts = in der App · 'fremd' = in der fremden App vorn · 'buehne' = auf der Bühne selbst (Leiste)
+    rect(sel, wo) {
+      if (wo === 'buehne') { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el || !el.getClientRects().length) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+      const rahmen = wo === 'fremd' ? vorn : app; if (!rahmen) return null;
+      const el = typeof sel === 'string' ? rahmen.contentDocument.querySelector(sel) : sel;
+      if (!el) return null;
+      const r = el.getBoundingClientRect(), f = rahmen.getBoundingClientRect();
+      const s = f.width / rahmen.clientWidth;
+      return { x: f.left + r.left * s, y: f.top + r.top * s, w: r.width * s, h: r.height * s };
+    },
+    art,
+    // Hand gleitet auf einer weichen Kurve zum Ziel. haelt=true: sie führt gerade etwas aus (Ziehen) und bleibt beim Handrücken
+    async handZu(x, y, ms, haelt) {
+      if (!haelt && hand.dataset.art !== 'zeigen') art('zeigen');
+      const x0 = hx, y0 = hy, dist = Math.hypot(x - x0, y - y0);
+      ms = ms || Math.min(1050, Math.max(450, dist * 0.75));
+      const cx = (x0 + x) / 2 + (y - y0) * 0.18, cy = (y0 + y) / 2 - Math.abs(x - x0) * 0.12 - 40;
+      const t0 = performance.now();
+      await new Promise(res => {
+        const schritt = t => {
+          let p = Math.min(1, (t - t0) / ms); const e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          const u = 1 - e; setzeHand(u * u * x0 + 2 * u * e * cx + e * e * x, u * u * y0 + 2 * u * e * cy + e * e * y);
+          p < 1 ? requestAnimationFrame(schritt) : res();
+        };
+        requestAnimationFrame(schritt);
+      });
+    },
+    handHier: (x, y) => setzeHand(x, y),
+    async druck() {
+      await art('tippen');
+      hand.classList.add('drueckt');
+      const r = document.createElement('div'); r.className = 'ring'; r.style.left = hx + 'px'; r.style.top = hy + 'px';
+      stage.appendChild(r); setTimeout(() => r.remove(), 700);
+      window.__klicks = (window.__klicks || []).concat(performance.now());
+      await warte(140); hand.classList.remove('drueckt');
+    },
+    handWeg: () => B.handZu(W * 0.86, H + 220, 900),
+    // Erklärband. art 'sprich': der Satz ist gesprochen (Mikrofon-Wellen davor)
+    text(html, artBand) {
+      const t = document.getElementById('bandText');
+      const setz = () => { t.classList.toggle('sprich', artBand === 'sprich'); t.innerHTML = (artBand === 'sprich' ? '<span class="welle"><i></i><i></i><i></i><i></i><i></i></span>' : '') + html; t.classList.add('an'); };
+      if (!html) { t.classList.remove('an'); return; }
+      if (t.classList.contains('an')) { t.classList.remove('an'); setTimeout(setz, 280); } else setz();
+    },
+    kapitel(nr, titel) { kap.innerHTML = nr ? `<span class="nr">${nr}</span>${titel}` : ''; kap.classList.toggle('an', !!nr); },
+    schild(html) { if (html) schild.innerHTML = html; schild.classList.toggle('an', !!html); },
+    // Umriss aller sichtbaren Elemente, auf die sel passt (Bühnen-Koordinaten)
+    umriss(sel, wo) {
+      const d = wo === 'buehne' ? document : (wo === 'fremd' ? vorn : app).contentDocument;
+      const rs = [...d.querySelectorAll(sel)].filter(e => e.getClientRects().length).map(e => B.rect(e, wo));
+      if (!rs.length) return null;
+      const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+      return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y };
+    },
+    // Zoom auf einen Ausschnitt (Bühnen-Koordinaten, ungezoomt gemessen), null = zurück. Ohne Faktor: so nah, dass der
+    // Ausschnitt gut ins Bild passt. Das Gerät bleibt dabei im Bild. Beim Heranzoomen tritt die Kapitelzeile zurück.
+    zoom(r, faktor) {
+      if (!r) { kamera.style.transform = ''; kap.style.visibility = ''; return; }
+      const sichtH = gy + gH + 14;   // darunter steht das Band
+      const f = faktor || Math.max(1.2, Math.min(1.9, 0.9 * W / r.w, 0.84 * sichtH / r.h));
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      let tx = W / 2 - cx * f, ty = sichtH / 2 - cy * f;
+      const xMax = 36 - gx * f, xMin = W - 36 - (gx + gW) * f; tx = xMin <= xMax ? Math.min(xMax, Math.max(xMin, tx)) : (xMin + xMax) / 2;
+      const yMax = 20 - gy * f, yMin = sichtH - 8 - (gy + gH) * f; ty = yMin <= yMax ? Math.min(yMax, Math.max(yMin, ty)) : (yMin + yMax) / 2;
+      kamera.style.transform = `translate(${tx}px,${ty}px) scale(${f})`; kap.style.visibility = 'hidden';
+    },
+    // Karte mit Übergang hinein und (wenn raus genannt) hinaus
+    async karte(html, rein, raus, halten, klasse) {
+      const k = document.getElementById('karte');
+      let alt = null;   // Karte auf Karte: die alte bleibt darunter stehen, bis die neue ganz da ist
+      if (k.style.visibility === 'visible') {
+        alt = k.cloneNode(true); alt.id = 'karteAlt'; alt.style.zIndex = '79'; alt.style.visibility = 'visible';
+        alt.querySelectorAll('.auf,.auf2,.plopp').forEach(e => e.classList.remove('auf', 'auf2', 'plopp'));
+        k.parentNode.insertBefore(alt, k);
+      }
+      B.karteSauber(k);
+      k.className = klasse || '';
+      k.innerHTML = html; k.style.visibility = 'visible';
+      if (rein !== 'ohne') await B.bewege(k, rein, true);   // 'ohne': die Karte steht sofort da (erstes Bild des Films)
+      B.karteSauber(k);
+      if (alt) alt.remove();
+      await warte(halten || 1500);
+      if (raus) { await B.bewege(k, raus, false); k.style.visibility = 'hidden'; B.karteSauber(k); }
+    },
+    async kartenWeg(raus) { const k = document.getElementById('karte'); await B.bewege(k, raus, false); k.style.visibility = 'hidden'; B.karteSauber(k); },
+    karteSauber(k) {
+      k.getAnimations().forEach(a => a.cancel());
+      k.style.filter = 'none'; k.style.transform = 'none'; k.style.clipPath = 'none'; k.style.opacity = '1';
+    },
+    // Titelkarte: Logo, Name, Zeile, Fassung
+    titel(name, zeile, fassung) {
+      return `<div class="logo plopp" ${logoStil}></div><h1 class="auf">${name}</h1><p class="auf2">${zeile}</p>${fassung ? `<div class="fassung auf2">${fassung}</div>` : ''}`;
+    },
+    // Eröffnungstafel: frage = Überschrift links, punkte = [Titel, …], ohne Kleintext. Die Punkte kommen einzeln (abstand ms);
+    // der neue ist einen Augenblick hervorgehoben. Danach steht die Tafel `still` ms ganz ruhig (zum Anhalten und Lesen).
+    async tafel(frage, fassung, punkte, rein, abstand, still) {
+      const html = `<div class="links"><div class="logo" ${logoStil}></div><h1>${frage}</h1>${fassung ? `<div class="fassung">${fassung}</div>` : ''}</div>
+        <ol>${punkte.map((t, i) => `<li><span class="nr">${i + 1}</span><strong>${t}</strong></li>`).join('')}</ol>`;
+      await B.karte(html, rein || 'blende', null, 500, 'tafel');
+      const li = [...document.querySelectorAll('#karte.tafel li')];
+      for (const [i, e] of li.entries()) { merk('punkt:' + (i + 1)); e.classList.add('da', 'frisch'); await warte(Math.max(120, (abstand || 1300) - 450)); e.classList.remove('frisch'); await warte(Math.min(450, (abstand || 1300) / 2)); }
+      await warte(800);                       // letzter Punkt ist angekommen und hat seine Ruhefarbe
+      merk('tafel:still');
+      await warte(still || 7000);
+      merk('tafel:ende');
+    },
+    kapitelKarte(nr, titel, zeile, rein, halten, zusatz) {
+      return B.karte(`<div class="nr plopp">${nr}</div><h1 class="auf">${titel}</h1><p class="auf2">${zeile || ''}</p>${zusatz ? `<div class="nurandroid auf2">${zusatz}</div>` : ''}`, rein || 'wisch', null, halten || 1500, 'kap');
+    },
+    bewege(el, artB, hinein) {
+      const X = hx, Y = hy;
+      const arten = {
+        blende: [{ opacity: 0 }, { opacity: 1 }],
+        wisch: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+        wischHoch: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)' }],
+        schieben: [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }],
+        iris: [{ clipPath: `circle(0px at ${X}px ${Y}px)` }, { clipPath: `circle(${Math.hypot(W, H)}px at ${X}px ${Y}px)` }],
+        irisMitte: [{ clipPath: `circle(0px at 50% 50%)` }, { clipPath: `circle(${Math.hypot(W, H)}px at 50% 50%)` }],
+      };
+      const k = arten[artB] || arten.blende;
+      const a = el.animate(hinein ? k : [...k].reverse(), { duration: schnell ? 60 : 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+      return a.finished;
+    },
+    merk, warte,
+  };
+  window.__bereit = true;
+})();
+</script>
+</body>
+</html>

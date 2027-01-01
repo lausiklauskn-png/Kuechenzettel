@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Nachrichten (erfunden)</title>
+<link rel="stylesheet" href="gemeinsam.css">
+<style>
+/* Erfundene Nachrichten-App: jemand schreibt gerade eine Nachricht. Empfängerin und Inhalt sind ausgedacht. */
+body{background:#f4f6fa}
+header{height:58px;background:#2c5fc4;color:#fff;display:flex;align-items:center;padding:0 20px;gap:16px;font-size:20px;font-weight:700}
+header svg{width:24px;height:24px}
+header .senden{margin-left:auto;font-size:16px;font-weight:700;background:rgba(255,255,255,.18);border-radius:999px;padding:8px 20px}
+main{position:absolute;left:0;right:0;top:58px;bottom:0;padding:18px 150px 0}
+.blatt{background:#fff;border-radius:14px;box-shadow:0 2px 14px rgba(30,50,90,.10);height:100%;padding:6px 30px}
+.feld{display:flex;gap:14px;align-items:baseline;border-bottom:1px solid #e4e8ef;padding:13px 0;font-size:17px}
+.feld span{color:#7a8797;width:70px;flex:none}
+.feld b{font-weight:600}
+#text{font-size:18px;line-height:1.55;padding-top:16px;white-space:pre-wrap;min-height:200px}
+#text::after{content:"";display:inline-block;width:2px;height:21px;margin-left:1px;background:#2c5fc4;vertical-align:-4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+</style></head>
+<body>
+<header><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Neue Nachricht<span class="senden">Senden</span></header>
+<main><div class="blatt">
+  <div class="feld"><span>An</span><b>Frau Beispiel</b></div>
+  <div class="feld"><span>Betreff</span><b>Ihr Gartenzaun</b></div>
+  <div id="text"></div>
+</div></main>
+<div id="griff"><i></i></div>
+<script src="gemeinsam.js"></script>
+<script>
+// Die Bühne lässt hier schreiben: schreibe(text, msJeZeichen) hängt Zeichen für Zeichen an, setze(text) stellt es sofort hin.
+const t = document.getElementById('text');
+window.setze = s => { t.textContent = s; };
+window.schreibe = async (s, ms = 38) => { for (const z of s) { t.textContent += z; await new Promise(r => setTimeout(r, z === '\n' ? ms * 5 : /[.,]/.test(z) ? ms * 3 : ms)); } };
+</script>
+</body></html>
