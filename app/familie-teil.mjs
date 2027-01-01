@@ -28,7 +28,9 @@ export function famUnter(n) {
   const s = S.fam; if (!s?.bereit) return ''; if (n.fam) return wahl(n.fam, s.ich.pid); if (!frei(n)) return '';
   if (s.haengt.includes(uid(n))) return `<div class="famunter" data-fam="haengt">Auf einem anderen Gerät zurückgenommen · <button type="button" class="wort" data-a="famwieder" data-id="${n.id}">Wieder zeigen</button></div>`;
   const t = s.termine.find((x) => x.meiner && x.uid === uid(n)), l = t ? Object.values(t.antworten) : [], vorbei = (n.bisTag || n.tag) < iso(new Date());
-  if (famFach(n) !== s.fach) return vorbei ? '' : `<div class="famunter" data-fam="ungezeigt">Die Familiengruppe sieht ihn nicht · <button type="button" class="wort" data-a="famwieder" data-id="${n.id}" data-fach="${s.fach}">Zeigen</button></div>`; if (!t && (vorbei || s.gezeigt.includes(uid(n)))) return '';
+  const m = n.familie.marke, fest = t || eben.has(uid(n)) || s.getippt.includes(uid(n)) || m?.von === s.ich.pid;   /* fest: steht dort als meiner oder geht von hier aus hinaus */
+  if (famFach(n) === s.fach && !fest && (s.gezeigt.includes(uid(n)) || s.leute.some((p) => p.pid === m?.von))) return '';   /* der Termin eines anderen, der dieselben Zettel führt */
+  if (famFach(n) !== s.fach || !fest) return vorbei ? '' : `<div class="famunter" data-fam="ungezeigt">Die Familiengruppe sieht ihn nicht · <button type="button" class="wort" data-a="famwieder" data-id="${n.id}" data-fach="${s.fach}">Zeigen</button></div>`; if (!t && vorbei) return '';
   return `<div class="famunter" data-fam="meiner">Familie · ${esc(l.length ? l.map(antwort).join(' · ') : !t || s.wartet ? 'noch nicht hinausgegangen' : 'noch keine Antwort')}</div>`;
 }
 function wahl(x, ich) {
@@ -61,8 +63,9 @@ document.addEventListener('change', (e) => {
 });
 /** Was das Formular am Zettel merkt; `alt`: der Zettel vorher. Die Marke gehört zu ihrer Gruppe und geht mit ihr. */
 export const famFeld = (form, alt) => { const fach = form.art === 'Termin' && !(alt && !teilbar(alt)) ? form.familie : '', f = alt?.familie; return fach ? { familie: f?.fach === fach ? { ...f, frei: true } : { frei: true, fach } } : f ? { familie: { ...f, frei: false } } : {}; };
+const eben = new Set();   /* getippt, aber noch nicht gespeichert */
 /** Nach dem Speichern: der Haken ist eben hier getippt worden. */
-export const famGetippt = async (n, war) => { if (famFach(n) === war) return; await (await F()).getippt(uid(n)); };
+export const famGetippt = async (n, war) => { if (famFach(n) === war) return; const u = uid(n); eben.add(u); try { await (await F()).getippt(u); } finally { eben.delete(u); } };
 
 /* ---------- Fenster: verbinden, beitreten oder beginnen ---------- */
 let dann = null;
