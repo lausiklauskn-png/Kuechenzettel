@@ -18,5 +18,5 @@ if (V) {
 }
 /** Nach jedem Wechsel der Seite */
 export const videoNeu = () => V?.zeigen();
-/** Zurück-Taste: zuerst das kleine Fenster. → true = es war offen */
+/** Zurück-Taste und Escape: das kleine Fenster, nach einem offenen Dialog (der liegt darüber). → true = es war offen */
 export const videoZu = () => !!V?.zu();

@@ -72,7 +72,7 @@ TUN.kbalken = (e, ev) => { const r = e.getBoundingClientRect(), n = +e.dataset.n
 TUN.kliste = (e) => { S.kliste = e.dataset.k; buehne.zeig(); };
 TUN.kalleiste = () => { Z.wahl.kalLeisteZu = !Z.wahl.kalLeisteZu; merke('wahl'); buehne.zeig(); $('.kpfeil')?.focus({ preventScroll: true }); };
 TUN.kalvoll = () => { S.kvoll = !S.kvoll; buehne.zeig(); $('[data-a=kalvoll]')?.focus({ preventScroll: true }); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.kvoll && !$('.fenster,.menuefl')) TUN.kalvoll(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.kvoll && !$('.fenster,.menuefl,.fpv-fenster')) TUN.kalvoll(); }, true);
 TUN.kmonat = (e) => { S.kd = new Date(S.kd.getFullYear(), +e.dataset.m, 1); S.ktag = iso(S.kd); S.kliste = 'raum'; Z.wahl.kalArt = 'Monat'; merke('wahl'); buehne.zeig(); };
 TUN.kalgeh = (e) => { const n = +e.dataset.n, k = S.kd, a = Z.wahl.kalArt; S.kd = !n ? new Date() : a === 'Monat' ? new Date(k.getFullYear(), k.getMonth() + n, 1) : a === 'Jahr' ? new Date(k.getFullYear() + n, 0, 1) : plusTage(n * LAENGE[a], k); const h = new Date(), [v, b] = raum(); S.ktag = iso(h) >= v && iso(h) <= b ? iso(h) : iso(S.kd); S.kliste = 'raum'; buehne.zeig(); };
 document.addEventListener('change', (e) => { const k = e.target.dataset.ok; if (k) erledigen(Z.notizen.find((x) => x.id === k), e.target.checked); });
