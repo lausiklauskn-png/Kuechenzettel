@@ -116,14 +116,13 @@ async function lauf() {
       if (k?.fehlt) continue; if (!k && Date.now() - (n.ankunft || 0) < GEDULD.ankunft) continue;
       if (e) {
         if (k.d === undefined) { k.d = standDort(e); merk = true; } const d = standDort(e), hierNeu = k.h !== h, dortNeu = k.d !== d;
-        if (dortNeu && (!hierNeu || standDort(eintrag(n)) === d)) { if (!hierNeu) { uebernehmen(n, e); neu = true; } gleichauf(k, n, e, K); merk = true; continue; }
+        if (dortNeu && (!hierNeu || standDort(eintrag(n)) === d)) { if (!hierNeu) { uebernehmen(n, e); neu = true; } gleichauf(k, n, e, K, !hierNeu); merk = true; continue; }
         if (dortNeu) { streit.push({ n, e, k, was: `${n.id}${d}` }); continue; }
       }
       if (k && k.h === h && k.r === r) continue;
-      /* Der Zettel bleibt, wie er ist. Im Kalender bleibt stehen, was der Mensch dazugeschrieben hat: ist der Text des Zettels seit dem letzten Schreiben gleich (k.b), die ganze Beschreibung, sonst alles hinter der Kennung.
-       * Hat er den Eintrag dort auf „ganztägig“ gestellt, bleibt er es, solange hier keine Uhrzeit steht. */
+      /* Der Zettel bleibt, wie er ist. Im Kalender bleibt stehen, was der Mensch dazugeschrieben hat: ist der Text des Zettels seit dem letzten Schreiben gleich (k.b), die ganze Beschreibung, sonst alles hinter der Kennung. */
       try {
-        const { text, ...w } = eintrag(e?.ganztags && !n.zeit ? { ...n, geraet: 'ganztags' } : n), s = kennung(n), eigen = e && kennungAus(e) === s, gleich = eigen && (k.h === h || k.b === text);
+        const { text, ...w } = eintrag(n), s = kennung(n), eigen = e && kennungAus(e) === s, gleich = eigen && (k.h === h || k.b === text);
         const a = await p.schreiben({ kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: JSON.parse(r), ...(e ? altbestand(e) : {}) });
         K.eintraege[n.id] = { e: String(a.eintragId), h, d: standDort(w), r, b: text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
       } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
@@ -165,7 +164,7 @@ async function lauf() {
   LAGE.zuletzt = Date.now(); LAGE.fehler = fehler[0] || ''; if (merk) await merke('wahl'); if (neu) await merke('notizen'); return { neu, streit };
 }
 /** Dort steht schon dasselbe wie hier: nichts zurückschreiben, auch nicht wegen der Erinnerungen. Sonst wäre weg, was der Mensch dort ergänzt oder auf „ganztägig“ gestellt hat. */
-function gleichauf(k, n, e, K) { k.h = stand(n); k.d = standDort(e); k.r = JSON.stringify(erinnerungen(n, K)); delete k.b; /* ob dort auch der Text von hier steht, ist jetzt offen */ }
+function gleichauf(k, n, e, K, textGleich) { k.h = stand(n); k.d = standDort(e); k.r = JSON.stringify(erinnerungen(n, K)); if (textGleich) k.b = n.t.split('\n').slice(1).join('\n'); else delete k.b; /* dann ist offen, ob dort auch der Text von hier steht */ }
 /** Dort geändert: Tag, Zeit und erste Zeile kommen herüber, der übrige Text des Zettels bleibt. */
 function uebernehmen(n, e) {
   const { t, ...x } = zettelAus(e), [kopf, ...rest] = n.t.split('\n'), halb = eintrag({ ...n, ...x, endeZeit: '' }); if (kopf.trim().slice(0, 300) !== erste(e.titel)) n.t = [erste(t), ...rest].join('\n'); if (!n.zeit && x.zeit === TAG_UHR) x.zeit = '';
@@ -185,7 +184,7 @@ async function klaeren(l) {
     if (gefragt.has(was) || fensterOffen()) continue; gefragt.add(was); if (fort) { if (await fortFragen(n)) anders = true; continue; } const dort = x || zettelAus(e), zeile = (o) => `${esc(erste(o.t))}, ${esc(wann(o))}`;
     const wahl = await new Promise((g) => { antwort = g; fenster('Hier und im Kalender geändert', `<p>Welche Fassung bleibt?</p><div class="reihe streit"><button type="button" class="knopf hell" data-a="kalstreit" data-k="hier">Meine: ${zeile(n)}</button><button type="button" class="knopf hell" data-a="kalstreit" data-k="dort">Aus dem Kalender: ${zeile(dort)}</button></div>`, { zu: () => { const f = antwort; antwort = null; f?.(''); } }); });
     if (!wahl) continue; anders = true;
-    if (k) { if (wahl === 'dort') { uebernehmen(n, e); gleichauf(k, n, e, Z.wahl.geraetekal); } else k.d = standDort(e); } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
+    if (k) { if (wahl === 'dort') { uebernehmen(n, e); gleichauf(k, n, e, Z.wahl.geraetekal, false); } else k.d = standDort(e); } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
   }
   if (anders) { await merke('wahl'); await merke('notizen'); await abgleichen(); buehne.zeig(); }
 }
