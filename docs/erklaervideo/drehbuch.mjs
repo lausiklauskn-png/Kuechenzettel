@@ -5,6 +5,7 @@
 // anfang (Titel, Tafel), notizen, kalender, einkauf, mikrofon. Danach noch geändert und NICHT neu gelaufen: die Uhrzeit im
 // Kalender (10:30 statt 15:30) und im Einkauf das Zeigen auf den neuen Laden. Es FEHLEN die Szenen notizblatt,
 // portemonnaie, tresor und schluss; ihr Ablauf steht im Drehplan. Im ganzen Film ist noch nichts aufgenommen.
+// Gelaufen ist alles mit der App 1.0.3. Seit demselben Abend ist 1.0.4 veröffentlicht: damit muss jede Szene neu laufen.
 export const SZENEN = {};
 
 // Die sieben Punkte der Tafel (groß, ohne Kleintext) und je Kapitel die eine Zeile der Kapitelkarte

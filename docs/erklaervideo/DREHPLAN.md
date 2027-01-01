@@ -28,7 +28,12 @@ Vorgaben aus dem Auftrag:
 - Nachtrag HS-VIDEO 2 (Klaus am selben Tag): Die Apps zeigen je Seite nur das passende Stück, das Ganze steht in der Hilfe.
   **Jedes Kapitel muss darum allein verständlich sein.**
 
-Gefilmt wird die veröffentlichte Fassung **1.0.3** (`main` 5fbb015, APK und Windows-Installer vom 01.01.2027).
+**Welche Fassung:** Gemessen und geprobt ist alles hier mit **1.0.3** (`main` 5fbb015). Noch am selben Tag, um 17:26 Uhr, kam
+**1.0.4** auf `main` (f74f41e), mit APK und Windows-Installer. Gefilmt wird die veröffentlichte Fassung, also jetzt 1.0.4.
+Geändert hat sich dort nach dem Quelltext (gelesen, nicht gelaufen): der Fehler mit dem falschen Einkaufszettel ist behoben
+(`app/schweben.mjs`), und `app/deuten.mjs` liest Uhrzeiten jetzt auch als Wort. **Alle Szenen müssen mit 1.0.4 neu laufen**
+(`aufnahme.mjs --bau`). Die Antworten der App in Abschnitt 6 stammen von 1.0.3 und können sich an Stellen mit Uhrzeit ändern.
+Die Fassung im Titel und auf der Tafel kommt von selbst aus `package.json`.
 
 ## 2 · Der Film im Überblick
 
@@ -363,9 +368,9 @@ Nicht kürzen: die Tafel (7 s still), das ruhige Tempo der Hand, das Einschalten
 
 1. **Laden-App, Fassung 1.0.3:** Öffnet man am Einkaufszettel die App eines Ladens, landet das Gesprochene auf dem zuletzt
    aktiven Zettel, nicht auf dem des Ladens (`app/schweben.mjs`, `hoerZu`: `const S = plugin('Sprache')` verdeckt den Stand `S`).
-   Darum tippt die Hand zuerst den Ladennamen an. Die Notizblock-Bausitzung behebt es auf ihrem Arbeitszweig; zu sehen ist das
-   erst in der nächsten Fassung. **Vor der Aufnahme nachsehen, welche Fassung veröffentlicht ist, und diese filmen.**
-   Die Reihenfolge (erst Name, dann App-Knopf) stimmt vorher und nachher.
+   Darum tippt die Hand zuerst den Ladennamen an. In **1.0.4 ist es nach dem Quelltext behoben** (das Plugin heißt dort `ohr`);
+   gelaufen ist das hier nicht. **Vor der Aufnahme nachsehen, welche Fassung veröffentlicht ist, diese filmen und den Weg einmal
+   ohne den Tipp auf den Namen proben.** Die Reihenfolge im Drehbuch (erst Name, dann App-Knopf) stimmt vorher und nachher.
 2. **Marken in eigenen Texten der App:** Das „?“ im Fenster „Festhalten“ nennt „Rossmann“ und „Edeka“. Der Ruhe-Hinweis der
    Leiste lautet „Erinnerung, Termin, Notiz oder „bei Rossmann …““. Er ist nur zu sehen, wenn man den Knopf **lange drückt**.
    Also: „?“ nie öffnen, den Knopf nie lange drücken. Im normalen Ablauf (tippen, sprechen, Haken) erscheint er nicht.
@@ -384,16 +389,16 @@ Nicht kürzen: die Tafel (7 s still), das ruhige Tempo der Hand, das Einschalten
 11. **Im Fenster „Für …“ (Einkauf) hört die App nach der Antwort weiter.** Das Fenster muss von Hand zu.
 12. **`warte` und `fest`:** Im Probelauf sind `warte`-Pausen gekürzt. Was die App braucht, mit `fest` warten.
 13. **Start-Feld:** Schon beim Tippen sucht die App und bietet „Auch nach Bedeutung suchen?“ an. Das steht kurz im Bild.
-14. **„um acht“ als Wort** liest die App nicht als Uhrzeit („Um acht an die Mülltonne · morgen, 09:00 Uhr“). Mit „um 8 Uhr“ stimmt
-    es. Sätze im Film mit Ziffer und „Uhr“.
+14. **„um acht“ als Wort** las 1.0.3 nicht als Uhrzeit („Um acht an die Mülltonne · morgen, 09:00 Uhr“). Mit „um 8 Uhr“ stimmte
+    es. 1.0.4 soll beides lesen (`app/deuten.mjs`, hier nicht gelaufen). Sätze im Film trotzdem mit Ziffer und „Uhr“.
 15. **Ein Termin ohne Tag** bekommt keinen: Die Leiste sagt dann „… dazu fehlt noch etwas. Tippe hier, es steht im Notizblock bereit.“
 16. **Attrappe:** Es gibt nur `Sprache`, `Schweben`, `Geraet`. Speichern und Teilen laufen darum wie im Browser (die Datei wird
     geladen; `aufnahme.mjs` nennt sie am Ende). Der Kalender des Geräts fehlt.
 
 ## 11 · Funde an der App (gemeldet)
 
-- Laden-App und falscher Zettel (Stolperstelle 1): an die Notizblock-Bausitzung gemeldet, dort bestätigt.
-- „um acht“ ohne „Uhr“: gemeldet, wird dort mit behoben.
-- Marken in Beispielsätzen und der Bon mit Trennlinie: stehen hier, noch nicht gemeldet.
+- Laden-App und falscher Zettel (Stolperstelle 1): an die Notizblock-Bausitzung gemeldet, dort bestätigt, in 1.0.4 geändert.
+- „um acht“ ohne „Uhr“: gemeldet, in 1.0.4 geändert.
+- Marken in Beispielsätzen (Stolperstelle 2) und der Bon mit Trennlinie (Stolperstelle 8): am 2027-01-01 gemeldet.
 
 Alle Messungen stammen aus dem Browser mit der Attrappe. **Am echten Gerät ist nichts geprüft.**

@@ -6,6 +6,9 @@ geschnitten oder abgelegt.** Der ganze Plan steht in [`DREHPLAN.md`](DREHPLAN.md
 
 Hauptsitzung: HS-VIDEO 2, `session_01PwFFS2tXjE5YwGcujmersV`. Freigaben gibt nur Klaus. Die App selbst nicht ändern.
 
+**Achtung, neue Fassung:** Gemessen und geprobt ist alles mit 1.0.3. Seit 17:26 Uhr am selben Tag ist **1.0.4** veröffentlicht
+(`main` f74f41e). Dieser Zweig steht auf 1.0.4, gelaufen ist damit noch nichts. Zuerst `aufnahme.mjs --bau` und jede Szene neu proben.
+
 ## Stand je Szene
 
 | Szene | Kapitel | Stand |
@@ -53,7 +56,7 @@ Den Film rechnen kann noch nichts: `schnitt.mjs` fehlt.
 
 ## Was als Nächstes kommt
 
-1. Nachsehen, welche Fassung der App veröffentlicht ist. Ist es nicht mehr 1.0.3: `--bau`, Szenen neu laufen lassen.
+1. Nachsehen, welche Fassung der App veröffentlicht ist (am 2027-01-01 abends: 1.0.4). Mit `--bau` neu bauen und alle Szenen neu proben.
 2. `kalender` und `einkauf` einmal im Probelauf ansehen. In `einsprechen` die Hand woanders parken.
 3. Die Szenen `notizblatt`, `portemonnaie`, `tresor`, `schluss` schreiben (Drehplan 6). In `FOLGE` eintragen.
    Vorher messen, was der Drehplan als „nicht gemessen“ nennt.
@@ -100,7 +103,7 @@ Die wichtigsten stehen im Drehplan bei jedem Schritt. Dazu:
 
 Ausführlich im Drehplan, Abschnitt 10. Die drei wichtigsten:
 
-1. Vor dem App-Knopf am Laden erst den **Ladennamen** antippen (Fehler in 1.0.3, gemeldet).
+1. Vor dem App-Knopf am Laden erst den **Ladennamen** antippen (Fehler in 1.0.3, gemeldet; in 1.0.4 nach dem Quelltext behoben, hier nicht gelaufen).
 2. Den Knopf der Leiste **nie lange drücken** und das „?“ im Sprechfenster nie öffnen: dort stehen Marken.
 3. Beim Ziehen vor dem Loslassen **still halten**, sonst löscht die App.
 
