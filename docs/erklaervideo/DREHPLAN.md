@@ -1,5 +1,7 @@
 # Drehplan: Erklärvideo Notizblock
 
+> Der Film ist gebaut, mit 1.0.4. Längen, Kapitelzeiten, Kürzungen und Abweichungen vom Plan stehen in [`README.md`](README.md).
+
 Stand 2027-01-01, geschrieben als Übergabe. Wer hier weiterbaut, braucht kein Vorwissen aus der Sitzung davor.
 Was schon gebaut ist und was fehlt, steht kurz in [`UEBERGABE.md`](UEBERGABE.md). Hier steht der ganze Plan.
 

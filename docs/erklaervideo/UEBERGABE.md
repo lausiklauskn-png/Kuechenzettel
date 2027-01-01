@@ -1,5 +1,8 @@
 # Übergabe: Erklärvideo Notizblock
 
+> **Erledigt (2027-01-01):** Der Film ist fertig gebaut, alle Kapitel gibt es. Was gilt, steht in [`README.md`](README.md).
+> Der Text darunter ist der Stand davor.
+
 Stand 2027-01-01. Die Sitzung davor (V5) hat gemessen, die Bühne gebaut und vier von sieben Kapiteln geschrieben.
 Dann hat HS-VIDEO 2 angehalten: Klaus will sparen, eine eigene Sitzung baut weiter. **Es ist noch nichts aufgenommen,
 geschnitten oder abgelegt.** Der ganze Plan steht in [`DREHPLAN.md`](DREHPLAN.md).
