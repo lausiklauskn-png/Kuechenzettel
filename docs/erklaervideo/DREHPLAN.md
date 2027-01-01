@@ -399,6 +399,7 @@ Nicht kürzen: die Tafel (7 s still), das ruhige Tempo der Hand, das Einschalten
 
 - Laden-App und falscher Zettel (Stolperstelle 1): an die Notizblock-Bausitzung gemeldet, dort bestätigt, in 1.0.4 geändert.
 - „um acht“ ohne „Uhr“: gemeldet, in 1.0.4 geändert.
-- Marken in Beispielsätzen (Stolperstelle 2) und der Bon mit Trennlinie (Stolperstelle 8): am 2027-01-01 gemeldet.
+- Marken in Beispielsätzen (Stolperstelle 2) und der Bon mit Trennlinie (Stolperstelle 8): am 2027-01-01 an HS-VIDEO 2 gemeldet.
+  Die Notizblock-Bausitzung war da nicht mehr erreichbar; dort ist es noch nicht angekommen.
 
 Alle Messungen stammen aus dem Browser mit der Attrappe. **Am echten Gerät ist nichts geprüft.**
