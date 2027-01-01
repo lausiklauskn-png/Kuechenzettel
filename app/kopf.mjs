@@ -16,10 +16,17 @@ export function kopf() {
   const f = faellig(), g = $('#glockenknopf'); g.dataset.stand = f.length ? 'rot' : 'grau'; g.innerHTML = ic('glocke') + (f.length ? `<span class="gzahl">${f.length}</span>` : ''); g.setAttribute('aria-label', f.length ? `${f.length} fällig` : 'Erinnerungen, nichts fällig');
   document.body.classList.toggle('nav-zu', !Z.wahl.nav); const k = geordnet('nav', BEREICHE, (b) => b[0]).map(([z, i, t]) => `<button type="button" data-o="${z}" data-a="geh" data-ziel="${z}" ${S.ansicht === z ? 'aria-current="page"' : ''} title="${t}">${ic(i)}<span>${t}</span></button>`).join('');
   $('#nav').innerHTML = `<button type="button" class="navklapp" data-a="nav" aria-label="${Z.wahl.nav ? 'Leiste einklappen' : 'Leiste aufklappen'}">${ic(Z.wahl.nav ? 'zurueck' : 'weiter')}</button>${k}`; buehne.rand?.();
-  netzKnopf(); $('#mikfrei').hidden = mikLage() !== 'frei'; leistePassen();
+  netzKnopf(); $('#mikfrei').hidden = mikLage() !== 'frei'; kameraPassen();
 }
 /** Passen die Wörter unter den Knöpfen nicht mehr (große Systemschrift, schmaler Schirm), bleiben nur die Zeichen. */
 export function leistePassen() { const l = $('#werkleiste'), k = [...l.children], r = () => l.getBoundingClientRect(); if (!k.length) return; l.classList.remove('eng'); l.classList.toggle('eng', k[0].getBoundingClientRect().left < r().left - 1 || k.at(-1).getBoundingClientRect().right > r().right + 1); }
+/** Die Video-Kamera steht oben, solange sie dort nichts verdrängt, abschneidet oder umbricht; sonst steht „Erklärvideo“ unter „Alle Knöpfe“ (Klaus 01.01.2027). Gemessen wird der Kopf ohne sie und mit ihr. */
+export function kameraPassen() {
+  const b = document.body.classList, v = $('#videoplatz'), f = $('#fassung'), u = $('#update-fahne'), n = $('#kopf .name strong'), r = (e) => e.getBoundingClientRect(), reihe = (a, c) => Math.abs(r(a).top + r(a).bottom - r(c).top - r(c).bottom) < r(f).height;
+  const mass = () => { leistePassen(); return { eng: $('#werkleiste').classList.contains('eng'), fahne: !u.hidden && reihe(u, f), name: n.scrollWidth - n.clientWidth, fassung: r(f).width, breit: document.documentElement.scrollWidth }; };
+  b.add('kamera-unten'); const ohne = mass(); b.remove('kamera-unten'); const mit = mass();
+  if (reihe(v, f) && r(v).right <= r(n.parentElement).right + 1 && mit.eng === ohne.eng && mit.fahne === ohne.fahne && mit.name <= ohne.name + 1 && mit.fassung >= ohne.fassung - 1 && mit.breit <= ohne.breit) return; b.add('kamera-unten'); leistePassen();
+}
 TUN.nav = () => { Z.wahl.nav = !Z.wahl.nav; merke('wahl'); kopf(); };
 TUN.glocke = () => { const l = faellig(); $('#fensterort').innerHTML = ''; $('#menueort').innerHTML = `<div class="menuefl"><div role="dialog" aria-label="Erinnerungen"><div class="fkopf"><h2>${l.length ? 'Jetzt dran' : 'Nichts fällig'}</h2><button type="button" class="rund k" data-a="zu" aria-label="Schließen">${ic('zu')}</button></div>${l.length ? `<div class="liste">${l.map((n) => `<div class="zeile"><input type="checkbox" class="haken" data-ok="${n.id}" aria-label="Erledigt"><button type="button" class="mitte" data-a="zettel" data-id="${n.id}"><strong>${esc(titel(n))}</strong><small>${n.art} · ${wann(n)}</small></button>${ic(artZeichen(n.art))}</div>`).join('')}</div>` : ''}<div class="reihe"><button type="button" class="knopf hell" data-a="geh" data-ziel="kalender">Zum Kalender</button></div></div></div>`; };
 /** Meldet, was gerade fällig geworden ist – nur solange die App offen ist. */
