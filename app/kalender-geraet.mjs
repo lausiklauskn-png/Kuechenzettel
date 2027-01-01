@@ -31,8 +31,9 @@ const gleicher = (t, tag, uhr) => `${kern(erste(t))}|${tag}|${uhr || ''}`, schlu
 const kurz = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16).padStart(8, '0'); };
 /** Auf allen Geräten dieselbe */
 export const kennung = (n) => kurz(`notizblock|${n.id}`) + kurz(`${n.id}|notizblock|2`);
-/* Auch wenn der Mensch im Kalender dahinter noch etwas schreibt, bleibt es der Eintrag dieses Zettels. */
-const HERKUNFT = /\s*Aus dem Notizblock\.(?: Kennung ([0-9a-f]{16})\b)?\s*/, kennungAus = (e) => HERKUNFT.exec(e.beschreibung || '')?.[1] || '', uid = (n) => `${n.id}@notizblock`;
+const HERKUNFT = /\s*Aus dem Notizblock\.(?: Kennung [0-9a-f]{16})?\s*$/, KENNUNG = /Aus dem Notizblock\. Kennung ([0-9a-f]{16})/g;
+/** Auch wenn der Mensch im Kalender dahinter noch etwas schreibt, bleibt es der Eintrag dieses Zettels. Der letzte Satz zählt: im Text davor kann er zitiert sein. */
+const kennungAus = (e) => [...(e.beschreibung || '').matchAll(KENNUNG)].at(-1)?.[1] || '', uid = (n) => `${n.id}@notizblock`;
 
 /** Ein Zettel als Eintrag des Gerätekalenders. Ohne Uhrzeit um 9 Uhr, eine halbe Stunde lang: so gilt jede Erinnerung. Nur ein Termin, der aus dem Kalender kam, bleibt ganztägig. */
 export function eintrag(n) {
@@ -49,7 +50,7 @@ const dieser = (e, n, k) => { const s = kennungAus(e); return s ? s === kennung(
 /** Einem Eintrag ohne Kennung gibt die App mit, was dort stehen muss; der Baustein vergleicht es noch einmal, bevor er etwas anfasst. */
 const altbestand = (e) => (kennungAus(e) ? {} : { altbestand: true, altTitel: e.titel || '', altBeginn: e.beginn });
 /* Google schreibt Beschreibungen als HTML. Im Zettel steht der Text. */
-const alsText = (t) => (/<[a-z/][^>]*>/i.test(t || '') ? new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n'), 'text/html').body.textContent.replace(/\n{3,}/g, '\n\n').trim() : t || '').replace(HERKUNFT, '\n').trim();
+const alsText = (t) => (/<[a-z/][^>]*>/i.test(t || '') ? new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n'), 'text/html').body.textContent.replace(/\n{3,}/g, '\n\n').trim() : t || '').replace(HERKUNFT, '');
 /** Ein Eintrag des Geräts als Zettel. */
 export function zettelAus(e) {
   const a = new Date(e.beginn), z = new Date(Math.max(e.beginn, e.ende || 0)), tag = e.ganztags ? a.toISOString().slice(0, 10) : iso(a), letzter = e.ganztags ? new Date(Math.max(e.beginn, e.ende - 1)).toISOString().slice(0, 10) : iso(z);
@@ -73,7 +74,9 @@ async function stehtNoch(p, e, mitText) {
 }
 const erinnerungen = (n, K) => inMinuten(n.er || (n.art === 'Erinnerung' ? ['0m'] : K.erinnern || VORGABE), n.zeit);
 
-const glatt = (s) => s.replace(/\s+/g, ' ').trim(), genauEiner = (l) => (l.length === 1 ? l[0] : undefined);
+/** Was hinter der Kennung steht, als Text */
+const dahinter = (e) => { const t = e.beschreibung, m = [...t.matchAll(KENNUNG)].at(-1), rest = t.slice(m.index + m[0].length); return /<[a-z/][^>]*>/i.test(rest) ? `\n${alsText(rest).trim()}`.trimEnd() : rest.trimEnd(); };
+const genauEiner = (l) => (l.length === 1 ? l[0] : undefined);
 let laeuft = null; const gefragt = new Set();
 export function abgleichen() {
   return laeuft || (laeuft = lauf().catch((f) => { console.warn('Kalender', f); LAGE.fehler = grund(f); return { neu: false, streit: [] }; }).then((r) => { if (r.streit.length) setTimeout(() => klaeren(r.streit), 0); return r.neu; }).finally(() => { laeuft = null; }));
@@ -108,7 +111,7 @@ async function lauf() {
     }
     const mein = Z.notizen.filter((n) => !n.geraet && n.tag && !n.weg && !n.ok && (bis(n) >= heute || K.eintraege[n.id])), bleibt = new Set(mein.map((n) => n.id));
     for (const n of mein) {
-      let k = K.eintraege[n.id], e = k && dort.get(k.e); if (e && !dieser(e, n, k)) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } let h = stand(n); const r = JSON.stringify(erinnerungen(n, K));
+      let k = K.eintraege[n.id], e = k && dort.get(k.e); if (e && !dieser(e, n, k)) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } const h = stand(n), r = JSON.stringify(erinnerungen(n, K));
       if (!k && (e = finden(n))) { vergeben.add(e.eintragId); k = K.eintraege[n.id] = { e: e.eintragId, h, d: standDort(e), r: kennungAus(e) ? r : '' }; delete n.ankunft; merk = true; if (standDort(eintrag(n)) !== k.d) k.h = ''; }
       if (k?.fehlt) continue; if (!k && Date.now() - (n.ankunft || 0) < GEDULD.ankunft) continue;
       if (e) {
@@ -117,9 +120,13 @@ async function lauf() {
         if (dortNeu) { streit.push({ n, e, k, was: `${n.id}${d}` }); continue; }
       }
       if (k && k.h === h && k.r === r) continue;
-      /* Was der Mensch im Kalender dazugeschrieben hat, bleibt stehen und kommt in den Zettel. k.b: der Text, den der Notizblock zuletzt dort hingeschrieben hat */
-      if (e) { const dort = alsText(e.beschreibung), [kopf, ...zeilen] = n.t.split('\n'), meins = zeilen.join('\n').trim(), war = k.h === h ? meins : k.b; if (dort && war !== undefined && ![war, meins].map(glatt).includes(glatt(dort))) { n.t = [kopf, ...(meins === war ? [dort] : [meins, dort.startsWith(war) ? dort.slice(war.length).trim() : dort])].filter((x, i) => !i || x).join('\n'); n.geaendert = Date.now(); h = stand(n); neu = true; } }
-      try { const { text, ...w } = eintrag(n), s = kennung(n), a = await p.schreiben({ kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}`, uid: uid(n), kennungen: [s], erinnerungen: JSON.parse(r), ...(e ? altbestand(e) : {}) }); K.eintraege[n.id] = { e: String(a.eintragId), h, d: standDort(w), r, b: text.trim() }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
+      /* Der Zettel bleibt, wie er ist. Im Kalender bleibt stehen, was der Mensch dazugeschrieben hat: ist der Text des Zettels seit dem letzten Schreiben gleich (k.b), die ganze Beschreibung, sonst alles hinter der Kennung.
+       * Hat er den Eintrag dort auf „ganztägig“ gestellt, bleibt er es, solange hier keine Uhrzeit steht. */
+      try {
+        const { text, ...w } = eintrag(e?.ganztags && !n.zeit ? { ...n, geraet: 'ganztags' } : n), s = kennung(n), eigen = e && kennungAus(e) === s, gleich = eigen && (k.h === h || k.b === text);
+        const a = await p.schreiben({ kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: JSON.parse(r), ...(e ? altbestand(e) : {}) });
+        K.eintraege[n.id] = { e: String(a.eintragId), h, d: standDort(w), r, b: text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
+      } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
     }
     /* Hier gelöscht oder erledigt: der eigene Eintrag geht mit. Nur, wenn hinter der Nummer wirklich noch derselbe steht. */
     for (const [id, k] of Object.entries(K.eintraege)) if (!bleibt.has(id)) { const n = zettel.get(id) || { id }, e = dort.get(k.e); if ((!zettel.has(id) || n.weg || n.ok || !n.tag) && e && dieser(e, n, k)) try { await p.entfernen({ eintragId: k.e, kennungen: [kennung(n)], ...altbestand(e) }); if (hier.includes(e)) hier.splice(hier.indexOf(e), 1); } catch (f) { fehler.push(`„${e.titel}“ ${grund(f)}.`); continue; } delete K.eintraege[id]; merk = true; }
@@ -158,7 +165,7 @@ async function lauf() {
   LAGE.zuletzt = Date.now(); LAGE.fehler = fehler[0] || ''; if (merk) await merke('wahl'); if (neu) await merke('notizen'); return { neu, streit };
 }
 /** Dort steht schon dasselbe wie hier: nichts zurückschreiben, auch nicht wegen der Erinnerungen. Sonst wäre weg, was der Mensch dort ergänzt oder auf „ganztägig“ gestellt hat. */
-function gleichauf(k, n, e, K) { k.h = stand(n); k.d = standDort(e); k.r = JSON.stringify(erinnerungen(n, K)); }
+function gleichauf(k, n, e, K) { k.h = stand(n); k.d = standDort(e); k.r = JSON.stringify(erinnerungen(n, K)); delete k.b; /* ob dort auch der Text von hier steht, ist jetzt offen */ }
 /** Dort geändert: Tag, Zeit und erste Zeile kommen herüber, der übrige Text des Zettels bleibt. */
 function uebernehmen(n, e) {
   const { t, ...x } = zettelAus(e), [kopf, ...rest] = n.t.split('\n'), halb = eintrag({ ...n, ...x, endeZeit: '' }); if (kopf.trim().slice(0, 300) !== erste(e.titel)) n.t = [erste(t), ...rest].join('\n'); if (!n.zeit && x.zeit === TAG_UHR) x.zeit = '';
