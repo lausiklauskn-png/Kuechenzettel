@@ -38,12 +38,15 @@ TUN.famantwort = async (e) => { const { uid: u, k } = e.dataset, M = await F(), 
 document.addEventListener('input', (e) => { if (S.famsatz && e.target.closest?.('[data-form=famsatz]')) S.famsatz.t = e.target.value; });
 FORMULAR.famsatz = async (f) => { const t = f.satz.value, u = f.dataset.uid; S.famsatz = null; await (await F()).antworten(u, 'passt-nicht', t); buehne.zeig(); gemerkt(); };
 TUN.famwieder = async (e) => { await (await F()).getippt(uid({ id: e.dataset.id })); buehne.zeig(); };
+/** Das Ja galt dem früheren Portemonnaie. Das neue teilen vielleicht andere Leute. */
+const heftSatz = (s) => { const k = (w, t) => ` <button type="button" class="wort" data-a="famheftneu" data-k="${w}" data-fach="${s.heftFrage}" data-war="${s.fach}">${t}</button>`; return `Dein Portemonnaie ist neu verbunden. Sollen alle, die es teilen, deine Familiengruppe${s.leute.length ? ` (${esc(namen(s.leute))})` : ''} und ihre Termine sehen?${k('ja', 'Ja')}${k('nein', 'Nein')}`; };
+TUN.famheftneu = async (e) => { const { k, fach, war } = e.dataset; await (await F()).heftAntwort(fach, k === 'ja', war); buehne.zeig(); };
 /** Eine offene Frage steht unter der Liste, nie über dem Kalenderbild. */
 export function famFrage() {
-  const s = S.fam, k = (a, t) => ` <button type="button" class="wort" data-a="${a}">${t}</button>`; if (!s) return ''; const satz = s.wer ? `${esc(teilen(s.leute))} Familientermine mit dir.${k('famauf', 'Ansehen')}` : s.angebot ? `${s.bereit ? `${s.angebot.akte ? 'Im gemeinsamen Portemonnaie' : 'Auf deinem anderen Gerät'} steht eine andere Familiengruppe${s.angebot.leute.length ? ` (${esc(namen(s.angebot.leute))})` : ''}.` : `${esc(teilen(s.angebot.leute))} Familientermine mit dir.`}${k('famauf', s.bereit ? 'Wechseln' : 'Ansehen')}${k('famnein', 'Nein')}` : s.beendet ? `Die Familiengruppe wurde beendet. Die Termine bleiben hier stehen, neue gehen nicht mehr hin und her.${k('famauf', 'Neu beginnen')}` : '';
+  const s = S.fam, k = (a, t, fach = '') => ` <button type="button" class="wort" data-a="${a}" data-fach="${fach}">${t}</button>`; if (!s) return ''; const satz = s.wer ? `${esc(teilen(s.leute))} Familientermine mit dir.${k('famauf', 'Ansehen')}` : s.angebot ? `${s.bereit ? `${s.angebot.akte ? 'Im gemeinsamen Portemonnaie' : 'Auf deinem anderen Gerät'} steht eine andere Familiengruppe${s.angebot.leute.length ? ` (${esc(namen(s.angebot.leute))})` : ''}.` : `${esc(teilen(s.angebot.leute))} Familientermine mit dir.`}${k('famauf', s.bereit ? 'Wechseln' : 'Ansehen')}${k('famnein', 'Nein', s.angebot.fach)}` : s.heftFrage ? heftSatz(s) : s.beendet ? `Die Familiengruppe wurde beendet. Die Termine bleiben hier stehen, neue gehen nicht mehr hin und her.${k('famauf', 'Neu beginnen')}` : '';
   return satz ? `<p class="famfrage" role="status">${satz}</p>` : '';
 }
-TUN.famnein = async () => { const a = S.fam?.angebot; if (a) await (await F()).ablehnen(a.text); buehne.zeig(); };
+TUN.famnein = async (e) => { await (await F()).ablehnen(e.dataset.fach); buehne.zeig(); };
 
 /* ---------- Der Haken im Formular (app/kalender-liste.mjs) ---------- */
 export const famHaken = (form, n) => (form.art !== 'Termin' || (n && !teilbar(n)) ? '' : `<label class="famhaken"><input type="checkbox" data-famhaken ${form.familie ? 'checked' : ''}><span>Familie${S.fam?.bereit ? ` (${esc(namen(S.fam.leute) || 'noch niemand sonst')})` : ''}</span></label>`);
@@ -58,26 +61,31 @@ export const famGetippt = async (n, war) => { if (!!n.familie?.frei === war) ret
 
 /* ---------- Fenster: verbinden, beitreten oder beginnen ---------- */
 let dann = null;
-export async function famAuf(fertig) { if (!brauchtInternet('Termine mit der Familie zu teilen')) return; await (await F()).neu(false); dann = fertig || null; anders = false; fensterAuf(); }
+export async function famAuf(fertig) { if (!brauchtInternet('Termine mit der Familie zu teilen')) return; await (await F()).neu(false); dann = fertig || null; anders = false; name = ''; fensterAuf(); }
 const HILFE = `<details class="famhilfe"><summary>Was sehen die anderen?</summary><p>Setzt du an einem Termin den Haken „Familie“, sehen ihn die anderen in ihrem Kalender, mit deinem Namen. Sie tippen auf „Passt“ oder „Passt nicht“, und du siehst es an deinem Termin.</p><p>Hinaus gehen nur die erste Zeile des Termins, Tag, Uhrzeit, dein Name und die Antworten. Alles ist verschlüsselt, der Server kann es nicht lesen. Was ohne Haken ist, geht nie hinaus.</p><p>Änderst du Titel, Tag oder Uhrzeit, gelten alte Antworten nicht mehr. Termine der anderen stehen nur in der App und erinnern nicht.</p><p>Einzeln herausnehmen lässt sich niemand. Was jemand schon bekommen hat, behält er.</p></details>`;
 const werBistDu = (leute, name = '') => `<p><strong>Wer bist du?</strong></p>${leute.length ? `<div class="chips gross">${leute.map((p) => `<button type="button" class="chip" data-a="famich" data-pid="${p.pid}">${esc(p.name)}</button>`).join('')}</div>` : ''}<form class="tform" data-form="famname"><label>${leute.length ? 'Jemand Neues' : 'Dein Name, so sehen ihn die anderen'} <input class="feld" name="name" maxlength="60" autocomplete="given-name" value="${esc(name)}"></label><div class="reihe"><button class="knopf${leute.length ? ' hell' : ''}">Weiter</button></div></form>`;
 /** Vor jedem Wechsel, mit Namen. Auch app/tresor.mjs fragt damit nach den vier Ziffern. */
 export const wechselSatz = (bisher) => `<strong>Du bist schon in einer Gruppe${bisher.length ? ` mit ${esc(bisher.join(', '))}` : ''}.</strong> Wechselst du, sehen sie neue Termine von dir nicht mehr, und du ihre nicht. Deine Termine zeigst du der neuen Gruppe einzeln.`;
 let anders = false;   /* „Ich bin jemand anderes“ */
-function fensterAuf() {
-  const s = S.fam, a = s.angebot; const h = anders || s.wer ? werBistDu(s.leute) : a ? `<p>${esc(teilen(a.leute))} Termine${a.akte ? ', über euer gemeinsames Portemonnaie' : '. Auf deinem anderen Gerät ist diese Gruppe eingestellt'}.</p>${s.bereit ? `<p data-famwechsel>${wechselSatz(s.leute.map((p) => p.name))}</p>` : ''}${werBistDu(a.leute)}`
-    : !s.kann ? `<p>Verbinde zuerst deine Geräte, oder lass dir von jemandem aus der Familie vier Ziffern geben.</p><div class="reihe"><button type="button" class="knopf" data-a="famdazu">Vier Ziffern eingeben</button><button type="button" class="knopf hell" data-a="zutresor">Geräte verbinden</button></div>` : werBistDu([], s.ich?.name);
-  fenster('Familie', `${h}${HILFE}<p class="warn" data-fehler role="alert" hidden></p>`);
+/** Was das Fenster gerade fragt. Ausgeführt wird genau das: kommt beim Tippen eine andere Gruppe an, zeigt sich das Fenster neu, statt still einer beizutreten, deren Namen nie darin standen. */
+let gezeigt = null, name = '';
+const frageJetzt = () => { const s = S.fam, a = s.angebot, ich = anders || s.wer; return { art: ich ? 'ich' : a ? 'angebot' : s.kann ? 'neu' : 'erst', war: s.fach, akte: s.akte, leute: ich ? s.leute : a?.leute || [], angebot: ich ? null : a }; }, siegel = (b) => JSON.stringify([b.art, b.war, b.art === 'neu' ? b.akte : '', b.angebot && [b.angebot.fach, b.angebot.akte], b.leute.map((p) => [p.pid, p.name])]);
+/** → true, wenn noch gilt, was im Fenster steht; sonst steht es mit den neuen Namen da */
+async function giltNoch() { const b = gezeigt; await (await F()).neu(false); if (gezeigt !== b) return false; if (siegel(frageJetzt()) === siegel(b)) return true; fensterAuf(true); return false; }
+function fensterAuf(geaendert = false) {
+  const s = S.fam, a = s.angebot; if (!s.bereit) anders = false; if (s.bereit && !a && !anders) { dann = null; zu(); return buehne.zeig(); } gezeigt = frageJetzt(); const h = anders || s.wer ? werBistDu(s.leute, name) : a ? `<p>${esc(teilen(a.leute))} Termine${a.akte ? ', über euer gemeinsames Portemonnaie' : '. Auf deinem anderen Gerät ist diese Gruppe eingestellt'}.</p>${s.bereit ? `<p data-famwechsel>${wechselSatz(s.leute.map((p) => p.name))}</p>` : ''}${werBistDu(a.leute, name)}`
+    : !s.kann ? `<p>Verbinde zuerst deine Geräte, oder lass dir von jemandem aus der Familie vier Ziffern geben.</p><div class="reihe"><button type="button" class="knopf" data-a="famdazu">Vier Ziffern eingeben</button><button type="button" class="knopf hell" data-a="zutresor">Geräte verbinden</button></div>` : werBistDu([], name || s.ich?.name);
+  fenster('Familie', `${geaendert ? '<p class="warn" role="status" data-famneu>Inzwischen hat sich etwas geändert. Bitte sieh noch einmal nach.</p>' : ''}${h}${HILFE}<p class="warn" data-fehler role="alert" hidden></p>`);
 }
 const fertig = () => { const f = dann; dann = null; anders = false; zu(); if (f) f(); else buehne.zeig(); };
-async function versuchen(tun) { const k = [...document.querySelectorAll('#fensterort :is(.chip,.knopf)')]; for (const x of k) x.disabled = true; try { await tun(await F()); fertig(); } catch (x) { const w = $('#fensterort [data-fehler]'), t = (await import('./abgleich.mjs')).satz(x); if (w) { w.textContent = t; w.hidden = false; } else toast(t); for (const y of k) y.disabled = false; } }
-function gesagt(wer) {
-  const s = S.fam, a = s.angebot; if (anders || s.wer) return versuchen((M) => M.ichBin(wer)); if (a) return versuchen((M) => M.ichBin(wer, { text: a.text, heft: a.akte })); if (!s.akte) return versuchen((M) => M.beginnen(wer.name, false));
+async function versuchen(tun) { const k = [...document.querySelectorAll('#fensterort :is(.chip,.knopf)')]; for (const x of k) x.disabled = true; try { await tun(await F()); fertig(); } catch (x) { if (x.art === 'famanders') { await (await F()).neu(false); return fensterAuf(true); } const w = $('#fensterort [data-fehler]'), t = (await import('./abgleich.mjs')).satz(x); if (w) { w.textContent = t; w.hidden = false; } else toast(t); for (const y of k) y.disabled = false; } }
+async function gesagt(wer) {
+  name = wer.pid ? '' : wer.name; if (!await giltNoch()) return; const { war, angebot: a, akte } = gezeigt; if (a) return versuchen((M) => M.ichBin(wer, { text: a.text, heft: a.akte, war })); if (gezeigt.art === 'ich') return versuchen((M) => M.ichBin(wer, { war })); if (!akte) return versuchen((M) => M.beginnen(wer.name));
   /* Das gemeinsame Portemonnaie hat vielleicht auch jemand, der keine Termine sehen soll: fragen, nichts ist vorgewählt. */
-  fenster('Familie', `<p><strong>Sollen alle, die dein Portemonnaie teilen, Termine mit dem Haken „Familie“ sehen?</strong></p><p>Auch wer später dazukommt. Bei „Nein“ holst du jeden einzeln mit vier Ziffern dazu.</p><div class="reihe"><button type="button" class="knopf hell" data-a="famheft" data-k="ja">Ja</button><button type="button" class="knopf hell" data-a="famheft" data-k="nein">Nein, nur mit vier Ziffern</button></div><p class="warn" data-fehler role="alert" hidden></p>`); name = wer.name;
+  fenster('Familie', `<p><strong>Sollen alle, die dein Portemonnaie teilen, Termine mit dem Haken „Familie“ sehen?</strong></p><p>Auch wer später dazukommt. Bei „Nein“ holst du jeden einzeln mit vier Ziffern dazu.</p><div class="reihe"><button type="button" class="knopf hell" data-a="famheft" data-k="ja">Ja</button><button type="button" class="knopf hell" data-a="famheft" data-k="nein">Nein, nur mit vier Ziffern</button></div><p class="warn" data-fehler role="alert" hidden></p>`);
 }
-let name = ''; TUN.famheft = (e) => { const ja = e.dataset.k === 'ja'; versuchen((M) => M.beginnen(name, ja)); };
-TUN.famich = (e) => { const l = anders || S.fam.wer ? S.fam.leute : S.fam.angebot?.leute || [], p = l.find((x) => x.pid === e.dataset.pid); if (p) gesagt(p); };
+TUN.famheft = async (e) => { const ja = e.dataset.k === 'ja'; if (await giltNoch()) versuchen((M) => M.beginnen(name, ja ? gezeigt.akte : '')); };
+TUN.famich = (e) => { const p = gezeigt?.leute.find((x) => x.pid === e.dataset.pid); if (p) gesagt(p); };
 FORMULAR.famname = (f) => { const o = f.elements.name, n = o.value.replace(/\s+/g, ' ').trim(); if (!n) { o.focus(); return toast('Trag zuerst deinen Namen ein.'); } gesagt({ name: n }); };
 TUN.famauf = () => famAuf();
 
@@ -87,9 +95,9 @@ export function famTresor(zeile) {
   const s = S.fam, l = [], leute = s && (s.wer ? s.leute : s.angebot?.leute); let satz = '';
   if (s?.bereit) { satz = `<p class="klein" data-abgl="${s.fehler ? 'fehler' : 'an'}">Du bist ${esc(s.ich.name)}. ${s.leute.length ? `Mit dabei: ${esc(namen(s.leute))}.` : 'Noch ist niemand sonst dabei.'}${s.fehler ? `<br><b class="warn">${esc(s.fehler)}</b>` : ''}</p>`; if (s.angebot) l.push(zeile('famauf', 'Andere Familiengruppe', `${teilen(leute)} Termine`)); if (s.kann) l.push(zeile('famzeigen', 'Jemanden dazuholen', 'Sieht die Termine mit dem Haken „Familie“, sonst nichts')); l.push(zeile('famanders', 'Ich bin jemand anderes', 'Falsch getippt? Hier berichtigen'), zeile('famdazu', 'Zu einer anderen Familie wechseln', 'Mit vier Ziffern vom anderen Gerät'), zeile('famweg', 'Gruppe verlassen', 'Nur auf diesem Gerät')); }
   else { if (s?.wer || s?.angebot) l.push(zeile('famauf', 'Wer bist du?', `${teilen(leute)} Termine mit dir`)); else if (s?.kann) l.push(zeile('famauf', s.beendet ? 'Neue Familiengruppe beginnen' : 'Termine mit der Familie teilen', s.beendet ? 'Die bisherige wurde beendet' : 'Nur die mit dem Haken „Familie“')); if (!s?.wer) l.push(zeile('famdazu', 'Zu einer Familie dazukommen', 'Mit vier Ziffern vom anderen Gerät')); if (s?.wer) l.push(zeile('famweg', 'Gruppe verlassen', 'Nur auf diesem Gerät')); }
-  return `<div class="karte">${l.join('')}</div>${satz}${HILFE}`;
+  return `<div class="karte">${l.join('')}</div>${satz}${s?.heftFrage ? `<p class="famfrage" role="status">${heftSatz(s)}</p>` : ''}${HILFE}`;
 }
-TUN.famanders = async () => { if (!S.fam?.bereit) return; anders = true; dann = null; fensterAuf(); };
+TUN.famanders = async () => { if (!S.fam?.bereit) return; anders = true; dann = null; name = ''; fensterAuf(); };
 TUN.famweg = () => fenster('Gruppe verlassen', '<p>Die Termine der anderen verschwinden auf diesem Gerät. Deine eigenen anderen Geräte bleiben dabei. Was die anderen von dir schon sehen, bleibt dort stehen: Nimm vorher den Haken „Familie“ heraus, wenn sie etwas nicht mehr sehen sollen.</p><div class="reihe"><button type="button" class="knopf" data-a="famwegja">Verlassen</button><button type="button" class="knopf hell" data-a="zu">Abbrechen</button></div>');
 TUN.famwegja = async () => { zu(); await (await F()).verlassen(); buehne.zeig(); toast('Dieses Gerät gehört nicht mehr zur Familiengruppe.'); };
 

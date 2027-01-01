@@ -19,7 +19,7 @@ export { familie };
 
 const EIGEN = 'notizblock-abgleich-1', AKTE = 'private-akte-abgleich-1', TAGE = 15, BILD_MAX = 4000000, K = { eigen: 'abgl:eigen', akte: 'abgl:akte', siegel: 'abgl:siegel', liste: 'abgl:listensiegel', an: 'abgl:an' };
 const vorgabe = () => globalThis.__nbServer || SERVER, takt = () => globalThis.__nbTakt || 1500, nein = (art) => { throw new AbgleichFehler(art); };
-const SAETZE = { netz: 'Der Server ist gerade nicht zu erreichen.', gesperrt: 'Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.', code: 'Dieser Zugangscode gilt nicht.', codeform: 'Das ist keine Einladung. Der Zugangscode hat zwölf Zeichen, in drei Gruppen zu vier.', bereich: 'Diese Einladung gilt für andere Apps.', zu_viele: 'Mit dieser Einladung sind schon zu viele Geräte eingerichtet.', voll: 'Auf dem Server ist kein Platz mehr.', fach: 'Auf dem Server liegt dieser Abgleich nicht mehr. Bitte hier ausschalten und neu verbinden.', raum: 'Diese Zahl gilt nicht mehr. Bitte am anderen Gerät eine neue holen.', ziffern: 'Bitte die vier Ziffern vom anderen Gerät eingeben.', freiziffern: 'Diese vier Ziffern schalten den Server nicht frei.', vier_ziffern: 'Bitte vier Ziffern eingeben.', unsicher: 'Die Verbindung war nicht sicher und wurde abgebrochen.', abgebrochen: 'Am anderen Gerät wurde abgebrochen.', belegt: 'Der Server ist gerade ausgelastet. Bitte gleich noch einmal.', fassung: 'Das andere Gerät hat eine andere Fassung. Bitte beide Apps erneuern.', streit: 'Ein anderes Gerät schreibt gerade.', beendet: 'Der Abgleich wurde beendet. Was hier steht, bleibt.', keintuer: 'Name oder Code stimmt nicht. Beides muss genauso sein wie in der Privaten Akte.', tuerleer: 'Die Private Akte war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen, dann hier noch einmal.', leer: 'Das andere Gerät hat noch nichts hingelegt. Bitte dort die App öffnen, dann hier noch einmal.', server: 'Diese Adresse ist kein Server. Sie beginnt mit https://', doppelt: 'Dieses Gerät ist schon verbunden.', famerst: 'Verbinde zuerst deine Geräte.', famfort: 'Diese Familiengruppe gibt es hier nicht mehr. Bitte noch einmal.', pass: 'Bitte die vier Ziffern noch einmal eingeben.' };
+const SAETZE = { netz: 'Der Server ist gerade nicht zu erreichen.', gesperrt: 'Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.', code: 'Dieser Zugangscode gilt nicht.', codeform: 'Das ist keine Einladung. Der Zugangscode hat zwölf Zeichen, in drei Gruppen zu vier.', bereich: 'Diese Einladung gilt für andere Apps.', zu_viele: 'Mit dieser Einladung sind schon zu viele Geräte eingerichtet.', voll: 'Auf dem Server ist kein Platz mehr.', fach: 'Auf dem Server liegt dieser Abgleich nicht mehr. Bitte hier ausschalten und neu verbinden.', raum: 'Diese Zahl gilt nicht mehr. Bitte am anderen Gerät eine neue holen.', ziffern: 'Bitte die vier Ziffern vom anderen Gerät eingeben.', freiziffern: 'Diese vier Ziffern schalten den Server nicht frei.', vier_ziffern: 'Bitte vier Ziffern eingeben.', unsicher: 'Die Verbindung war nicht sicher und wurde abgebrochen.', abgebrochen: 'Am anderen Gerät wurde abgebrochen.', belegt: 'Der Server ist gerade ausgelastet. Bitte gleich noch einmal.', fassung: 'Das andere Gerät hat eine andere Fassung. Bitte beide Apps erneuern.', streit: 'Ein anderes Gerät schreibt gerade.', beendet: 'Der Abgleich wurde beendet. Was hier steht, bleibt.', keintuer: 'Name oder Code stimmt nicht. Beides muss genauso sein wie in der Privaten Akte.', tuerleer: 'Die Private Akte war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen, dann hier noch einmal.', leer: 'Das andere Gerät hat noch nichts hingelegt. Bitte dort die App öffnen, dann hier noch einmal.', server: 'Diese Adresse ist kein Server. Sie beginnt mit https://', doppelt: 'Dieses Gerät ist schon verbunden.', famerst: 'Verbinde zuerst deine Geräte.', famanders: 'Inzwischen hat sich etwas geändert. Bitte sieh noch einmal nach.', famfort: 'Diese Familiengruppe gibt es hier nicht mehr. Bitte noch einmal.', pass: 'Bitte die vier Ziffern noch einmal eingeben.' };
 export const satz = (f) => SAETZE[f?.art] || SAETZE[f] || (console.warn(f), 'Der Abgleich ist gestört. Es wird von selbst noch einmal versucht.');
 
 /* ---------- Ablage und Takt ---------- */
@@ -54,7 +54,7 @@ async function runde(art, format, { namen, teilVon, merken, mischen, anwenden, h
 const fest = T.fest;
 
 /* ---------- Eigene Geräte ---------- */
-const eigenTeil = { namen: T.TEILE, teilVon: T.teilVon, merken(a) { T.markenLeise(a, Z, an()); T.lokal(a, Z, an()); familie.insHeft('eigen', a.heft, (g) => T.merken(a.heft, { 'x:familie': { g } }, a.geraet, () => Date.now())); if (a.listeNeu) { T.merken(a.heft, { 'x:liste': a.listeNeu }, a.geraet, () => Date.now()); a.listeFach = a.listeNeu.f; delete a.listeNeu; } }, mischen: T.mischen, anwenden: (a) => T.anwenden(a, Z, an()) };
+const eigenTeil = { namen: T.TEILE, teilVon: T.teilVon, merken(a) { T.markenLeise(a, Z, an()); T.lokal(a, Z, an()); familie.insHeft('eigen', a, (g) => T.merken(a.heft, { 'x:familie': { g } }, a.geraet, () => Date.now())); if (a.listeNeu) { T.merken(a.heft, { 'x:liste': a.listeNeu }, a.geraet, () => Date.now()); a.listeFach = a.listeNeu.f; delete a.listeNeu; } }, mischen: T.mischen, anwenden: (a) => T.anwenden(a, Z, an()) };
 let gelegt = null; /* was nach dem eigenen Abgleich im Fach liegt; null = er kam nicht ans Ende */
 async function eigenRunde() {
   const r = await runde('eigen', EIGEN, eigenTeil); if (!r) return false; const { a, b, N } = r; gelegt = a.heft;
@@ -75,7 +75,7 @@ async function dateienRunde(a, b, N, da) {
 }
 
 /* ---------- Private Akte ---------- */
-const akteTeil = { namen: null, holtErst: true, teilVon: A.teilVon, merken(a) { A.lokal(a, Z.geld); familie.insHeft('akte', a.heft, (g) => { const alt = a.heft['x:familie']; a.heft['x:familie'] = { ...alt, g: [g, Math.max(Date.now(), (alt?.g?.[1] || 0) + 1), a.geraet] }; }); }, mischen: A.mischen, anwenden: (a) => new Set(A.anwenden(a, Z.geld) ? ['geld'] : []) };
+const akteTeil = { namen: null, holtErst: true, teilVon: A.teilVon, merken(a) { A.lokal(a, Z.geld); familie.insHeft('akte', a, (g) => { const alt = a.heft['x:familie']; a.heft['x:familie'] = { ...alt, g: [g, Math.max(Date.now(), (alt?.g?.[1] || 0) + 1), a.geraet] }; }); }, mischen: A.mischen, anwenden: (a) => new Set(A.anwenden(a, Z.geld) ? ['geld'] : []) };
 const akteRunde = async () => (await runde('akte', AKTE, akteTeil))?.neu;
 
 /* ---------- Einkaufszettel: der unveränderte Kern aus Mein Rezeptbuch ---------- */
@@ -103,7 +103,7 @@ async function lage() {
 }
 export { lage };
 export const letzte = () => stand;
-async function eine(art, tun) { if (!(await lies('stand', K[art]))) return false; try { const n = await tun(); delete fehler[art]; return n; } catch (e) { if (e?.art === 'beendet') { await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; toast(art === 'akte' ? 'In der Privaten Akte wurde der Abgleich beendet. Deine Buchungen bleiben.' : SAETZE.beendet); return true; } fehler[art] = satz(e); return false; } }
+async function eine(art, tun) { if (!(await lies('stand', K[art]))) return false; try { const n = await tun(); delete fehler[art]; return n; } catch (e) { if (e?.art === 'beendet') { await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; if (art === 'akte') await familie.portemonnaieWeg(); toast(art === 'akte' ? 'In der Privaten Akte wurde der Abgleich beendet. Deine Buchungen bleiben.' : SAETZE.beendet); return true; } fehler[art] = satz(e); return false; } }
 /** ⛔ Diese Reihenfolge nie ändern (Familienakte docs/FAMILIENTERMINE.md): Zettel der Familie holen, eigener Abgleich ganz, erst dann der eigene Zettel. */
 let famWartet = false;
 async function rundeGanz() {
@@ -128,8 +128,8 @@ export async function start() {
 async function haupt(gruppe, zuerstAkte) {
   for (const [art, format] of zuerstAkte ? [['akte', AKTE], ['eigen', EIGEN]] : [['eigen', EIGEN], ['akte', AKTE]]) { const a = await lies('stand', K[art]), server = a && (a.server === vorgabe() ? '' : a.server); if (!a || !/^(https?:|$)/.test(server) || (gruppe && gruppe.server !== server)) continue; const b = await bundVon(a, format); return { fach: b.fach, token: b.token, server }; } return null;
 }
-const inHeft = async (art) => { const a = await lies('stand', K[art]); return a ? String(T.wert(a.heft['x:familie'], 'g') ?? '') : null; };
-familie.anschliessen({ haupt, hefte: async () => ({ eigen: await inHeft('eigen'), akte: await inHeft('akte') }), festhalten: (o, b) => (b.length ? festhalten(o, b) : sichereAlle(o)), server: vorgabe, bald, malen, anfangen: async () => { await sichereAlle({ [K.an]: true }); void start(); } });
+const hefte = async () => { const aus = {}; for (const art of ['eigen', 'akte']) { const a = await lies('stand', K[art]); aus[art] = a ? String(T.wert(a.heft['x:familie'], 'g') ?? '') : null; aus[`${art}Fach`] = a?.fach || ''; } return aus; };
+familie.anschliessen({ haupt, hefte, festhalten: (o, b) => (b.length ? festhalten(o, b) : sichereAlle(o)), server: vorgabe, bald, malen, anfangen: async () => { await sichereAlle({ [K.an]: true }); void start(); } });
 const angefangen = async () => { await sichereAlle({ [K.an]: true }); await start(); };
 
 /* ---------- Verbinden ---------- */
@@ -154,7 +154,7 @@ export async function einladen(nur, zeige, frage) {
 /** Mit den vier Ziffern dazukommen. Was dahinter liegt, sagt das andere Gerät: → 'eigen' (alles) oder 'liste' (nur der Einkaufszettel) oder 'familie' (nur die Familientermine), null = abgebrochen. wechseln(Namen): gefragt, bevor eine andere Familiengruppe ersetzt wird */
 export async function beitreten({ nummer, name, server }, frage, wechseln) {
   const ort = serverAus(server), v = (verbindung = { ende: false }), d = await trittBei(netzVon(ort), nummer, { frage, v, takt: takt() }); if (!d) return null; if (d.v !== 1) nein('fassung');
-  if (typeof d.familie === 'string') { const bisher = await familie.wechselt(d.familie); if (bisher && !await wechseln(bisher)) return null; await familie.nehmen(d.familie); return 'familie'; }   /* nie still von einer Familie zur anderen */
+  if (typeof d.familie === 'string') { const bisher = await familie.wechselt(d.familie); if (bisher && !await wechseln(bisher.namen)) return null; await familie.nehmen(d.familie, bisher?.fach); return 'familie'; }   /* nie still von einer Familie zur anderen */
   if (/^[0-9a-f]{64}$/.test(d.notizblock)) { if (await lies('stand', K.eigen)) nein('doppelt'); const a = await neuesGeraet(unhex(d.notizblock), EIGEN, name, ort); a.gast = true; await sichereAlle({ [K.eigen]: a }); await angefangen(); await jetzt(); return 'eigen'; }
   if (!/^[0-9a-f]{64}$/.test(d.liste)) nein('fassung'); await kern.uebernehmen({ v: 1, liste: d.liste, server: ort }, name); await angefangen(); await listeWeitergeben().catch((e) => console.warn(e)); await jetzt(); return 'liste';
 }
@@ -171,7 +171,7 @@ export async function beenden(art, alle = false) {
   await jetzt().catch(() => {}); const a = await lies('stand', K[art]); if (!a) return melden(); const format = art === 'akte' ? AKTE : EIGEN, b = await bundVon(a, format), N = netzVon(a.server);
   if (alle && art === 'eigen') { const l = a.eigeneListe && a.heft['x:liste'] ? JSON.parse(await auspacken(b, 'x:liste', unb64(T.wert(a.heft['x:liste'], 'w')))) : null; await N.beenden(b); if (l) await netzVon(l.server).beenden(await bund(unhex(l.liste))).catch(() => {}); }
   else if (!fehler[art]) { const n = await teilName(b, 'kern'), ich = `g:${a.geraet}`; if (art === 'akte') a.heft[ich] = { ...a.heft[ich], _weg: [1, Date.now(), a.geraet] }; else T.wegNehmen(a.heft, [ich], a.geraet, Date.now()); const teil = art === 'akte' ? A.teilVon : T.teilVon; await N.legen(b, n, a.teile[n]?.stand || 0, await verpacken(b, n, fest(Object.fromEntries(Object.entries(a.heft).filter(([id]) => teil(id) === 'kern'))))).catch(() => {}); }
-  await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; if (art === 'eigen') await kern.beenden(false).catch(() => {}); return melden();
+  await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; if (art === 'akte') await familie.portemonnaieWeg(); if (art === 'eigen') await kern.beenden(false).catch(() => {}); return melden();
 }
 /** Ein Bereich an oder aus, nur auf diesem Gerät. */
 export async function bereichGeaendert(k) { if (k === 'Einkauf') { if (!an().Einkauf) await kern.beenden(false); await allein(async () => { const a = await lies('stand', K.eigen); if (a) { delete a.listeFach; await sichereAlle({ [K.eigen]: a }); } }); } await jetzt(); }
