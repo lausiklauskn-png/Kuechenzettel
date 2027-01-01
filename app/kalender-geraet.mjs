@@ -74,10 +74,19 @@ async function stehtNoch(p, e, mitText) {
 }
 const erinnerungen = (n, K) => inMinuten(n.er || (n.art === 'Erinnerung' ? ['0m'] : K.erinnern || VORGABE), n.zeit);
 
-/* Im Merker k: w die Wahl der Erinnerungen, r ihre Minuten, beides wie zuletzt geschrieben. Die Minuten von „am Tag, 9 Uhr“ hängen an der Uhrzeit. */
+/* Im Merker k: w die Wahl der Erinnerungen, r ihre Minuten, beides wie zuletzt geschrieben; stellt der Mensch dort eigene, bleiben w und r stehen. Die Minuten von „am Tag, 9 Uhr“ hängen an der Uhrzeit. */
 const wahlVon = (n, K) => JSON.stringify(n.er || (n.art === 'Erinnerung' ? ['0m'] : K.erinnern || VORGABE));
-/** Müssen die Erinnerungen noch hinaus? Ja, wenn hier anders gewählt wurde oder die Minuten nicht mehr stimmen. Was dort „ganztägig“ steht, würde das Schreiben auf 9 Uhr stellen: das geschieht nie nur wegen der Minuten. */
-const faellig = (k, n, e, K) => (k.w !== undefined && k.w !== wahlVon(n, K)) || (k.r !== JSON.stringify(erinnerungen(n, K)) && !(e?.ganztags && k.r !== ''));
+const andereWahl = (k, n, K) => k.w !== undefined && k.w !== wahlVon(n, K), sortiert = (l) => [...new Set(l)].sort((a, b) => a - b).join();
+/** Hat der Mensch im Kalender selbst Erinnerungen gestellt, sind es diese, sonst null. Ja heißt: dort steht etwas anderes, als die App zuletzt schrieb (k.r). */
+async function vonHand(p, k, e) {
+  if (!e || !k.r) return null; if (!e.erinnerungen && p.nachsehen && !e.eintragId.includes('#')) e.erinnerungen = (await p.nachsehen({ nummern: [e.eintragId] })).termine?.[0]?.erinnerungen;
+  return e.erinnerungen && sortiert(e.erinnerungen) !== sortiert(JSON.parse(k.r)) ? e.erinnerungen : null;
+}
+/** Müssen die Erinnerungen noch hinaus? Regel der Familienakte (lib/kalender.ts, wasFehlt): eine hier geänderte Wahl immer; stimmen nur die Minuten nicht mehr, nur dann, wenn der Mensch dort keine eigenen gestellt hat.
+ *  Was dort „ganztägig“ steht, würde das Schreiben auf 9 Uhr stellen: das geschieht nie nur wegen der Minuten. */
+const faellig = async (p, k, n, e, K) => andereWahl(k, n, K) || (k.r !== JSON.stringify(erinnerungen(n, K)) && !(e?.ganztags && k.r !== '') && !await vonHand(p, k, e));
+/** Hat sich hier etwas geändert, das als Titel oder Zeit im Kalender steht? Ohne Merker zählt, was dort steht. */
+const zeitTeil = (s) => { const [t, tag, uhr, letzter, art, , ende = ''] = JSON.parse(s); return JSON.stringify([erste(t) || art, tag, uhr, letzter, ende]); }, zeitNeu = (k, n, e) => (k.h ? zeitTeil(k.h) !== zeitTeil(stand(n)) : standDort(eintrag(n)) !== standDort(e));
 /** Was hinter der Kennung steht, als Text */
 const dahinter = (e) => { const t = e.beschreibung, m = [...t.matchAll(KENNUNG)].at(-1), rest = t.slice(m.index + m[0].length); return /<[a-z/][^>]*>/i.test(rest) ? `\n${alsText(rest).trim()}`.trimEnd() : rest.trimEnd(); };
 const genauEiner = (l) => (l.length === 1 ? l[0] : undefined);
@@ -116,25 +125,28 @@ async function lauf() {
     const mein = Z.notizen.filter((n) => !n.geraet && n.tag && !n.weg && !n.ok && (bis(n) >= heute || K.eintraege[n.id])), bleibt = new Set(mein.map((n) => n.id));
     for (const n of mein) {
       let k = K.eintraege[n.id], e = k && dort.get(k.e); if (e && !dieser(e, n, k)) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } const h = stand(n), r = JSON.stringify(erinnerungen(n, K));
-      if (!k && (e = finden(n))) { vergeben.add(e.eintragId); k = K.eintraege[n.id] = { e: e.eintragId, h, d: standDort(e), w: wahlVon(n, K), r: kennungAus(e) ? r : '' }; delete n.ankunft; merk = true; if (standDort(eintrag(n)) !== k.d) k.h = ''; }
+      if (!k && (e = finden(n))) { vergeben.add(e.eintragId); k = K.eintraege[n.id] = { e: e.eintragId, h, d: standDort(e), w: wahlVon(n, K), r: kennungAus(e) ? JSON.stringify(erinnerungen({ ...n, zeit: zettelAus(e).zeit }, K)) : '' }; delete n.ankunft; merk = true; if (standDort(eintrag(n)) !== k.d) k.h = ''; }
       if (k?.fehlt) continue; if (!k && Date.now() - (n.ankunft || 0) < GEDULD.ankunft) continue;
       /* Außerhalb des gelesenen Zeitraums: vor dem Schreiben unter der Nummer nachsehen, was dort inzwischen steht. Gibt es den Eintrag nicht mehr, wird er nur neu angelegt, wenn der Zettel hier geändert ist. */
-      if (k && !e && p.nachsehen && !k.e.includes('#') && (k.h !== h || faellig(k, n, null, K))) {
+      if (k && !e && p.nachsehen && !k.e.includes('#') && (k.h !== h || await faellig(p, k, n, null, K))) {
         let t; try { t = (await p.nachsehen({ nummern: [k.e] })).termine?.[0]; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); continue; }
         if (t) e = { ...t, eintragId: k.e, kalenderId: String(t.kalenderId), ende: t.ende ?? JSON.parse(k.d || '[]')[2] ?? t.beginn };
         if (!e || !dieser(e, n, k)) { if (k.h === h) continue; if (e) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } }
       }
       if (e) {
         if (k.d === undefined) { k.d = standDort(e); k.r ||= ''; merk = true; } const d = standDort(e), hierNeu = k.h !== h, dortNeu = k.d !== d;
-        if (dortNeu && (!hierNeu || standDort(eintrag(n)) === d)) { gleichauf(k, n, e, !hierNeu, !hierNeu); if (!hierNeu) neu = true; merk = true; if (faellig(k, n, e, K)) LAGE.bald = true; continue; }
+        if (dortNeu && (!hierNeu || standDort(eintrag(n)) === d)) { gleichauf(k, n, e, !hierNeu, !hierNeu); if (!hierNeu) neu = true; merk = true; if (await faellig(p, k, n, e, K).catch(() => true)) LAGE.bald = true; continue; }
         if (dortNeu) { streit.push({ n, e, k, was: `${n.id}${d}` }); continue; }
       }
-      if (k && k.h === h && !faellig(k, n, e, K)) { if (k.w === undefined) { k.w = wahlVon(n, K); merk = true; } continue; }
       /* Der Zettel bleibt, wie er ist. Im Kalender bleibt stehen, was der Mensch dazugeschrieben hat: ist der Text des Zettels seit dem letzten Schreiben gleich (k.b), die ganze Beschreibung, sonst alles hinter der Kennung. */
       try {
+        if (k && k.h === h && !await faellig(p, k, n, e, K)) { if (k.w === undefined) { k.w = wahlVon(n, K); merk = true; } continue; }
         const { text, ...w } = eintrag(n), s = kennung(n), eigen = e && kennungAus(e) === s, gleich = eigen && (k.h === h || k.b === text);
-        const a = await p.schreiben({ kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: JSON.parse(r), ...(e ? altbestand(e) : {}) });
-        K.eintraege[n.id] = { e: String(a.eintragId), h, d: standDort(w), w: wahlVon(n, K), r, b: gleich && k.b === null ? null : text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
+        /* Geschrieben wird nur der Teil, der sich geändert hat; Titel und Zeit gehen immer zusammen. Muss die ganze Beschreibung neu, gehen die dort von Hand gestellten Erinnerungen wieder mit. */
+        const hand = k && !andereWahl(k, n, K) ? await vonHand(p, k, e) : null, zeitlich = !k || !e || zeitNeu(k, n, e), erinnern = !k?.r || andereWahl(k, n, K) || (k.r !== r && !hand && !(gleich && e.ganztags && !zeitlich));
+        const mitZeit = zeitlich || (erinnern && e.ganztags), teil = !gleich || !k.r ? null : mitZeit ? (erinnern ? 'beides' : 'zeit') : erinnern ? 'erinnerungen' : ''; if (teil === '') { k.h = h; k.w ??= wahlVon(n, K); merk = true; continue; }
+        const a = await p.schreiben({ ...(teil ? { teil } : {}), kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: hand || JSON.parse(r), ...(e ? altbestand(e) : {}) });
+        K.eintraege[n.id] = { e: String(a.eintragId), h, d: teil === 'erinnerungen' ? standDort(e) : standDort(w), w: erinnern ? wahlVon(n, K) : k.w ?? wahlVon(n, K), r: erinnern ? r : k.r, b: gleich && k.b === null ? null : text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
       } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
     }
     /* Hier gelöscht oder erledigt: der eigene Eintrag geht mit. Nur, wenn hinter der Nummer wirklich noch derselbe steht. */
@@ -197,7 +209,7 @@ async function klaeren(l) {
     if (gefragt.has(was) || fensterOffen()) continue; gefragt.add(was); if (fort) { if (await fortFragen(n)) anders = true; continue; } const dort = x || zettelAus(e), zeile = (o) => `${esc(erste(o.t))}, ${esc(wann(o))}`;
     const wahl = await new Promise((g) => { antwort = g; fenster('Hier und im Kalender geändert', `<p>Welche Fassung bleibt?</p><div class="reihe streit"><button type="button" class="knopf hell" data-a="kalstreit" data-k="hier">Meine: ${zeile(n)}</button><button type="button" class="knopf hell" data-a="kalstreit" data-k="dort">Aus dem Kalender: ${zeile(dort)}</button></div>`, { zu: () => { const f = antwort; antwort = null; f?.(''); } }); });
     if (!wahl) continue; anders = true;
-    if (k) { if (wahl === 'dort') gleichauf(k, n, e, true, false); else k.d = standDort(e); } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
+    if (k) { if (wahl === 'dort') gleichauf(k, n, e, true, false); else { k.d = standDort(e); k.h = ''; } } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
   }
   if (anders) { await merke('wahl'); await merke('notizen'); await abgleichen(); buehne.zeig(); }
 }

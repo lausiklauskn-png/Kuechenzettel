@@ -81,17 +81,20 @@ public class FamilienakteKalenderPlugin extends Plugin {
         if (call.getData().has("ganztags")) werte.put(CalendarContract.Events.ALL_DAY, Boolean.TRUE.equals(call.getBoolean("ganztags", false)) ? 1 : 0);
         // Stufe D: ein eingelesener Termin des Nutzers (ohne „beschreibung“ im Aufruf) bekommt nur Titel und Zeit; Beschreibung,
         // Sichtbarkeit, Erinnerungen und UID bleiben seine eigenen.
-        boolean eigener = call.getData().has("beschreibung");
+        // 2.28.166: `teil` = eigener Eintrag, von dem sich nur „zeit“, „erinnerungen“ oder „beides“ geändert hat. Notizen und eigene Erinnerungen des Nutzers bleiben stehen.
+        String teil = call.getString("teil", "");
+        boolean eigener = call.getData().has("beschreibung") || !teil.isEmpty(), ganz = eigener && teil.isEmpty(), mitErinnerungen = ganz || (eigener && !teil.equals("zeit"));
         if (!eigener && call.getData().has("fremdtext")) werte.put(CalendarContract.Events.DESCRIPTION, call.getString("fremdtext", "")); // Notizblock: der Text eines fremden Termins, wenn der Nutzer ihn hier geändert hat
         JSONArray erinnerungen = call.getArray("erinnerungen", new JSArray());
-        if (eigener) {
+        if (ganz) {
             werte.put(CalendarContract.Events.DESCRIPTION, call.getString("beschreibung", ""));
             werte.put(CalendarContract.Events.ACCESS_LEVEL, CalendarContract.Events.ACCESS_PRIVATE);
             werte.put(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_FREE);
             String uid = call.getString("uid", "");
             if (!uid.isEmpty() && uid.length() <= 200) werte.put(CalendarContract.Events.UID_2445, uid);
-            werte.put(CalendarContract.Events.HAS_ALARM, erinnerungen.length() > 0 ? 1 : 0);
         }
+        if (teil.equals("erinnerungen")) werte.clear();
+        if (mitErinnerungen) werte.put(CalendarContract.Events.HAS_ALARM, erinnerungen.length() > 0 ? 1 : 0);
         try {
             long id = -1;
             String alt = call.getString("eintragId", "");
@@ -105,8 +108,8 @@ public class FamilienakteKalenderPlugin extends Plugin {
             if (alt.matches("\\d{1,18}") && vorhanden(cr, Long.parseLong(alt)) && (!eigener || altbestand(cr, Long.parseLong(alt), call) || vonDerAkte(cr, Long.parseLong(alt), call.getArray("kennungen", new JSArray())))) {
                 id = Long.parseLong(alt);
                 cr.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), werte, null, null);
-                if (eigener) cr.delete(CalendarContract.Reminders.CONTENT_URI, CalendarContract.Reminders.EVENT_ID + " = ?", new String[] { String.valueOf(id) });
-            } else if (!eigener) {
+                if (mitErinnerungen) cr.delete(CalendarContract.Reminders.CONTENT_URI, CalendarContract.Reminders.EVENT_ID + " = ?", new String[] { String.valueOf(id) });
+            } else if (!ganz) {
                 // 2.28.165: ein geholter Termin, den es dort nicht mehr gibt, wird nie als neuer angelegt
                 call.reject("FA_KALENDER_WEG"); return;
             } else {
@@ -114,7 +117,7 @@ public class FamilienakteKalenderPlugin extends Plugin {
                 if (neu == null) { call.reject("FA_KALENDER_SCHREIBEN"); return; }
                 id = ContentUris.parseId(neu);
             }
-            for (int i = 0; eigener && i < Math.min(erinnerungen.length(), MAX_ERINNERUNGEN); i++) {
+            for (int i = 0; mitErinnerungen && i < Math.min(erinnerungen.length(), MAX_ERINNERUNGEN); i++) {
                 int minuten = erinnerungen.optInt(i, -1);
                 if (minuten < 0 || minuten > 40320) continue;
                 ContentValues r = new ContentValues();
@@ -195,11 +198,20 @@ public class FamilienakteKalenderPlugin extends Plugin {
                     JSObject t = new JSObject().put("nummer", nummer).put("kalenderId", String.valueOf(c.getLong(0))).put("titel", text(c, 1)).put("beginn", c.getLong(2))
                         .put("ganztags", c.getInt(4) == 1).put("beschreibung", text(c, 5)).put("uid", text(c, 6));
                     if (!c.isNull(3)) t.put("ende", c.getLong(3));
+                    t.put("erinnerungen", erinnerungen(cr, Long.parseLong(id)));
                     liste.put(t);
                 }
             }
             call.resolve(new JSObject().put("termine", liste));
         } catch (Exception fehler) { call.reject("FA_KALENDER_LESEN"); }
+    }
+
+    private static JSArray erinnerungen(ContentResolver cr, long id) {
+        JSArray l = new JSArray();
+        try (Cursor c = cr.query(CalendarContract.Reminders.CONTENT_URI, new String[] { CalendarContract.Reminders.MINUTES }, CalendarContract.Reminders.EVENT_ID + " = ?", new String[] { String.valueOf(id) }, null)) {
+            while (c != null && c.moveToNext()) l.put(c.getInt(0));
+        }
+        return l;
     }
 
     /** 2.28.157: Hängen zwei Geräte am selben Konto, legt nur eines den Eintrag an. Sucht genau diese Frist an ihrer Kennung (31 Tage um den Beginn); liest nur und sieht nur Einträge der Akte. */
