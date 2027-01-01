@@ -71,7 +71,7 @@ TUN.ladenweg = async (e) => { const l = e.dataset.laden, n = zeilen().filter((x)
 
 /* ---------- Sprechen ---------- */
 const klein = (s) => s.toLocaleLowerCase('de');
-const ANFANG = /^(?:(?:auf\s+)?(?:mein(?:en)?|neuer|den|der)\s+)?(?:einkaufs?(?:zettel|liste)?)(?=[\s:,]|$)\s*(?:(bei|für|im|in)\s+(?:den\s+|die\s+|das\s+)?)?\s*[:,]?\s*/i, BEI = /^(?:bei|für)\s+(?:den\s+|die\s+|das\s+)?/i;
+const ANFANG = /^(?:(?:auf\s+)?(?:mein(?:en)?|neuer|den|der)\s+)?(?:einkaufs?(?:zettel|liste)?)(?=[\s:,]|$)\s*(?:(bei|für|im|in)\s+(?:de[nmr]\s+|die\s+|das\s+)?)?\s*[:,]?\s*/i, BEI = /^(?:bei|für)\s+(?:de[nmr]\s+|die\s+|das\s+)?/i;
 /* Ein neuer Laden heißt nach dem ersten Wort; zwei Wörter nur, wenn ein Doppelpunkt folgt („Hof Sonne: …“) oder das zweite keine Ware ist („bei Drogerie Shampoo“). */
 const ladenName = (t) => { const markt = /^[\p{L}\d&.'-]+\s+[\p{L}-]*(?:markt|laden|center|apotheke|drogerie|bäckerei|metzgerei|gärtnerei)(?![\p{L}])/iu.exec(t); if (markt) return markt[0]; const zwei = /^([\p{L}\d&.'-]+\s+[\p{L}\d&.'-]+)(?=\s*(:|$))/u.exec(t); if (zwei && (zwei[2] || warengruppe(zwei[1].split(/\s+/)[1]) === 'sonstiges')) return zwei[1]; return /^([\p{L}\d&.'-]+)/u.exec(t)?.[1]; };
 /** „Einkaufszettel bei Drogerie: Zahnpasta und drei Duschgel“ → Laden (neu, wenn es ihn nicht gibt) und Sachen darunter. */
@@ -113,7 +113,7 @@ const auf = (l, was) => { const n = ladenOeffnen(l); if (was) return einkaufSatz
 export const einkaufDeuter = (t, ansicht) => {
   const eigenes = /^\s*(?:(?:neuer\s+)?termin(?:\s|:)|notiz(?:\s|:)|tagebuch)/i.test(t); if (eigenes) return '';
   const zettel = /^(?:(?:auf\s+)?(?:mein(?:en)?|neuer|den|der)\s+)?einkauf/i.test(t) || (/(?:einkaufs(?:zettel|liste))/i.test(t) && /^(?:setz|schreib|füg|pack)/i.test(t)); if (zettel) { S.ansicht = 'einkauf'; return einkaufSatz(t); }
-  const d = deute(t), wer = ladenIm(d ? d.t : t);
+  const d = deute(t), wer = ladenIm(d ? d.sache || d.t : t);
   if (d && wer?.was) { const a = auf(wer.laden, wer.was); if (d.tag) { const x = ablegen({ art: 'Erinnerung', t: `Einkaufen bei ${S.laden}: ${wer.was}`, tag: d.tag, zeit: d.zeit }); S.ansicht = 'einkauf'; return `${a}. Erinnerung ${wann(x)}`; } S.ansicht = 'einkauf'; return a; }
   if (ansicht === 'einkauf') return d ? '' : wer && KAUF.test(t) ? auf(wer.laden, wer.was) : einkaufSatz(t);
   if (d || !wer) return ''; S.ansicht = 'einkauf'; return auf(wer.laden, wer.was);

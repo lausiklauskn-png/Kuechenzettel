@@ -13,7 +13,7 @@
     "bilder": "node tools/bilder.mjs"
   },
   "devDependencies": {
-    "playwright-core": "^1.66.1"
+    "playwright-core": "*"
   },
   "//": "npm test laeuft ueberall mit reinem Node (Termux-tauglich). test:browser braucht playwright-core + das im Environment vorhandene Chromium."
 }
