@@ -1,6 +1,6 @@
 package de.familyprojekt.notizblock;
 
-// Erzeugt aus der Familienakte 2.28.165 mit tools/kalender-plugin.mjs. Nicht von Hand ändern.
+// Erzeugt aus der Familienakte 2.28.166 mit tools/kalender-plugin.mjs. Nicht von Hand ändern.
 
 import android.Manifest;
 import android.content.ContentResolver;

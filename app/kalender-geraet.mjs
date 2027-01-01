@@ -56,9 +56,12 @@ export function zettelAus(e) {
 }
 /** Abgehakt zählt nicht als geändert: das weiß nur der Notizblock. */
 const ohneHaken = (s) => { const a = JSON.parse(s); a[5] = false; return JSON.stringify(a); }, geaendert = (n) => !!n.dort && ohneHaken(stand(n)) !== ohneHaken(n.dort), warDort = (n) => { const [t, tag, uhr] = JSON.parse(n.dort); return gleicher(t, tag, uhr); };
-/** Steht ein fremder Termin unmittelbar vor dem Schreiben noch so da, wie ihn dieser Lauf gelesen hat? Regel der Familienakte (lib/kalender-nummern.ts, geholtSteht); eine Folge einer Serie prüft der Baustein selbst. */
+/** Steht ein fremder Termin unmittelbar vor dem Schreiben noch so da, wie ihn dieser Lauf gelesen hat? Regel der Familienakte (lib/kalender-nummern.ts, geholtSteht).
+ *  Eine Folge einer Serie hat keinen eigenen Eintrag: unter der Nummer stünde die ganze Serie, darum kommt sie aus dem Kalender selbst. */
 async function stehtNoch(p, e) {
-  if (!p.nachsehen || e.eintragId.includes('#')) return; const d = (await p.nachsehen({ nummern: [e.eintragId] })).termine?.[0]; if (!d) throw new Error('FA_KALENDER_WEG');
+  const folge = e.eintragId.includes('#'); if (!folge && !p.nachsehen) return;
+  const d = folge ? (await p.lesen({ kalenderId: e.kalenderId, von: e.beginn - 864e5, bis: Math.max(e.beginn, e.ende || 0) + 864e5 })).termine.map((x) => ({ ...x, kalenderId: e.kalenderId })).find((x) => String(x.eintragId) === e.eintragId) : (await p.nachsehen({ nummern: [e.eintragId] })).termine?.[0];
+  if (!d) throw new Error(folge ? 'NB_ANDERS' : 'FA_KALENDER_WEG');
   if (String(d.kalenderId) !== e.kalenderId || standDort({ ...d, ende: d.ende ?? e.ende }) !== standDort(e)) throw new Error('NB_ANDERS');
 }
 const erinnerungen = (n, K) => inMinuten(n.er || (n.art === 'Erinnerung' ? ['0m'] : K.erinnern || VORGABE), n.zeit);
