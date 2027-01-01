@@ -14,10 +14,10 @@ let hoert = false, zurueck = null, verdrahtet = false;
 /** Was sich durch einen Satz ändert, lässt sich mit einem Tipp zurücknehmen. */
 const abbild = () => structuredClone({ notizen: Z.notizen, einkauf: Z.einkauf, geld: Z.geld, blaetter: Z.blaetter });
 async function hoerZu(sag) {
-  const S = plugin('Sprache'); if (hoert) return S.halt().catch(() => {}); hoert = true; sage({ an: true, text: typeof sag === 'string' ? sag : 'Ich höre zu …', rueck: '' }); let h = null;
+  const ohr = plugin('Sprache'), fuerLaden = fuer; if (hoert) return ohr.halt().catch(() => {}); hoert = true; sage({ an: true, text: typeof sag === 'string' ? sag : 'Ich höre zu …', rueck: '' }); let h = null;
   try {
-    h = await S.addListener('zwischen', (e) => { if (hoert && e.text) sage({ text: e.text }); }); const { text } = await S.hoeren({ sprache: Z.wahl.sprache, zwischen: true, offline: true }); hoert = false;
-    if (!text?.trim()) return sage({ an: false, text: 'Ich habe nichts gehört.', rueck: '' }); const vor = abbild(); if (fuer) S.laden = fuer; const a = (await verarbeite(text, fuer ? 'einkauf' : '')).trim(); if (document.hidden) buehne.zeig();
+    h = await ohr.addListener('zwischen', (e) => { if (hoert && e.text) sage({ text: e.text }); }); const { text } = await ohr.hoeren({ sprache: Z.wahl.sprache, zwischen: true, offline: true }); hoert = false;
+    if (!text?.trim()) return sage({ an: false, text: 'Ich habe nichts gehört.', rueck: '' }); const vor = abbild(); if (fuerLaden) S.laden = fuerLaden; const a = (await verarbeite(text, fuerLaden ? 'einkauf' : '')).trim(); if (document.hidden) buehne.zeig();
     const anders = Object.keys(vor).filter((k) => JSON.stringify(vor[k]) !== JSON.stringify(Z[k])); zurueck = anders.length ? () => { for (const k of anders) { Z[k] = vor[k]; merke(k); } buehne.zeig(); } : null;
     sage({ an: false, text: a || (anders.length ? 'Gespeichert.' : `„${text}“: dazu fehlt noch etwas. Tippe hier, es steht im Notizblock bereit.`), rueck: zurueck ? 'Rückgängig' : '' });
     if (/\?$/.test(a) && wartetNoch()) hoerZu(a);   /* die App hat nachgefragt und hört gleich weiter zu */
