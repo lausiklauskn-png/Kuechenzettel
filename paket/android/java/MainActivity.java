@@ -19,7 +19,15 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(EingangPlugin.class);
         registerPlugin(de.familyprojekt.dateiorganizer.DoUpdatesPlugin.class);
         super.onCreate(state);
-        if (getBridge() != null) Wacht.an(this);
+        if (getBridge() != null) {
+            Wacht.an(this);
+            getBridge().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
+                @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView w, android.webkit.WebResourceRequest r) {
+                    android.net.Uri u = r.getUrl();
+                    return !VideoRahmen.erlaubt(u.getScheme(), u.getHost(), u.getPort(), u.getPath(), r.isForMainFrame()) && super.shouldOverrideUrlLoading(w, r);
+                }
+            });
+        }
         // Nur in der Prüf-App und nur, wenn der Emulator es über adb einschaltet: die Probe darf in die Seite schauen.
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 && "1".equals(android.provider.Settings.Global.getString(getContentResolver(), "notizblock_probe"))) android.webkit.WebView.setWebContentsDebuggingEnabled(true);
         FensterRaender.anInhalt(this);

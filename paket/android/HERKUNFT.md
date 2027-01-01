@@ -5,6 +5,7 @@
 | `AppDateiPlugin`, `DruckenPlugin`, `SprachePlugin` | Mein-Rezeptbuch @ f857cf6, `paket/android/*.java.vorlage` | nur der Paketname |
 | `FamilienakteKalenderPlugin` | Meine-Familienakte @ 57900df (2.28.165) | erzeugt mit `tools/kalender-plugin.mjs`, dort steht, was anders ist |
 | `fenster/FensterRaender`, `fenster/TastenStreifen` | Private-Akte @ 26eb807 | nichts |
+| `VideoRahmen` | Workflow-PDF-Pro @ 5c96b9b | nur der Paketname |
 | `SchwebePlugin` | nach Mein-Rezeptbuch @ f857cf6, `LadenAppPlugin.java.vorlage` | umgebaut, hier gepflegt |
 | `java-update/*` | Datei-Organizer @ ef6b983, über Mein-Rezeptbuch @ f857cf6 | nichts, geprüft bei jedem Bau (`java-update/HERKUNFT.json`) |
 | `MainActivity`, `GeraetPlugin`, `EingangPlugin`, `Wacht` | hier geschrieben | |

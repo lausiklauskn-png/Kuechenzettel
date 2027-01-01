@@ -28,6 +28,7 @@ import './knoten-datei.mjs';
 import './rechts.mjs';
 import './tipps.mjs';
 import { eingangAn } from './eingang.mjs';
+import { videoNeu, videoZu } from './video.mjs';
 import { fertig as markierenFertig } from './markieren.mjs';
 import { wahlFertig, rahmenZiehen } from './notizen-ordnen.mjs';
 import { alsPaket } from './geraet.mjs';
@@ -44,7 +45,7 @@ ANSICHT.start = () => `<h1 class="titel">Was möchtest du festhalten?</h1>${such
 FORMULAR.schnell = einmal(async (f) => { hoerAuf(); const t = f.q.value.trim(); if (!t) return schreiben(null); frageWeg(); f.q.value = ''; const a = await verarbeite(t, ''); if (fensterOffen()) return; buehne.zeig(); if (a.trim()) toast(a); });
 
 /* Springt ein Werkzeug selbst woandershin (ein Satz wird ein Zettel), gehört das auch in den Verlauf: sonst führt „Zurück“ nirgendwohin. */
-let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); buehne.mik?.(); };
+let zuletzt = ''; buehne.zeig = () => { if (zuletzt !== S.ansicht) { const f = VERLASSEN[zuletzt]; zuletzt = S.ansicht; f?.(); } if (history.state && history.state.z !== S.ansicht) history.pushState({ z: S.ansicht }, ''); kopf(); const m = $('#main'); m.innerHTML = (ANSICHT[S.ansicht] || ANSICHT.start)(); for (const f of [NACH.bilder, NACH[S.ansicht]]) f?.(m); buehne.mik?.(); videoNeu(); };
 buehne.geh = (z) => { if (z === 'sprechen') { zu(); TUN.festhalten(); return; } zu(); hoerAuf(); randNeu(); if (S.ansicht !== z) history.pushState({ z }, ''); S.ansicht = z; S.kvoll = false; buehne.zeig(); scrollTo(0, 0); };
 TUN.zu = zu; TUN.geh = (e) => { if (e.dataset.ziel === 'start') frageWeg(); buehne.geh(e.dataset.ziel); };
 addEventListener('popstate', (e) => { zu(); hoerAuf(); randNeu(); S.kvoll = false; S.ansicht = ANSICHT[e.state?.z] ? e.state.z : 'start'; buehne.zeig(); });
@@ -88,5 +89,5 @@ document.documentElement.classList.toggle('paket', alsPaket()); schwebenAn(); up
 /* Der Kalender des Geräts, im Takt der Familienakte: beim Start, beim Zurückkommen (höchstens jede Minute), nach jeder eigenen Änderung und sonst alle 15 Minuten. Neu gezeichnet wird nur, wenn niemand gerade schreibt oder zieht. */
 if (amGeraet()) { let uhr, zuletzt = 0; const bald = (ms) => { clearTimeout(uhr); uhr = setTimeout(async () => { zuletzt = Date.now(); if (await kalenderAbgleichen() && !fensterOffen() && !document.querySelector('.zieht') && !$('#main :is(input,textarea,select,[contenteditable]):focus,#main .kform')) buehne.zeig(); if (KALLAGE.bald) bald(60000); }, ms); }; GEMERKT.push((b) => { if (b === 'notizen') bald(1500); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zuletzt > 60000) bald(300); }); setInterval(() => { if (!document.hidden && Date.now() - zuletzt > 15 * 60000) bald(0); }, 60000); bald(1200); }
 /* Zurück-Taste der Android-App (MainActivity fragt hier): true = erledigt, false = die App geht in den Hintergrund */
-window.__nbZurueck = () => { if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (randZu() || markierenFertig() || wahlFertig()) return true; if (S.ansicht === 'start') return false; history.back(); return true; };
+window.__nbZurueck = () => { if (videoZu()) return true; if (fensterOffen()) { zu(); return true; } if (S.kvoll) { TUN.kalvoll(); return true; } if (randZu() || markierenFertig() || wahlFertig()) return true; if (S.ansicht === 'start') return false; history.back(); return true; };
 window.__nb = { Z, S, buehne, verarbeite, sprechFenster };

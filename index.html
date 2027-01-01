@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="./assets/akte.css">
 <link rel="stylesheet" href="./assets/app.css">
 <link rel="stylesheet" href="./assets/sbkim.css?v=12">
+<link rel="stylesheet" href="./vendor/video/pro-video-handbuch.css">
 <!-- vorab: alles, was der Start braucht, auf einmal statt nacheinander (tools/vorrat.mjs) -->
 <link rel="modulepreload" href="./app/abgleich-teile.mjs">
 <link rel="modulepreload" href="./app/app.mjs">
@@ -78,6 +79,7 @@
 <link rel="modulepreload" href="./app/tipps.mjs">
 <link rel="modulepreload" href="./app/tresor.mjs">
 <link rel="modulepreload" href="./app/update.mjs">
+<link rel="modulepreload" href="./app/video.mjs">
 <link rel="modulepreload" href="./app/zeichen-akte.mjs">
 <link rel="modulepreload" href="./app/ziehen.mjs">
 <link rel="modulepreload" href="./kern/abgleich/gleich.mjs">
@@ -136,6 +138,7 @@
 <div id="menueort"></div><div id="fensterort"></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="kamera" accept="image/*" capture="environment" hidden><input type="file" id="zettelfoto" accept="image/*" capture="environment" hidden><input type="file" id="icsdatei" accept=".ics,text/calendar" hidden><input type="file" id="blattfoto" accept="image/*" capture="environment" hidden><input type="file" id="blattdatei" multiple hidden><input type="file" id="bonfoto" accept="image/*" capture="environment" hidden><input type="file" id="rezeptdatei" accept=".json,application/json" hidden><input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
 <noscript>Der Notizblock braucht JavaScript.</noscript>
+<script src="./vendor/video/pro-video-handbuch.js"></script>
 <script type="module" src="./app/app.mjs"></script>
 <!-- SBKIM-Knoten: ab Werk aus. Dann holt sbkim-init.js kein einziges Modul, auch 05b nicht. -->
 <script src="./assets/sbkim-init.js?v=12"></script>
