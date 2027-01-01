@@ -8,7 +8,7 @@ adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a an
 bild() { adb exec-out screencap -p > "bilder/$1.png"; }
 # Immer frisch: das alte Abbild kommt vorher weg. Gelingt kein neues, ist nichts zu sehen (nie das von vorhin).
 sicht() { adb shell rm -f /sdcard/s.xml; adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true; adb exec-out 'cat /sdcard/s.xml 2>/dev/null' || true; }
-warte() { for _ in $(seq 40); do if sicht | grep -q "$1"; then return 0; fi; sleep 1.5; done; bild "fehlt"; adb logcat -d -t 300 | grep -i 'chromium\|capacitor\|AndroidRuntime' | tail -40; echo "Nicht gesehen: $1. Zu sehen war:"; sicht | grep -o 'text="[^"]\+"' | head -40; return 1; }
+warte() { for _ in $(seq 40); do if sicht | grep -q "$1"; then return 0; fi; sleep 1.5; done; bild "fehlt"; adb logcat -d -t 300 | grep -i 'chromium\|capacitor\|AndroidRuntime' | tail -40; echo "Abstürze und was Android mit der App getan hat:"; adb logcat -b crash -d -t 60 || true; adb logcat -b events -d | grep "$P" | grep 'am_anr\|am_kill\|am_crash\|am_proc_died\|am_proc_start\|wm_.*pause\|wm_.*stop\|wm_finish\|wm_task_to_back\|am_low_memory' | tail -25 || true; echo "Nicht gesehen: $1. Zu sehen war:"; sicht | grep -o 'text="[^"]\+"' | head -40; return 1; }
 # Mitte des ersten Felds dieser Art; die WebView meldet ihre Eingabefelder als EditText
 ort() { sicht | tr '>' '\n' | grep "$1" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 # In der Seite selbst nachsehen (nur in der Prüf-App, eingeschaltet oben über adb)
