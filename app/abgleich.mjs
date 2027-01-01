@@ -2,6 +2,7 @@
  * Drei Verbindungen, jede mit eigenem Schlüssel, jede für sich:
  *   eigen  Handy, Tablet und PC mit dem Notizblock (Format notizblock-abgleich-1, app/abgleich-teile.mjs)
  *   liste  der Einkaufszettel, im Format von Mein Rezeptbuch: auch die Private Akte und jemand zu Hause können dazukommen (Kern, abgleich.mjs)
+ *   dazu die Familientermine in ihrem eigenen Fach (app/familie.mjs)
  *   akte   das Portemonnaie, im Format der Privaten Akte: der Notizblock ist dort ein weiteres Gerät (app/abgleich-akte.mjs)
  * Der Server sieht nur Verschlüsseltes, Größen und Zeiten. Stand der App und Merker werden in EINEM Schreiben abgelegt (`sichereAlle`), sonst hielte ein Absturz Altes für neu. */
 import { SERVER, AbgleichFehler, netz, bund, einschliessen, aufschliessen, teilName, verpacken, auspacken, codeKennung, zugangLesen, serverForm, einladen as ladeEin, beitreten as trittBei, zufall, hex, unhex, sha } from '../kern/abgleich/briefkasten.mjs';
@@ -13,10 +14,12 @@ import { fensterOffen, toast, $ } from './basis.mjs';
 import { internetAn } from './internet.mjs';
 import * as T from './abgleich-teile.mjs';
 import * as A from './abgleich-akte.mjs';
+import * as familie from './familie.mjs';
+export { familie };
 
 const EIGEN = 'notizblock-abgleich-1', AKTE = 'private-akte-abgleich-1', TAGE = 15, BILD_MAX = 4000000, K = { eigen: 'abgl:eigen', akte: 'abgl:akte', siegel: 'abgl:siegel', liste: 'abgl:listensiegel', an: 'abgl:an' };
 const vorgabe = () => globalThis.__nbServer || SERVER, takt = () => globalThis.__nbTakt || 1500, nein = (art) => { throw new AbgleichFehler(art); };
-const SAETZE = { netz: 'Der Server ist gerade nicht zu erreichen.', gesperrt: 'Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.', code: 'Dieser Zugangscode gilt nicht.', codeform: 'Das ist keine Einladung. Der Zugangscode hat zwölf Zeichen, in drei Gruppen zu vier.', bereich: 'Diese Einladung gilt für andere Apps.', zu_viele: 'Mit dieser Einladung sind schon zu viele Geräte eingerichtet.', voll: 'Auf dem Server ist kein Platz mehr.', fach: 'Auf dem Server liegt dieser Abgleich nicht mehr. Bitte hier ausschalten und neu verbinden.', raum: 'Diese Zahl gilt nicht mehr. Bitte am anderen Gerät eine neue holen.', ziffern: 'Bitte die vier Ziffern vom anderen Gerät eingeben.', freiziffern: 'Diese vier Ziffern schalten den Server nicht frei.', vier_ziffern: 'Bitte vier Ziffern eingeben.', unsicher: 'Die Verbindung war nicht sicher und wurde abgebrochen.', abgebrochen: 'Am anderen Gerät wurde abgebrochen.', belegt: 'Der Server ist gerade ausgelastet. Bitte gleich noch einmal.', fassung: 'Das andere Gerät hat eine andere Fassung. Bitte beide Apps erneuern.', streit: 'Ein anderes Gerät schreibt gerade.', beendet: 'Der Abgleich wurde beendet. Was hier steht, bleibt.', keintuer: 'Name oder Code stimmt nicht. Beides muss genauso sein wie in der Privaten Akte.', tuerleer: 'Die Private Akte war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen, dann hier noch einmal.', leer: 'Das andere Gerät hat noch nichts hingelegt. Bitte dort die App öffnen, dann hier noch einmal.', server: 'Diese Adresse ist kein Server. Sie beginnt mit https://', doppelt: 'Dieses Gerät ist schon verbunden.', pass: 'Bitte die vier Ziffern noch einmal eingeben.' };
+const SAETZE = { netz: 'Der Server ist gerade nicht zu erreichen.', gesperrt: 'Zu viele Versuche. Bitte in einer Viertelstunde noch einmal.', code: 'Dieser Zugangscode gilt nicht.', codeform: 'Das ist keine Einladung. Der Zugangscode hat zwölf Zeichen, in drei Gruppen zu vier.', bereich: 'Diese Einladung gilt für andere Apps.', zu_viele: 'Mit dieser Einladung sind schon zu viele Geräte eingerichtet.', voll: 'Auf dem Server ist kein Platz mehr.', fach: 'Auf dem Server liegt dieser Abgleich nicht mehr. Bitte hier ausschalten und neu verbinden.', raum: 'Diese Zahl gilt nicht mehr. Bitte am anderen Gerät eine neue holen.', ziffern: 'Bitte die vier Ziffern vom anderen Gerät eingeben.', freiziffern: 'Diese vier Ziffern schalten den Server nicht frei.', vier_ziffern: 'Bitte vier Ziffern eingeben.', unsicher: 'Die Verbindung war nicht sicher und wurde abgebrochen.', abgebrochen: 'Am anderen Gerät wurde abgebrochen.', belegt: 'Der Server ist gerade ausgelastet. Bitte gleich noch einmal.', fassung: 'Das andere Gerät hat eine andere Fassung. Bitte beide Apps erneuern.', streit: 'Ein anderes Gerät schreibt gerade.', beendet: 'Der Abgleich wurde beendet. Was hier steht, bleibt.', keintuer: 'Name oder Code stimmt nicht. Beides muss genauso sein wie in der Privaten Akte.', tuerleer: 'Die Private Akte war länger als eine Woche nicht da. Bitte dort das Portemonnaie öffnen, dann hier noch einmal.', leer: 'Das andere Gerät hat noch nichts hingelegt. Bitte dort die App öffnen, dann hier noch einmal.', server: 'Diese Adresse ist kein Server. Sie beginnt mit https://', doppelt: 'Dieses Gerät ist schon verbunden.', famerst: 'Verbinde zuerst deine Geräte.', famanders: 'Inzwischen hat sich etwas geändert. Bitte sieh noch einmal nach.', famfort: 'Diese Familiengruppe gibt es hier nicht mehr. Bitte noch einmal.', pass: 'Bitte die vier Ziffern noch einmal eingeben.' };
 export const satz = (f) => SAETZE[f?.art] || SAETZE[f] || (console.warn(f), 'Der Abgleich ist gestört. Es wird von selbst noch einmal versucht.');
 
 /* ---------- Ablage und Takt ---------- */
@@ -51,9 +54,10 @@ async function runde(art, format, { namen, teilVon, merken, mischen, anwenden, h
 const fest = T.fest;
 
 /* ---------- Eigene Geräte ---------- */
-const eigenTeil = { namen: T.TEILE, teilVon: T.teilVon, merken(a) { T.lokal(a, Z, an()); if (a.listeNeu) { T.merken(a.heft, { 'x:liste': a.listeNeu }, a.geraet, () => Date.now()); a.listeFach = a.listeNeu.f; delete a.listeNeu; } }, mischen: T.mischen, anwenden: (a) => T.anwenden(a, Z, an()) };
+const eigenTeil = { namen: T.TEILE, teilVon: T.teilVon, merken(a) { T.markenLeise(a, Z, an()); T.lokal(a, Z, an()); familie.insHeft('eigen', a, (g) => T.merken(a.heft, { 'x:familie': { g } }, a.geraet, () => Date.now())); if (a.listeNeu) { T.merken(a.heft, { 'x:liste': a.listeNeu }, a.geraet, () => Date.now()); a.listeFach = a.listeNeu.f; delete a.listeNeu; } }, mischen: T.mischen, anwenden: (a) => T.anwenden(a, Z, an()) };
+let gelegt = null; /* was nach dem eigenen Abgleich im Fach liegt; null = er kam nicht ans Ende */
 async function eigenRunde() {
-  const r = await runde('eigen', EIGEN, eigenTeil); if (!r) return false; const { a, b, N } = r;
+  const r = await runde('eigen', EIGEN, eigenTeil); if (!r) return false; const { a, b, N } = r; gelegt = a.heft;
   /* Derselbe Einkaufszettel auf allen eigenen Geräten: sein Schlüssel reist im Heft, noch einmal verschlossen. */
   const l = T.lebt(a.heft['x:liste']) && T.wert(a.heft['x:liste'], 'f'); if (l && an().Einkauf && l !== a.listeFach) try { const p = JSON.parse(await auspacken(b, 'x:liste', unb64(T.wert(a.heft['x:liste'], 'w')))); await kern.uebernehmen(p, a.name); a.listeFach = l; await sichereAlle({ [K.eigen]: a }); } catch (e) { console.warn('Einkaufszettel', e); }
   const neu = await dateienRunde(a, b, N, r.da); return r.neu || neu;
@@ -71,7 +75,7 @@ async function dateienRunde(a, b, N, da) {
 }
 
 /* ---------- Private Akte ---------- */
-const akteTeil = { namen: null, holtErst: true, teilVon: A.teilVon, merken: (a) => A.lokal(a, Z.geld), mischen: A.mischen, anwenden: (a) => new Set(A.anwenden(a, Z.geld) ? ['geld'] : []) };
+const akteTeil = { namen: null, holtErst: true, teilVon: A.teilVon, merken(a) { A.lokal(a, Z.geld); familie.insHeft('akte', a, (g) => { const alt = a.heft['x:familie']; a.heft['x:familie'] = { ...alt, g: [g, Math.max(Date.now(), (alt?.g?.[1] || 0) + 1), a.geraet] }; }); }, mischen: A.mischen, anwenden: (a) => new Set(A.anwenden(a, Z.geld) ? ['geld'] : []) };
 const akteRunde = async () => (await runde('akte', AKTE, akteTeil))?.neu;
 
 /* ---------- Einkaufszettel: der unveränderte Kern aus Mein Rezeptbuch ---------- */
@@ -92,27 +96,40 @@ const listeWeitergeben = () => allein(async () => { const a = await lies('stand'
 /* ---------- Takt ---------- */
 let laeuft = null, nochmal = false, uhr = 0, zuhoerer = [], stand = {};
 export const beiMeldung = (f) => { zuhoerer.push(f); return () => { zuhoerer = zuhoerer.filter((x) => x !== f); }; };
-const melden = async () => { await lage(); for (const f of zuhoerer) f(stand); };
+const melden = async () => { await lage(); for (const f of zuhoerer) f(stand); await familie.neu(); };
 async function lage() {
   const [e, a] = [await lies('stand', K.eigen), await lies('stand', K.akte)], l = (await kern.laden()).liste, S = (x, art, g) => (x ? { name: x.name, zuletzt: x.zuletzt, fehler: fehler[art] || '', geraete: g(x.heft, x.geraet) } : null);
   stand = { eigen: S(e, 'eigen', T.geraete), akte: S(a, 'akte', A.geraete), liste: l ? { name: l.name, zuletzt: l.zuletzt, fehler: l.fehler ? satz(l.fehler) : '', geraete: l.geraete } : null, laeuft: !!laeuft, bilder: { ...bilder } }; return stand;
 }
 export { lage };
 export const letzte = () => stand;
-async function eine(art, tun) { if (!(await lies('stand', K[art]))) return false; try { const n = await tun(); delete fehler[art]; return n; } catch (e) { if (e?.art === 'beendet') { await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; toast(art === 'akte' ? 'In der Privaten Akte wurde der Abgleich beendet. Deine Buchungen bleiben.' : SAETZE.beendet); return true; } fehler[art] = satz(e); return false; } }
+async function eine(art, tun) { if (!(await lies('stand', K[art]))) return false; try { const n = await tun(); delete fehler[art]; return n; } catch (e) { if (e?.art === 'beendet') { await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; if (art === 'akte') await familie.portemonnaieWeg(); toast(art === 'akte' ? 'In der Privaten Akte wurde der Abgleich beendet. Deine Buchungen bleiben.' : SAETZE.beendet); return true; } fehler[art] = satz(e); return false; } }
+/** ⛔ Diese Reihenfolge nie ändern (Familienakte docs/FAMILIENTERMINE.md): Zettel der Familie holen, eigener Abgleich ganz, erst dann der eigene Zettel. */
+let famWartet = false;
+async function rundeGanz() {
+  const fam = await familie.holen().catch((e) => (console.warn('Familie', e), false)), geraete = !!(await lies('stand', K.eigen)); gelegt = null;
+  const neu = [await eine('akte', akteRunde), await eine('eigen', eigenRunde)].some(Boolean);
+  if (await familie.hinlegen(fam, geraete ? gelegt && { heft: gelegt, an: an() } || false : null).catch((e) => console.warn('Familie', e)) === 'nochmal') nochmal = famWartet = true; else famWartet = false; return neu;
+}
 /** Alles einmal abgleichen. Kommt währenddessen etwas dazu, folgt gleich noch eine Runde. */
 export function jetzt() {
   if (!internetAn()) return Promise.resolve();   /* der Schalter der App: es geht nichts hinaus und nichts herein */
   if (laeuft) { nochmal = true; return laeuft; } clearTimeout(uhr); uhr = 0;
-  laeuft = (async () => { let n = 0; do { nochmal = false; const neu = await allein(async () => [await eine('akte', akteRunde), await eine('eigen', eigenRunde)].some(Boolean)); if ((await kern.laden()).liste) await kern.jetzt().catch((e) => console.warn(e)); if (neu) { malen(); if (stand.akte && stand.eigen) nochmal = true; } } while (nochmal && ++n < 4); })().finally(() => { laeuft = null; void melden(); }); void melden(); return laeuft;
+  laeuft = (async () => { let n = 0; do { nochmal = false; const neu = await allein(rundeGanz); if ((await kern.laden()).liste) await kern.jetzt().catch((e) => console.warn(e)); if (neu) { malen(); if (stand.akte && stand.eigen) nochmal = true; } } while (nochmal && ++n < 4); if (famWartet) bald(3000); })().finally(() => { laeuft = null; void melden(); }); void melden(); return laeuft;
 }
 const bald = (ms = 2500) => { clearTimeout(uhr); uhr = setTimeout(() => void jetzt(), ms); };
 let gestartet = false;
 export async function start() {
-  if (gestartet) return; gestartet = true; Object.assign(listenSiegel, await lies('stand', K.liste) || {}); await frisch();
+  if (gestartet) return; gestartet = true; Object.assign(listenSiegel, await lies('stand', K.liste) || {}); await frisch(); await familie.neu();
   GEMERKT.push((b) => { if (b === 'einkauf') { gemerkt = null; kern.geaendert(); } if (b === 'einkauf' || BEREICHE.includes(b)) { if (laeuft) nochmal = true; bald(); } });
   setInterval(() => { if (!document.hidden) void jetzt(); }, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(300); else if (uhr) void jetzt(); }); addEventListener('online', () => bald(300)); await jetzt().catch((e) => console.warn(e));
 }
+/** Neben welchem Fach liegt das der Familiengruppe? Mit „Ja“ zum Portemonnaie neben dessen Fach, sonst neben dem der eigenen Geräte. */
+async function haupt(gruppe, zuerstAkte) {
+  for (const [art, format] of zuerstAkte ? [['akte', AKTE], ['eigen', EIGEN]] : [['eigen', EIGEN], ['akte', AKTE]]) { const a = await lies('stand', K[art]), server = a && (a.server === vorgabe() ? '' : a.server); if (!a || !/^(https?:|$)/.test(server) || (gruppe && gruppe.server !== server)) continue; const b = await bundVon(a, format); return { fach: b.fach, token: b.token, server }; } return null;
+}
+const hefte = async () => { const aus = {}; for (const art of ['eigen', 'akte']) { const a = await lies('stand', K[art]); aus[art] = a ? String(T.wert(a.heft['x:familie'], 'g') ?? '') : null; aus[`${art}Fach`] = a?.fach || ''; } return aus; };
+familie.anschliessen({ haupt, hefte, festhalten: (o, b) => (b.length ? festhalten(o, b) : sichereAlle(o)), server: vorgabe, bald, malen, anfangen: async () => { await sichereAlle({ [K.an]: true }); void start(); } });
 const angefangen = async () => { await sichereAlle({ [K.an]: true }); await start(); };
 
 /* ---------- Verbinden ---------- */
@@ -130,12 +147,14 @@ export const abbrechen = () => { if (verbindung) verbindung.ende = true; };
 /** Weiteres Gerät dazuholen. nur: 'liste' gibt nur den Einkaufszettel weiter (Private Akte, Mein Rezeptbuch, jemand zu Hause). */
 export async function einladen(nur, zeige, frage) {
   if (nur === 'liste') { verbindung = { set ende(x) { kern.abbrechen(); } }; return kern.einladen('liste', zeige, frage); }
+  if (nur === 'familie') { await jetzt(); const s = await familie.lage(), [a, format] = [[await lies('stand', K.eigen), EIGEN], [await lies('stand', K.akte), AKTE]].find(([x]) => x) || []; if (!a) nein('famerst'); if (s.fehler || !s.bereit) throw new AbgleichFehler('streit', s.fehler || SAETZE.famfort); const v = (verbindung = { ende: false }); return ladeEin(netzVon(a.server), await bundVon(a, format), { v: 1, familie: await familie.geben() }, { zeige, frage, v, takt: takt() }); }
   await jetzt(); if (fehler.eigen) throw new AbgleichFehler('streit', fehler.eigen); const a = await lies('stand', K.eigen); if (!a) nein('fach'); const v = (verbindung = { ende: false });
   return ladeEin(netzVon(a.server), await bundVon(a, EIGEN), { v: 1, notizblock: hex(await aufschliessen(a)) }, { zeige, frage, v, takt: takt() });
 }
-/** Mit den vier Ziffern dazukommen. Was dahinter liegt, sagt das andere Gerät: → 'eigen' (alles) oder 'liste' (nur der Einkaufszettel), null = abgebrochen */
-export async function beitreten({ nummer, name, server }, frage) {
+/** Mit den vier Ziffern dazukommen. Was dahinter liegt, sagt das andere Gerät: → 'eigen' (alles) oder 'liste' (nur der Einkaufszettel) oder 'familie' (nur die Familientermine), null = abgebrochen. wechseln(Namen): gefragt, bevor eine andere Familiengruppe ersetzt wird */
+export async function beitreten({ nummer, name, server }, frage, wechseln) {
   const ort = serverAus(server), v = (verbindung = { ende: false }), d = await trittBei(netzVon(ort), nummer, { frage, v, takt: takt() }); if (!d) return null; if (d.v !== 1) nein('fassung');
+  if (typeof d.familie === 'string') { const bisher = await familie.wechselt(d.familie); if (bisher && !await wechseln(bisher.namen)) return null; await familie.nehmen(d.familie, bisher?.fach); return 'familie'; }   /* nie still von einer Familie zur anderen */
   if (/^[0-9a-f]{64}$/.test(d.notizblock)) { if (await lies('stand', K.eigen)) nein('doppelt'); const a = await neuesGeraet(unhex(d.notizblock), EIGEN, name, ort); a.gast = true; await sichereAlle({ [K.eigen]: a }); await angefangen(); await jetzt(); return 'eigen'; }
   if (!/^[0-9a-f]{64}$/.test(d.liste)) nein('fassung'); await kern.uebernehmen({ v: 1, liste: d.liste, server: ort }, name); await angefangen(); await listeWeitergeben().catch((e) => console.warn(e)); await jetzt(); return 'liste';
 }
@@ -152,7 +171,7 @@ export async function beenden(art, alle = false) {
   await jetzt().catch(() => {}); const a = await lies('stand', K[art]); if (!a) return melden(); const format = art === 'akte' ? AKTE : EIGEN, b = await bundVon(a, format), N = netzVon(a.server);
   if (alle && art === 'eigen') { const l = a.eigeneListe && a.heft['x:liste'] ? JSON.parse(await auspacken(b, 'x:liste', unb64(T.wert(a.heft['x:liste'], 'w')))) : null; await N.beenden(b); if (l) await netzVon(l.server).beenden(await bund(unhex(l.liste))).catch(() => {}); }
   else if (!fehler[art]) { const n = await teilName(b, 'kern'), ich = `g:${a.geraet}`; if (art === 'akte') a.heft[ich] = { ...a.heft[ich], _weg: [1, Date.now(), a.geraet] }; else T.wegNehmen(a.heft, [ich], a.geraet, Date.now()); const teil = art === 'akte' ? A.teilVon : T.teilVon; await N.legen(b, n, a.teile[n]?.stand || 0, await verpacken(b, n, fest(Object.fromEntries(Object.entries(a.heft).filter(([id]) => teil(id) === 'kern'))))).catch(() => {}); }
-  await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; if (art === 'eigen') await kern.beenden(false).catch(() => {}); return melden();
+  await sichereAlle({ [K[art]]: undefined }); delete fehler[art]; if (art === 'akte') await familie.portemonnaieWeg(); if (art === 'eigen') await kern.beenden(false).catch(() => {}); return melden();
 }
 /** Ein Bereich an oder aus, nur auf diesem Gerät. */
 export async function bereichGeaendert(k) { if (k === 'Einkauf') { if (!an().Einkauf) await kern.beenden(false); await allein(async () => { const a = await lies('stand', K.eigen); if (a) { delete a.listeFach; await sichereAlle({ [K.eigen]: a }); } }); } await jetzt(); }

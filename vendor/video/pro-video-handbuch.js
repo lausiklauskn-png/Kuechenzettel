@@ -7,7 +7,7 @@
    v.liste(ort) Abschnitt für die Hilfe mit allen Kapiteln · v.auf([Kennungen], spielen?) · v.zu() · v.offen */
 (function (welt) {
   'use strict';
-  const FASSUNG = 1, SPR = ['de', 'en', 'ru', 'ar'], BASIS = 'https://lausiklauskn-png.github.io/Family-Projekt.de-Video/', FRIST = 15000;
+  const FASSUNG = 2, SPR = ['de', 'en', 'ru', 'ar'], BASIS = 'https://lausiklauskn-png.github.io/Family-Projekt.de-Video/', FRIST = 15000;
   const NICHT = ['titel', 'schluss'];   // Vorspann und Abspann sind keine Kapitel zum Nachschlagen
   const T = {
     name: ['Video-Handbuch', 'Video manual', 'Видеоруководство', 'دليل الفيديو'],

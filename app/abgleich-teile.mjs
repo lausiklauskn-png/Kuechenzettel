@@ -21,6 +21,10 @@ function flachAlle(Z) {
   const g = Z.geld; if (g.weg?.length) aus.gw = Object.fromEntries(g.weg.map((k) => [k, 1])); for (const [id, k] of Object.entries(BEIWERK)) if (id !== 'gw' && g[k] && Object.keys(g[k]).length) aus[id] = id === 'gf' ? { v: g[k] } : { ...g[k] };
   return { aus, von };
 }
+/** Liegt dieser Zettel im Heft so, wie er hier steht? Was wegen eines Schalters gar nicht reist, zählt als erledigt. */
+export const liegt = (n, heft, an) => { const id = `n:${n.id}`, d = heft[id]; return !erlaubt(id, heft, n, an) || (n.weg ? !lebt(d) : lebt(d) && fest(alsDing('n', n)) === fest(offenAus(d))); };
+/** Die Marke am Termin (`familie.marke`) schreibt die App. Sie bekommt die kleinste Zeit, die noch gilt: hat jemand auf einem anderen Gerät inzwischen den Haken weggenommen, geht das vor. Gilt der Haken einer anderen Gruppe als dort (`fach`), war es ein Tipp: der reist mit seiner eigenen Zeit. */
+export function markenLeise(a, Z, an) { for (const n of Z.notizen) { const d = n.familie && !n.weg && !n.geraet && a.heft[`n:${n.id}`], x = lebt(d) && d.familie; if (x?.[0] && !!x[0].frei === !!n.familie.frei && x[0].fach === n.familie.fach && fest(x[0]) !== fest(n.familie) && erlaubt(`n:${n.id}`, a.heft, n, an)) d.familie = [structuredClone(n.familie), x[1] + 1, a.geraet]; } }
 const kopieName = (heft) => (t, g) => { const n = wert(heft[`g:${g}`], 'name'); return `${t}\n(Andere Fassung${n ? ` von „${n}“` : ''})`; };
 /** Was hier geändert wurde, bekommt seine Zeit. `a`: { heft, geraet, name, hier: [Dinge], an: Schalter beim letzten Mal, bitte } */
 export function lokal(a, Z, an, jetzt = Date.now()) {

@@ -5,6 +5,7 @@ export const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document)
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P = { ...AKTE,
   korb: '<path d="M3 10h18l-2 9.500H5ZM8 10l3-6M16 10l-3-6M9.500 13.500v3M14.500 13.500v3"/>',
+  film: '<path d="M4 7h11v10H4zM15 11l5-3v8l-5-3"/>',
   rechner: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v3H8ZM8.500 14h.1M12 14h.1M15.500 14h.1M8.500 17.500h.1M12 17.500h.1M15.500 17.500h.1"/>',
   blatt: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 12h8M8 16h5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', weiter: '<path d="m9 5 7 7-7 7"/>', links: '<path d="m15 5-7 7 7 7"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>',

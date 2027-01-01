@@ -21,7 +21,7 @@ import { suchDeuter, vorbereiten, suchFeld, frageWeg } from './suche.mjs';
 import { anfangen as abgleichAnfangen } from './tresor.mjs';
 import './groesse.mjs';
 import { randZiehen, randNeu, randZu } from './seitenleiste.mjs';
-import { kopf, laeuten, leistePassen } from './kopf.mjs';
+import { kopf, laeuten, kameraPassen } from './kopf.mjs';
 import { updateStarten, vorratNeu } from './update.mjs';
 import { schwebenAn } from './schweben.mjs';
 import './knoten-datei.mjs';
@@ -70,7 +70,7 @@ document.addEventListener('pointerdown', (ev) => {
 });
 addEventListener('resize', () => { mikStellen(); });
 /* Die Seitenleiste beginnt genau unter der Kopfleiste. Deren Höhe hängt an der Schriftgröße des Geräts und am Update-Fähnchen, darum gemessen und nicht fest. */
-const kopfMass = new ResizeObserver(() => { leistePassen(); document.documentElement.style.setProperty('--kopfh', $('#kopf').getBoundingClientRect().height + 'px'); buehne.rand?.(); }); kopfMass.observe($('#kopf')); kopfMass.observe($('#werkleiste'));
+const kopfMass = new ResizeObserver(() => { kameraPassen(); document.documentElement.style.setProperty('--kopfh', $('#kopf').getBoundingClientRect().height + 'px'); buehne.rand?.(); }); kopfMass.observe($('#kopf')); kopfMass.observe($('#werkleiste')); for (const k of ['#fassung', '#update-fahne']) kopfMass.observe($(k));
 
 /* ---------- Start ---------- */
 const BEREICHE = Object.keys(Z);
