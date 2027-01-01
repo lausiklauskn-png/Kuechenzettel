@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Mustermarkt (erfunden)</title>
+<link rel="stylesheet" href="gemeinsam.css">
+<style>
+/* Erfundene App des erfundenen Ladens „Mustermarkt“ mit seinem Prospekt (Waren und Preise aus ../waren.js, alles ausgedacht). */
+body{background:#fffdf7}
+header{height:56px;background:#1f7a3d;color:#fff;display:flex;align-items:center;padding:0 20px;gap:12px;font-size:21px;font-weight:800}
+header svg{width:34px;height:34px}
+header small{margin-left:auto;font-size:14px;font-weight:600;opacity:.92}
+nav{height:42px;background:#e9f4e6;display:flex;gap:6px;padding:0 20px;align-items:flex-end}
+nav span{font-size:15px;font-weight:600;color:#3d6a49;padding:10px 16px 9px;border-bottom:3px solid transparent}
+nav span.an{color:#1f7a3d;border-color:#1f7a3d;font-weight:800}
+#kopf{display:flex;align-items:baseline;gap:18px;padding:14px 28px 8px}
+#kopf h1{margin:0;font-size:27px;color:#c62828;letter-spacing:-.01em}
+#kopf p{margin:0;font-size:14px;color:#5d6b60;font-weight:600}
+#blaettern{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#3d6a49}
+#blaettern button{width:38px;height:38px;border-radius:50%;background:#e9f4e6;display:flex;align-items:center;justify-content:center}
+#blaettern button[disabled]{opacity:.35}
+#blaettern svg{width:20px;height:20px}
+#buehne{position:absolute;left:0;right:0;top:152px;bottom:0;overflow:hidden}
+.seite{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,214px);gap:12px 16px;padding:2px 28px 0;transition:transform .5s cubic-bezier(.3,.8,.3,1),opacity .4s ease}
+.seite.rechts{transform:translateX(104%);opacity:0}.seite.links{transform:translateX(-104%);opacity:0}
+.ware{background:#fff;border:1.5px solid #e7e1d2;border-radius:16px;padding:6px 16px 10px;position:relative}
+.ware svg{display:block;width:150px;height:125px;margin:0 auto}
+.ware strong{display:block;font-size:19px;margin-top:2px}
+.ware small{display:block;font-size:13.5px;color:#667}
+.preis{position:absolute;right:12px;bottom:12px;background:#d6293f;color:#fff;font-weight:800;font-size:25px;border-radius:11px;padding:4px 12px;transform:rotate(-4deg);box-shadow:0 3px 7px rgba(0,0,0,.2)}
+.preis sup{font-size:13px;margin-left:2px}
+</style></head>
+<body>
+<header><span id="zeichen"></span>Mustermarkt<small>Mein Markt: Musterstadt</small></header>
+<nav><span class="an">Prospekt</span><span>Coupons</span><span>Märkte</span></nav>
+<div id="kopf"><h1></h1><p></p><div id="blaettern"><button type="button" id="zurueck" aria-label="Seite zurück"><svg viewBox="0 0 24 24" fill="none" stroke="#1f7a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span id="zahl"></span><button type="button" id="weiter" aria-label="Seite weiter"><svg viewBox="0 0 24 24" fill="none" stroke="#1f7a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+<div id="buehne"></div>
+<div id="griff"><i></i></div>
+<script src="../waren.js"></script>
+<script src="gemeinsam.js"></script>
+<script>
+const M = MUSTERMARKT, B = document.getElementById('buehne'); let nr = 0;
+document.getElementById('zeichen').innerHTML = M.ZEICHEN;
+B.innerHTML = M.SEITEN.map((s, i) => `<div class="seite ${i ? 'rechts' : ''}" data-seite="${i}">${s.waren.map(([k, n, e, p]) => `<div class="ware" data-ware="${k}">${M.BILD[k]}<strong>${n}</strong><small>${e}</small><div class="preis">${p}<sup>€</sup></div></div>`).join('')}</div>`).join('');
+function zeig() { const s = M.SEITEN[nr]; document.querySelector('#kopf h1').textContent = s.titel; document.querySelector('#kopf p').textContent = `${M.zeile} · ${M.gueltig}`; document.getElementById('zahl').textContent = `Seite ${nr + 1} von ${M.SEITEN.length}`;
+  document.getElementById('zurueck').disabled = nr === 0; document.getElementById('weiter').disabled = nr === M.SEITEN.length - 1;
+  document.querySelectorAll('.seite').forEach((e, i) => { e.classList.toggle('links', i < nr); e.classList.toggle('rechts', i > nr); }); }
+window.seite = n => { nr = Math.max(0, Math.min(M.SEITEN.length - 1, n)); zeig(); };
+window.vorn = () => { window.seite(0); };   // jedes Mal, wenn die App nach vorn kommt: Seite 1
+document.getElementById('weiter').addEventListener('click', () => window.seite(nr + 1));
+document.getElementById('zurueck').addEventListener('click', () => window.seite(nr - 1));
+zeig();
+</script>
+</body></html>
