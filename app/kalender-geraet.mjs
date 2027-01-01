@@ -8,7 +8,7 @@
  * Mehr als die Familienakte: ändert oder löscht jemand bei Google einen Eintrag, den der Notizblock angelegt hat, kommt das hierher zurück.
  * Z.wahl.geraetekal = { id, name, lesen, nicht: [abgewählte Kalender], erinnern: [Wahl], eintraege: { <Zettel>: { e: Nummer, h: Stand hier, d: Stand dort, r: Minuten } } }
  * Ein Zettel aus dem Kalender trägt geraet (Nummer), kal (Kalender), kf (Farbe), dort (Stand dort). */
-import { esc, iso, plusTage, fenster, fensterOffen, zu, toast, wann, frage } from './basis.mjs';
+import { esc, iso, plusTage, fenster, fensterOffen, zu, toast, wann, frage, neueId } from './basis.mjs';
 import { Z, S, TUN, buehne, merke } from './lage.mjs';
 import { plugin } from './geraet.mjs';
 import { VORGABE, TAG_UHR, DAUER, inMinuten, ordnen } from './erinnern.mjs';
@@ -18,7 +18,7 @@ export const GEDULD = { ms: 45000, ankunft: 2 * 36e5 };
 /** Was der letzte Lauf ergeben hat, für die Leiste „Kalender verbinden“. bald: in einer Minute noch einmal nachsehen */
 export const LAGE = { zuletzt: 0, fehler: '', kalender: null, zahl: {}, bald: false, gelesen: null };
 export const amGeraet = () => !!P();
-const FEHLER = { FA_KALENDER_KEIN_RECHT: 'Die Erlaubnis für den Kalender fehlt.', FA_KALENDER_LESEN: 'ließ sich nicht lesen', FA_KALENDER_SCHREIBEN: 'ließ sich nicht eintragen', FA_KALENDER_SERIE: 'gehört zu einer Serie und ließ sich nicht ändern', INVALID_INPUT: 'ließ sich nicht eintragen' };
+const FEHLER = { FA_KALENDER_KEIN_RECHT: 'Die Erlaubnis für den Kalender fehlt.', FA_KALENDER_LESEN: 'ließ sich nicht lesen', NB_ANDERS: 'steht im Kalender inzwischen anders, dort wurde nichts geändert', FA_KALENDER_SCHREIBEN: 'ließ sich nicht eintragen', FA_KALENDER_WEG: 'gibt es im Kalender nicht mehr, dort wurde nichts geändert', FA_KALENDER_SERIE: 'gehört zu einer Serie und ließ sich nicht ändern', INVALID_INPUT: 'ließ sich nicht eintragen' };
 const grund = (f) => FEHLER[f?.message] || FEHLER[f?.code] || String(f?.message || f);
 const zeit = (tag, uhr) => { const [j, m, t] = tag.split('-').map(Number), [h, i] = (uhr || '0:0').split(':').map(Number); return new Date(j, m - 1, t, h, i).getTime(); }, utc = (tag) => { const [j, m, t] = tag.split('-').map(Number); return Date.UTC(j, m - 1, t); };
 const zwei = (n) => String(n).padStart(2, '0'), uhrVon = (d) => `${zwei(d.getHours())}:${zwei(d.getMinutes())}`, erste = (t) => (t || '').split('\n')[0].trim(), bis = (n) => (n.bisTag > n.tag ? n.bisTag : n.tag);
@@ -54,8 +54,25 @@ export function zettelAus(e) {
   const a = new Date(e.beginn), z = new Date(Math.max(e.beginn, e.ende || 0)), tag = e.ganztags ? a.toISOString().slice(0, 10) : iso(a), letzter = e.ganztags ? new Date(Math.max(e.beginn, e.ende - 1)).toISOString().slice(0, 10) : iso(z);
   return { t: [erste(e.titel) || 'Termin', alsText(e.beschreibung)].filter(Boolean).join('\n'), tag, zeit: e.ganztags ? '' : uhrVon(a), bisTag: letzter > tag ? letzter : '', endeZeit: e.ganztags || z <= a ? '' : uhrVon(z) };
 }
+/** Abgehakt zählt nicht als geändert: das weiß nur der Notizblock. */
+const ohneHaken = (s) => { const a = JSON.parse(s); a[5] = false; return JSON.stringify(a); }, /* fremd und hier geändert */ geaendert = (n) => !!n.dort && ohneHaken(stand(n)) !== ohneHaken(n.dort), warDort = (n) => { const [t, tag, uhr] = JSON.parse(n.dort); return gleicher(t, tag, uhr); };
+/** Was unter der Nummer eines fremden Termins steht, auch außerhalb des gelesenen Zeitraums. null = es gibt ihn nicht mehr. */
+async function unterNummer(p, n) {
+  const beginn = Number(n.geraet.split('#')[1]); if (!beginn) return p.nachsehen ? (await p.nachsehen({ nummern: [n.geraet] })).termine?.[0] || null : null;
+  const suche = async (um, tage) => (await p.lesen({ kalenderId: n.kal, von: um - tage * 864e5, bis: um + tage * 864e5 })).termine.find((x) => String(x.eintragId) === n.geraet), zuletzt = n.dort ? zeit(JSON.parse(n.dort)[1]) : beginn;
+  const d = await suche(beginn, 60) || await suche(zuletzt, 3); return d ? { ...d, kalenderId: n.kal } : null;
+}
+/** Steht ein fremder Termin unmittelbar vor dem Schreiben noch so da, wie ihn dieser Lauf gelesen hat? Regel der Familienakte (lib/kalender-nummern.ts, geholtSteht).
+ *  Eine Folge einer Serie hat keinen eigenen Eintrag: unter der Nummer stünde die ganze Serie, darum kommt sie aus dem Kalender selbst. */
+async function stehtNoch(p, e, mitText) {
+  const folge = e.eintragId.includes('#'); if (!folge && !p.nachsehen) return;
+  const d = folge ? (await p.lesen({ kalenderId: e.kalenderId, von: e.beginn - 864e5, bis: Math.max(e.beginn, e.ende || 0) + 864e5 })).termine.map((x) => ({ ...x, kalenderId: e.kalenderId })).find((x) => String(x.eintragId) === e.eintragId) : (await p.nachsehen({ nummern: [e.eintragId] })).termine?.[0];
+  if (!d) throw new Error(folge ? 'NB_ANDERS' : 'FA_KALENDER_WEG');
+  if (String(d.kalenderId) !== e.kalenderId || standDort({ ...d, ende: d.ende ?? e.ende }) !== standDort(e) || (mitText && (d.beschreibung || '') !== (e.beschreibung || ''))) throw new Error('NB_ANDERS');
+}
 const erinnerungen = (n, K) => inMinuten(n.er || (n.art === 'Erinnerung' ? ['0m'] : K.erinnern || VORGABE), n.zeit);
 
+const genauEiner = (l) => (l.length === 1 ? l[0] : undefined);
 let laeuft = null; const gefragt = new Set();
 export function abgleichen() {
   return laeuft || (laeuft = lauf().catch((f) => { console.warn('Kalender', f); LAGE.fehler = grund(f); return { neu: false, streit: [] }; }).then((r) => { if (r.streit.length) setTimeout(() => klaeren(r.streit), 0); return r.neu; }).finally(() => { laeuft = null; }));
@@ -75,8 +92,8 @@ async function lauf() {
   if (hier) {
     /* Hat jemand einen Eintrag des Notizblocks bei Google in einen anderen Kalender verschoben, bleibt er der Eintrag dieses Zettels. */
     const kennt = new Set(Z.notizen.filter((n) => !n.geraet).map(kennung)), dort = new Map([...LAGE.gelesen.filter((e) => e.kalenderId !== K.id && kennt.has(kennungAus(e))), ...hier].map((e) => [e.eintragId, e])), zettel = new Map(Z.notizen.map((n) => [n.id, n])), vergeben = new Set(Object.values(K.eintraege).map((k) => k.e));
-    /* Zuerst an der Kennung; ein Eintrag aus 1.0.0 trägt keine, dann müssen Titel und Beginn stimmen. */
-    const finden = (n) => { const s = kennung(n); return hier.find((e) => kennungAus(e) === s || (!kennungAus(e) && e.uid === uid(n))) || [...dort.values()].find((e) => kennungAus(e) === s) || hier.find((e) => !vergeben.has(e.eintragId) && passt(e, n)); };
+    /* Nur an Kennung oder uid; aus 1.0.0 auch ohne beides, wenn der Merker von damals da ist und genau ein Eintrag passt. Ein Termin, der bloß gleich heißt und gleich liegt, gehört dem Menschen: er würde sonst überschrieben und mit dem Zettel gelöscht. */
+    const finden = (n) => { const s = kennung(n); return hier.find((e) => kennungAus(e) === s || (!kennungAus(e) && e.uid === uid(n))) || [...dort.values()].find((e) => kennungAus(e) === s) || (K.eintraege[n.id] && K.eintraege[n.id].d === undefined ? genauEiner(hier.filter((e) => !vergeben.has(e.eintragId) && passt(e, n))) : undefined); };
     /* Dort verschwunden? Fehlt alles auf einmal, ist das Konto neu eingerichtet: dann wird neu eingetragen, nicht gelöscht. */
     const sicht = Object.entries(K.eintraege).filter(([id]) => { const n = zettel.get(id); return n && !n.weg && !n.ok && drin(n, K.id); }), fehlt = sicht.filter(([id, k]) => !dort.has(k.e) || !dieser(dort.get(k.e), zettel.get(id), k)), alleWeg = fehlt.length > 2 && fehlt.length === sicht.length;
     for (const [id, k] of sicht) if (k.fehlt && dort.has(k.e)) { delete k.fehlt; merk = true; }
@@ -110,21 +127,31 @@ async function lauf() {
   for (const k of holen) for (const e of gelesen.get(k.id) || []) { if (eigen.has(e.eintragId) || ids.has(e.uid) || kennungen.has(kennungAus(e))) continue; LAGE.zahl[k.id] = (LAGE.zahl[k.id] || 0) + 1; const x = zettelAus(e), g = schluessel(x); if (schon.has(g)) continue; schon.add(g); dort.set(e.eintragId, { e, k, x, g }); }
   const fremde = Z.notizen.filter((n) => n.geraet), bekannt = new Map(fremde.map((n) => [n.geraet, n]));
   /* Hat ein Termin eine neue Nummer (Folge einer Serie, Konto neu eingerichtet), gehört er zum alten Zettel: Erledigtes und Ausgeblendetes kommt nicht wieder. */
-  const verwaist = new Map(fremde.filter((n) => !dort.has(n.geraet)).map((n) => [schluessel(n), n]));
+  /* Hier geändert und im gelesenen Zeitraum nicht zu sehen: vielleicht liegt er nur weit weg. Erst unter der Nummer nachsehen; was es noch gibt, ist nicht gelöscht. */
+  const anderswo = new Set(); for (const n of fremde) if (!n.weg && !n.ok && !dort.has(n.geraet) && geaendert(n)) {
+    const d = await unterNummer(p, n).catch(() => undefined); if (d === undefined) { anderswo.add(n.geraet); continue; } if (!d) continue; const k = holen.find((x) => x.id === String(d.kalenderId)); if (!k || !d.ende || kennungen.has(kennungAus(d))) { anderswo.add(n.geraet); continue; }
+    const e = { ...d, eintragId: n.geraet, kalenderId: k.id }, x = zettelAus(e); dort.set(n.geraet, { e, k, x, g: schluessel(x) });
+  }
+  const verwaist = new Map(fremde.filter((n) => !dort.has(n.geraet) && !anderswo.has(n.geraet)).flatMap((n) => [...(geaendert(n) ? [[`${n.kal} ${warDort(n)}`, n]] : []), [schluessel(n), n]]));
   for (const [id, { e, k, x, g }] of dort) {
     let n = bekannt.get(id); const kf = /^#[0-9a-f]{6}$/i.test(e.farbe || k.farbe || '') ? e.farbe || k.farbe : '';
-    if (!n && verwaist.has(g)) { n = verwaist.get(g); verwaist.delete(g); n.geraet = id; neu = true; }
+    if (!n && (verwaist.has(g) || verwaist.has(`${k.id} ${g}`))) { n = verwaist.get(`${k.id} ${g}`) || verwaist.get(g); for (const [s, v] of verwaist) if (v === n) verwaist.delete(s); n.geraet = id; neu = true; }
+    if (n?.fehlt) { delete n.fehlt; neu = true; }
     if (!n) { const y = { id: `geraet-${id}`, art: 'Termin', bilder: [], f: 'flieder', neu: Date.now(), geaendert: Date.now(), ...x, geraet: id, kal: k.id, kf }; y.dort = stand(y); Z.notizen.push(y); neu = true; continue; }
     if (n.kal !== k.id || n.kf !== kf) { n.kal = k.id; n.kf = kf; neu = true; } if (n.weg) continue;
+    if (!n.dort) { Object.assign(n, x); n.dort = stand(n); neu = true; continue; }
     if (n.endeZeit === undefined) { const alt = stand(n) === n.dort; n.endeZeit = x.endeZeit; if (alt) n.dort = stand(n); neu = true; }
-    /* Abgehakt zählt nicht als geändert: das weiß nur der Notizblock. */
-    const [h, f, alt] = [stand(n), stand({ ...n, ...x }), n.dort].map((s) => { const a = JSON.parse(s); a[5] = false; return JSON.stringify(a); }), hierNeu = h !== alt, dortNeu = f !== alt; if (!hierNeu && !dortNeu) continue;
+    const [h, f, alt] = [stand(n), stand({ ...n, ...x }), n.dort].map(ohneHaken), hierNeu = h !== alt, dortNeu = f !== alt; if (!hierNeu && !dortNeu) continue;
     if (h === f) { n.dort = stand(n); neu = true; continue; } if (hierNeu && dortNeu) { streit.push({ n, e, x, was: `${id}${f}` }); continue; }
     if (dortNeu || !k.schreibbar) { if (!dortNeu) fehler.push(`„${erste(n.t)}“ steht in einem Kalender, der nur zum Lesen ist.`); Object.assign(n, x, { geaendert: Date.now() }); n.dort = stand(n); neu = true; continue; }
-    try { const { text, ...w } = eintrag(n); await p.schreiben({ kalenderId: k.id, eintragId: id, ...w, ...(text !== x.t.split('\n').slice(1).join('\n') ? { fremdtext: text } : {}) }); n.dort = stand(n); neu = true; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
+    /* Gemerkt wird, was geschrieben wurde: ändert jemand den Zettel währenddessen, geht das mit dem nächsten Lauf hinaus. */
+    try { const jetzt = stand(n), { text, ...w } = eintrag(n), mitText = text !== x.t.split('\n').slice(1).join('\n'); await stehtNoch(p, e, mitText); await p.schreiben({ kalenderId: k.id, eintragId: id, ...w, ...(mitText ? { fremdtext: text } : {}) }); n.dort = jetzt; neu = true; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }
   }
-  /* Dort weg, oder der Kalender ist abgewählt: hier auch weg. Was hier ausgeblendet oder erledigt ist, bleibt gemerkt; ein Kalender, der sich nicht lesen ließ, behält seine Termine. */
-  const an = new Set(holen.map((k) => k.id)), vorher = Z.notizen.length; Z.notizen = Z.notizen.filter((n) => { if (!n.geraet || dort.has(n.geraet)) return true; const kal = n.kal || K.id; if (!an.has(kal)) return false; return !gelesen.has(kal) || (n.weg ? drin(n, kal) : !drin(n, kal)); }); if (Z.notizen.length !== vorher) neu = true;
+  /* Dort weg, oder der Kalender ist abgewählt: hier auch weg. Was hier ausgeblendet oder erledigt ist, bleibt gemerkt; ein Kalender, der sich nicht lesen ließ, behält seine Termine.
+   * Was hier geändert ist und dort fehlt, geht nicht still verloren: erst warten, dann fragen. */
+  const an = new Set(holen.map((k) => k.id)), vorher = Z.notizen.length; Z.notizen = Z.notizen.filter((n) => { if (!n.geraet || dort.has(n.geraet)) return true; const kal = n.kal || K.id; const wartet = !n.weg && !n.ok && geaendert(n); if (wartet && anderswo.has(n.geraet)) return !kalender.some((k) => k.id === kal) || an.has(kal);
+    if (wartet && (gelesen.has(kal) || !an.has(kal))) { if (!n.fehlt) { n.fehlt = Date.now(); neu = true; } if (Date.now() - n.fehlt < GEDULD.ms) LAGE.bald = true; else streit.push({ n, fort: true, was: `${n.geraet} fort ${stand(n)}` }); return true; }
+    if (!an.has(kal)) return false; return !gelesen.has(kal) || (n.weg ? drin(n, kal) : !drin(n, kal)); }); if (Z.notizen.length !== vorher) neu = true;
   LAGE.zuletzt = Date.now(); LAGE.fehler = fehler[0] || ''; if (merk) await merke('wahl'); if (neu) await merke('notizen'); return { neu, streit };
 }
 /** Dort geändert: Tag, Zeit und erste Zeile kommen herüber, der übrige Text des Zettels bleibt. */
@@ -132,11 +159,18 @@ function uebernehmen(n, e) {
   const { t, ...x } = zettelAus(e), [kopf, ...rest] = n.t.split('\n'), halb = eintrag({ ...n, ...x, endeZeit: '' }); if (kopf.trim().slice(0, 300) !== erste(e.titel)) n.t = [erste(t), ...rest].join('\n'); if (!n.zeit && x.zeit === TAG_UHR) x.zeit = '';
   if (halb.ende === e.ende) x.endeZeit = ''; if (n.tag !== x.tag || n.zeit !== x.zeit) delete n.gemeldet; Object.assign(n, x, { geaendert: Date.now() });
 }
+/** Hier geändert, im Kalender gelöscht. Behalten heißt: ab jetzt ein eigener Zettel, der wie jeder andere eingetragen wird. */
+async function fortFragen(n) {
+  const nr = n.geraet, offen = () => Z.notizen.includes(n) && n.geraet === nr && !!n.fehlt; if (!offen()) return false;
+  const wahl = await new Promise((g) => { antwort = g; fenster('Im Kalender gelöscht', `<p>Diesen Termin hast du hier geändert, im Kalender gibt es ihn nicht mehr: ${esc(erste(n.t))}, ${esc(wann(n))}</p><div class="reihe streit"><button type="button" class="knopf hell" data-a="kalstreit" data-k="hier">Behalten</button><button type="button" class="knopf hell" data-a="kalstreit" data-k="dort">Auch hier löschen</button></div>`, { zu: () => { const f = antwort; antwort = null; f?.(''); } }); });
+  if (!wahl) return false; const da = await unterNummer(P(), n).catch(() => undefined); if (da === undefined) { toast('Der Kalender antwortet gerade nicht. Die App fragt später noch einmal.'); return false; } if (da || !offen()) { toast('Der Termin ist inzwischen wieder im Kalender.'); return true; } if (wahl === 'dort') { Z.notizen = Z.notizen.filter((x) => x !== n); return true; }
+  n.id = neueId(); n.geaendert = Date.now(); for (const f of ['geraet', 'kal', 'kf', 'dort', 'fehlt']) delete n[f]; return true;
+}
 /** Hier und dort geändert: fragen, je Unterschied einmal. */
 let antwort = null; TUN.kalstreit = (e) => { const f = antwort; antwort = null; zu(); f?.(e.dataset.k); };
 async function klaeren(l) {
-  let anders = false; for (const { n, e, k, x, was } of l) {
-    if (gefragt.has(was) || fensterOffen()) continue; gefragt.add(was); const dort = x || zettelAus(e), zeile = (o) => `${esc(erste(o.t))}, ${esc(wann(o))}`;
+  let anders = false; for (const { n, e, k, x, was, fort } of l) {
+    if (gefragt.has(was) || fensterOffen()) continue; gefragt.add(was); if (fort) { if (await fortFragen(n)) anders = true; continue; } const dort = x || zettelAus(e), zeile = (o) => `${esc(erste(o.t))}, ${esc(wann(o))}`;
     const wahl = await new Promise((g) => { antwort = g; fenster('Hier und im Kalender geändert', `<p>Welche Fassung bleibt?</p><div class="reihe streit"><button type="button" class="knopf hell" data-a="kalstreit" data-k="hier">Meine: ${zeile(n)}</button><button type="button" class="knopf hell" data-a="kalstreit" data-k="dort">Aus dem Kalender: ${zeile(dort)}</button></div>`, { zu: () => { const f = antwort; antwort = null; f?.(''); } }); });
     if (!wahl) continue; anders = true;
     if (k) { if (wahl === 'dort') { uebernehmen(n, e); k.h = stand(n); } k.d = standDort(e); } else { n.dort = stand({ ...n, ...x }); if (wahl === 'dort') Object.assign(n, x, { geaendert: Date.now() }); }
@@ -152,9 +186,16 @@ export async function erlauben() { const p = P(); if (!(await p.erlauben()).erla
 /** Nimmt die Einträge des Notizblocks aus dem verbundenen Kalender. Vorher wird abgeglichen: dann stimmen die Nummern. */
 async function eigeneEntfernen(K) { await abgleichen(); const dort = new Map((LAGE.gelesen || []).map((e) => [e.eintragId, e])), zettel = new Map(Z.notizen.map((n) => [n.id, n])); for (const [id, k] of Object.entries(K.eintraege || {})) { const e = dort.get(k.e), n = zettel.get(id) || { id }; if (e && !k.fehlt && dieser(e, n, k)) await P().entfernen({ eintragId: k.e, kennungen: [kennung(n)], ...altbestand(e) }).catch((f) => console.warn('Kalender', f)); } }
 export async function waehlen(id) { await laeuft; const k = LAGE.kalender.find((x) => x.id === id), alt = Z.wahl.geraetekal; if (!k || alt?.id === id) return; if (alt) await eigeneEntfernen(alt); /* sie ziehen um */ Z.wahl.geraetekal = { ...(alt || {}), id, name: k.name, lesen: true, eintraege: {} }; await merke('wahl'); await jetzt(`Verbunden mit „${k.name}“.`); }
-export async function holenVon(id) { await laeuft; const K = Z.wahl.geraetekal, n = new Set(K.lesen === false ? LAGE.kalender.map((k) => k.id) : K.nicht || []); if (!n.delete(id)) n.add(id); K.lesen = true; K.nicht = [...n]; await merke('wahl'); await jetzt(); }
+/** Ist noch eine Änderung nicht im Kalender angekommen, ginge sie verloren: erst fragen. → true = weiter */
+async function trotzdem(wo, was) {
+  const l = Z.notizen.filter((n) => n.geraet && !n.weg && !n.ok && geaendert(n) && wo(n)); if (!l.length) return true;
+  return frage(was, `${l.slice(0, 3).map((n) => `„${erste(n.t)}“`).join(', ')}${l.length > 3 ? ' und weitere' : ''}: Deine Änderung steht noch nicht im Kalender. Sie geht verloren, wenn du weitermachst.`, 'Trotzdem');
+}
+/** Abwählen nimmt die Termine hier weg; was noch nicht im Kalender steht, geht vorher hinaus. */
+export async function holenVon(id) { await abgleichen(); const K = Z.wahl.geraetekal; if (!await trotzdem((n) => n.kal === id && K.lesen !== false && !(K.nicht || []).includes(id), 'Kalender abwählen')) return; const n = new Set(K.lesen === false ? LAGE.kalender.map((k) => k.id) : K.nicht || []); if (!n.delete(id)) n.add(id); K.lesen = true; K.nicht = [...n]; await merke('wahl'); await jetzt(); }
 export async function erinnern(w) { await laeuft; const K = Z.wahl.geraetekal, l = new Set(K.erinnern || VORGABE); if (!l.delete(w)) l.add(w); K.erinnern = ordnen([...l]).slice(0, 5); await merke('wahl'); buehne.zeig(); await jetzt('Erinnerungen übernommen.'); }
 export async function trennen() {
+  if (!await trotzdem(() => true, 'Kalender trennen')) return;
   const K = Z.wahl.geraetekal, n = Object.keys(K.eintraege || {}).length; if (n && await frage('Kalender trennen', `Auch die ${n} ${n === 1 ? 'Eintrag' : 'Einträge'} des Notizblocks aus dem Kalender löschen? Deine eigenen Termine bleiben immer stehen.`, 'Auch löschen', 'Stehen lassen')) await eigeneEntfernen(K);
   await laeuft; delete Z.wahl.geraetekal; Z.notizen = Z.notizen.filter((x) => !x.geraet); Object.assign(LAGE, { zuletzt: 0, fehler: '', zahl: {}, gelesen: null }); await merke('wahl'); await merke('notizen'); buehne.zeig(); toast('Kalender getrennt.');
 }

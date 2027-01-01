@@ -9,8 +9,9 @@ let t = readFileSync(join(quelle, "android/app/src/main/java/de/familyprojekt/fa
 const fassung = JSON.parse(readFileSync(join(quelle, "package.json"), "utf8")).version;
 const setze = (a, b, n = 1) => { const z = t.split(a).length - 1; if (z !== n) { console.error(`Anker ${z}× statt ${n}×: ${a.slice(0, 90)}`); process.exit(1); } t = t.split(a).join(b); };
 setze("package de.familyprojekt.familienakte;", `package de.familyprojekt.notizblock;\n\n// Erzeugt aus der Familienakte ${fassung} mit tools/kalender-plugin.mjs. Nicht von Hand ändern.`);
-setze('beschreibung.contains("Aus der Familienakte") || uid.matches("fa-.*@familienakte")', 'beschreibung.contains("Aus dem Notizblock") || uid.matches(".*@notizblock")');
-setze("LIKE 'Aus der Familienakte%Kennung %'", "LIKE '%Aus dem Notizblock%Kennung %'");
+setze('    private static final java.util.regex.Pattern AKTE = java.util.regex.Pattern.compile("Aus (der Familienakte|Meiner Familienakte|der Privaten Akte|Private Brain)"); // lib/kalender-geraet.ts SAETZE; wem er gehört, sagt die Kennung\n', "");
+setze('AKTE.matcher(beschreibung).find() || uid.matches("fa-.*@familienakte")', 'beschreibung.contains("Aus dem Notizblock") || uid.matches(".*@notizblock")');
+setze("LIKE 'Aus %Kennung %'", "LIKE '%Aus dem Notizblock%Kennung %'");
 setze("CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.IS_PRIMARY };", 'CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.IS_PRIMARY, CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL };\n        boolean alle = Boolean.TRUE.equals(call.getBoolean("alle", false)); // Notizblock: auch nur lesbare (Feiertage, freigegebene)');
 setze("new String[] { String.valueOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) }", "new String[] { String.valueOf(alle ? CalendarContract.Calendars.CAL_ACCESS_READ : CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) }");
 setze('.put("haupt", c.getInt(5) == 1));', '.put("haupt", c.getInt(5) == 1)\n                    .put("schreibbar", c.getInt(6) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR));');
