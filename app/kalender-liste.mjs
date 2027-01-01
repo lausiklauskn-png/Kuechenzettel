@@ -2,7 +2,7 @@
  * Erledigt, Ändern, Löschen und Ansehen, darunter Überfälliges und drei Kästchen. */
 import { $, esc, ic, iso, plusTage, tagText, alsTag, toast, wann } from './basis.mjs';
 import { Z, S, TUN, FORMULAR, buehne, merke } from './lage.mjs';
-import { titel, ablegen, wegwerfen, spaeter } from './notizen.mjs';
+import { titel, ablegen, wegwerfen, endeMit } from './notizen.mjs';
 import { hoeren, hoerAuf } from './sprechen.mjs';
 import { MITNEHMEN } from './internet.mjs';
 import { famUnter, famHaken, famFach, famFeld, famGetippt } from './familie-teil.mjs';
@@ -53,7 +53,7 @@ TUN.kaendern = (e) => { const n = finde(e.dataset.id), K = Z.wahl.geraetekal; S.
 TUN.kfzu = () => { hoerAuf(); S.kform = null; buehne.zeig(); };
 /* Was getippt ist, steht in S.kform: so überlebt es das Neuzeichnen. */
 document.addEventListener('input', (e) => { const f = e.target.closest?.('.kform'); if (!f || !S.kform || !e.target.name) return; const F = S.kform, war = F[e.target.name]; F[e.target.name] = e.target.value;
-  /* Beginnt es später, endet es auch später. */ if (e.target.name === 'zeit' && war && F.zeit && F.endeZeit) f.endeZeit.value = F.endeZeit = spaeter(F.endeZeit, war, F.zeit); if (e.target.name === 'tag' && war && F.tag && F.bisTag > war) f.bisTag.value = F.bisTag = iso(plusTage(tage(war, F.tag), alsTag(F.bisTag))); });
+  /* Beginnt es später, endet es auch später. */ if (e.target.name === 'zeit' && war && F.zeit && F.endeZeit) { const x = endeMit({ ...F, zeit: war }, F.tag, F.zeit); if (x) { f.endeZeit.value = F.endeZeit = x.endeZeit; f.bisTag.value = F.bisTag = x.bisTag; } } if (e.target.name === 'tag' && war && F.tag && F.bisTag > war) f.bisTag.value = F.bisTag = iso(plusTage(tage(war, F.tag), alsTag(F.bisTag))); });
 TUN.kart = (e) => { S.kform.art = e.dataset.k; if (!S.kform.id) S.kform.er = e.dataset.k === 'Erinnerung' ? ['0m'] : ['15m']; buehne.zeig(); };
 TUN.kfarbe = (e) => { S.kform.farbe = S.kform.farbe === e.dataset.f ? '' : e.dataset.f; for (const b of e.parentElement.children) b.setAttribute('aria-pressed', b.dataset.f === S.kform.farbe); };
 TUN.kfer = (e) => { const l = new Set(S.kform.er); if (!l.delete(e.dataset.w)) l.add(e.dataset.w); S.kform.er = ordnen([...l]).slice(0, HOECHSTENS); buehne.zeig(); };

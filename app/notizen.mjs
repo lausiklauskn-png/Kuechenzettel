@@ -27,11 +27,14 @@ const farbeFuer = (n) => (n.art === 'Tagebuch' ? 'pfirsich' : n.tag ? 'flieder' 
 /** Neuer Zettel vorn, oder ein vorhandener geändert. Gibt den Zettel zurück. */
 /** fest: Ende und letzter Tag sind so gemeint, wie sie dastehen. Sonst zieht ein Termin als Ganzes um. */
 export function ablegen(n, { fest = false } = {}) {
-  const jetzt = Date.now(), alt = n.id && Z.notizen.find((x) => x.id === n.id); if (alt) { if (alt.tag !== n.tag || alt.zeit !== n.zeit) delete alt.gemeldet; if (!fest && n.zeit && alt.zeit && n.zeit !== alt.zeit && alt.endeZeit && (n.endeZeit ?? alt.endeZeit) === alt.endeZeit) n.endeZeit = spaeter(alt.endeZeit, alt.zeit, n.zeit); if (!fest && n.tag && alt.tag && n.tag !== alt.tag && alt.bisTag > alt.tag && (n.bisTag ?? alt.bisTag) === alt.bisTag && !('uidTag' in n)) n.bisTag = iso(new Date(alsTag(alt.bisTag).getTime() + (alsTag(n.tag) - alsTag(alt.tag)) + 36e5 * 2)); Object.assign(alt, n, { geaendert: jetzt }); merke('notizen'); return alt; }
+  const jetzt = Date.now(), alt = n.id && Z.notizen.find((x) => x.id === n.id); if (alt) { if (alt.tag !== n.tag || alt.zeit !== n.zeit) delete alt.gemeldet; const mit = !fest && n.zeit && alt.zeit && n.zeit !== alt.zeit && alt.endeZeit && (n.endeZeit ?? alt.endeZeit) === alt.endeZeit && (n.bisTag ?? alt.bisTag ?? '') === (alt.bisTag || '') && endeMit(alt, n.tag || alt.tag, n.zeit); if (mit) Object.assign(n, mit); else if (!fest && n.tag && alt.tag && n.tag !== alt.tag && alt.bisTag > alt.tag && (n.bisTag ?? alt.bisTag) === alt.bisTag && !('uidTag' in n)) n.bisTag = iso(new Date(alsTag(alt.bisTag).getTime() + (alsTag(n.tag) - alsTag(alt.tag)) + 36e5 * 2)); Object.assign(alt, n, { geaendert: jetzt }); merke('notizen'); return alt; }
   const x = { id: neueId(), art: 'Notiz', t: '', tag: '', zeit: '', bilder: [], neu: jetzt, geaendert: jetzt, ...n }; x.f ||= farbeFuer(x); Z.notizen.unshift(x); merke('notizen'); return x;
 }
-/** Verschiebt sich der Beginn von a nach b, verschiebt sich das Ende mit, höchstens bis Mitternacht. */
-export const spaeter = (ende, a, b) => { const m = (z) => +z.slice(0, 2) * 60 + +z.slice(3, 5), x = Math.max(0, Math.min(1439, m(ende) + m(b) - m(a))); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+/** Beginnt ein Termin anders, zieht das Ende mit: er bleibt so lang, wie er war, auch über Mitternacht. null = so, wie er dasteht, hat er keine Länge. */
+export function endeMit(war, tag, zeit) {
+  const ms = (t, z) => Date.parse(`${t}T${z}Z`), dauer = ms(war.bisTag > war.tag ? war.bisTag : war.tag, war.endeZeit) - ms(war.tag, war.zeit), neu = ms(tag, zeit) + dauer; if (!(dauer > 0) || !Number.isFinite(neu)) return null;
+  const s = new Date(neu).toISOString(), bisTag = s.slice(0, 10); return { endeZeit: s.slice(11, 16), bisTag: bisTag > tag ? bisTag : '' };
+}
 export function wegwerfen(...l) { for (const n of l) n.weg = n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); toast(l.length > 1 ? `${l.length} Zettel liegen im Papierkorb.` : l[0].geraet ? 'Hier ausgeblendet. Im Kalender bleibt er stehen.' : 'Liegt im Papierkorb.', 'Rückgängig', () => { for (const n of l) { delete n.weg; n.geaendert = Date.now(); } merke('notizen'); buehne.zeig(); }); }
 export function erledigen(n, ja = !n.ok) { n.ok = ja; n.geaendert = Date.now(); merke('notizen'); buehne.zeig(); }
 
