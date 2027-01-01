@@ -17,12 +17,14 @@ setze('.put("haupt", c.getInt(5) == 1));', '.put("haupt", c.getInt(5) == 1)\n   
 setze('        boolean eigener = call.getData().has("beschreibung");\n', '        boolean eigener = call.getData().has("beschreibung");\n        if (!eigener && call.getData().has("fremdtext")) werte.put(CalendarContract.Events.DESCRIPTION, call.getString("fremdtext", "")); // Notizblock: der Text eines fremden Termins, wenn der Nutzer ihn hier geändert hat\n');
 setze('(!eigener || vonDerAkte(cr, Long.parseLong(alt), call.getArray("kennungen", new JSArray())))', '(!eigener || altbestand(cr, Long.parseLong(alt), call) || vonDerAkte(cr, Long.parseLong(alt), call.getArray("kennungen", new JSArray())))');
 setze('if (!vonDerAkte(cr, nr, call.getArray("kennungen", new JSArray())))', 'if (!altbestand(cr, nr, call) && !vonDerAkte(cr, nr, call.getArray("kennungen", new JSArray())))');
-setze("    private static boolean vorhanden(ContentResolver cr, long id) {", `    /** Notizblock: ein Eintrag aus 1.0.0 ohne Kennung. Angefasst wird er nur, wenn unter der Nummer noch genau der Titel und Beginn steht, den die Seite eben gelesen und verglichen hat. */
+setze("    private static boolean vorhanden(ContentResolver cr, long id) {", `    /** Notizblock: was Familienakte, Private Akte oder Private Brain eingetragen haben, gehört ihnen (derselbe Satz wie in app/kalender-geraet.mjs). */
+    private static final java.util.regex.Pattern ANDERE = java.util.regex.Pattern.compile("Aus (?:der Familienakte|Meiner Familienakte|der Privaten Akte|Private Brain)");
+    /** Notizblock: ein Eintrag aus 1.0.0 ohne Kennung. Angefasst wird er nur, wenn unter der Nummer noch genau der Titel und Beginn steht, den die Seite eben gelesen und verglichen hat. */
     private static boolean altbestand(ContentResolver cr, long id, PluginCall call) {
         Long beginn = call.getLong("altBeginn");
         if (!Boolean.TRUE.equals(call.getBoolean("altbestand", false)) || beginn == null) return false;
         try (Cursor c = cr.query(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), new String[] { CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART, CalendarContract.Events.DESCRIPTION, CalendarContract.Events.RRULE }, null, null, null)) {
-            return c != null && c.moveToFirst() && text(c, 0).equals(call.getString("altTitel", "")) && c.getLong(1) == beginn && text(c, 3).isEmpty() && !KENNUNG.matcher(text(c, 2)).find() && !text(c, 2).contains("Aus der Familienakte");
+            return c != null && c.moveToFirst() && text(c, 0).equals(call.getString("altTitel", "")) && c.getLong(1) == beginn && text(c, 3).isEmpty() && !KENNUNG.matcher(text(c, 2)).find() && !ANDERE.matcher(text(c, 2)).find();
         }
     }
 
