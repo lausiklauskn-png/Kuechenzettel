@@ -7,7 +7,7 @@ import { Z, S, TUN, NACH, buehne, merke } from './lage.mjs';
 import { plugin, mikrofon } from './geraet.mjs';
 import { verarbeite } from './sprechen.mjs';
 import { ZEILEN } from './einstellungen.mjs';
-const P = () => plugin('Schweben'), W = { zu: 'Schließen', klein: 'Klein machen', sprechen: 'Sprechen', foto: 'Foto im Notizblock', gut: 'Fertig', hinweis: 'Erinnerung, Termin, Notiz oder „bei Rossmann …“', titel: 'Notizblock hört auf Tipp zu' };
+const P = () => plugin('Schweben'), W = { zu: 'Schließen', klein: 'Klein machen', sprechen: 'Sprechen', foto: 'Foto im Notizblock', gut: 'Fertig', hinweis: 'Erinnerung, Termin, Notiz oder „bei der Drogerie …“', titel: 'Notizblock hört auf Tipp zu' };
 const sage = (d) => P().sage(d).catch((f) => console.warn(f));
 let fuer = '';   /* der Laden, dessen App man von hier geöffnet hat */
 let hoert = false, zurueck = null, verdrahtet = false;

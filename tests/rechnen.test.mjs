@@ -31,7 +31,7 @@ ok(zone.zeit === `${String(soll.getHours()).padStart(2, "0")}:00`, "Uhrzeit aus 
 /* Portemonnaie: Sätze */
 const { geldSatz, centAus } = await import("../app/geld-satz.mjs"), { rechne, zahlText } = await import("../app/rechnen.mjs");
 const geld = (t, cent, titel, am = "2026-12-31") => { const d = geldSatz(t, J); ok(d && d.cent === cent && d.titel === titel && d.am === am, `„${t}“`, JSON.stringify(d)); };
-geld("12,50 Euro beim Bäcker ausgegeben", -1250, "Bäcker"); geld("zwölf Euro fünfzig bei Rossmann", -1250, "Rossmann"); geld("200 Euro eingenommen für Fahrrad", 20000, "Fahrrad"); geld("Ich habe gestern 30 Euro getankt", -3000, "Getankt", "2026-12-30");
+geld("12,50 Euro beim Bäcker ausgegeben", -1250, "Bäcker"); geld("zwölf Euro fünfzig bei Rossmann", -1250, "Rossmann"); geld("12,50 Euro in der Drogerie ausgegeben", -1250, "Drogerie"); geld("200 Euro eingenommen für Fahrrad", 20000, "Fahrrad"); geld("Ich habe gestern 30 Euro getankt", -3000, "Getankt", "2026-12-30");
 geld("1.250 € Gehalt bekommen", 125000, "Gehalt"); geld("45,90 Euro am 28.12. bei Aldi", -4590, "Aldi", "2026-12-28"); geld("3 Euro 20 für Brötchen", -320, "Brötchen"); ok(geldSatz("Milch und Brot", J) === null, "ohne Betrag keine Buchung");
 ok(centAus("1.250") === 125000 && centAus("12,5") === 1250 && centAus("-3,20") === -320 && centAus("zwölf") === null && centAus("1,234") === null, "Beträge lesen");
 /* Rechner */

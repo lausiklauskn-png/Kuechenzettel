@@ -66,7 +66,7 @@ FORMULAR.regel = (f) => {
 TUN.regelweg = () => { const r = Z.geld.regeln.find((x) => x.id === $('[data-form=regel]').dataset.id); festschreiben(r); r.weg = r.geaendert = Date.now(); merke('geld'); zu(); buehne.zeig(); toast(`${r.name} endet. Was gebucht ist, bleibt.`); };
 
 /* ---------- Sprache, Start, Sicherung ---------- */
-saetzeFuer('geld', ['12,50 Euro bei Rossmann ausgegeben', 'Gestern 30 Euro getankt', '200 Euro eingenommen für Fahrrad'], '12,50 Euro beim Bäcker ausgegeben');
+saetzeFuer('geld', ['12,50 Euro in der Drogerie ausgegeben', 'Gestern 30 Euro getankt', '200 Euro eingenommen für Fahrrad'], '12,50 Euro beim Bäcker ausgegeben');
 DEUTER.push((t, ansicht) => { if (!/(?:\d|\p{L})\s*(?:€|euro|cent)(?!\p{L})/iu.test(t) || (ansicht !== 'geld' && (ansicht === 'einkauf' || !/ausgegeben|bezahlt|gezahlt|gekostet|kostet|eingenommen|bekommen|erhalten|verdient|getankt|portemonnaie/iu.test(t) || /^\s*(?:erinner|(?:neuer\s+)?termin(?:\s|:)|notiz(?:\s|:)|tagebuch|einkauf)/i.test(t)))) return ''; const d = geldSatz(t.replace(/^\s*(?:ins\s+)?portemonnaie\s*[:,]?\s*/i, '')); if (!d) return ''; const x = buchen(d); S.ansicht = 'geld'; S.geldMonat = monatVon(d.am); return `${d.cent > 0 ? 'Eingenommen' : 'Ausgegeben'}: ${euro(Math.abs(d.cent))} · ${d.titel}${d.cent < 0 ? ` (${fachName(fachVon(x))})` : ''}`; });
 KACHELN.push(() => { const b = monatsBlick(alle(), faecher(), monatVon(heute()), fachVon); return { ziel: 'geld', titel: 'Portemonnaie', unter: 'übrig in diesem Monat', zahl: euro(b.uebrig) }; });
 WEITERE.geld = { zusammen: (h, d) => ({ ...h, buchungen: jeKennung(h.buchungen, d?.buchungen), regeln: jeKennung(h.regeln, d?.regeln), weg: [...new Set([...h.weg, ...(d?.weg || [])])], gelernt: { ...(d?.gelernt || {}), ...h.gelernt } }) };
