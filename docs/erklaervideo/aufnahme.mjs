@@ -9,6 +9,7 @@
 //   node docs/erklaervideo/aufnahme.mjs                   ganzes Video (baut _roh/www, wenn es fehlt; --bau baut neu)
 //   node docs/erklaervideo/aufnahme.mjs --nur=a,b         einzelne Szenen (nach _roh/probe)
 //   node docs/erklaervideo/aufnahme.mjs --dev [--nur=…]   ohne Aufnahme: Standbild bei jedem Bandtext (zum Bauen, nach _roh/dev)
+//   node docs/erklaervideo/aufnahme.mjs --takt [--nur=…]  echte Pausen ohne Bilder: nur die Länge je Szene messen
 // Danach: MUSIK=/pfad/stueck.wav node docs/erklaervideo/schnitt.mjs quer
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +25,8 @@ const APP = path.resolve(process.env.APP || path.join(HIER, '_roh', 'www'));
 const BEISPIEL = path.join(HIER, '_roh', 'beispiel');
 const dev = process.argv.includes('--dev');
 const NUR = (process.argv.find(a => a.startsWith('--nur=')) || '').slice(6).split(',').filter(Boolean);
-const NAME = dev ? 'dev' : NUR.length ? 'probe' : 'quer';
+const takt = process.argv.includes('--takt');   // echte Pausen, aber keine Bilder: misst die Länge je Szene
+const NAME = takt ? 'takt' : dev ? 'dev' : NUR.length ? 'probe' : 'quer';
 const W = 1920, H = 1080;
 const ZIEL = path.join(HIER, '_roh', NAME);
 // Die Uhr der App steht für die Aufnahme auf Montag, 04.01.2027, 10:12 Uhr: „Freitag“ ist dann der 8. Januar, der Prospekt gilt
@@ -35,7 +37,7 @@ if (!fs.existsSync(path.join(APP, 'index.html')) || process.argv.includes('--bau
 if (!fs.existsSync(path.join(BEISPIEL, 'liste.json'))) { console.error('Erst: node docs/erklaervideo/beispiel-bauen.mjs'); process.exit(2); }
 const FASSUNG = fassung();
 const LISTE = JSON.parse(fs.readFileSync(path.join(BEISPIEL, 'liste.json'), 'utf8'));
-if (!dev) fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(path.join(ZIEL, 'bilder'), { recursive: true });
+if (!dev && !takt) fs.rmSync(ZIEL, { recursive: true, force: true }); fs.mkdirSync(path.join(ZIEL, 'bilder'), { recursive: true });
 
 const { srv, url } = await starteServer(HIER, APP, WURZEL);
 // Datumsfelder und Meldungen des Browsers auf Deutsch (TT.MM.JJJJ): das geht nur mit dem ganzen Chromium (nicht der schlanken
@@ -104,8 +106,10 @@ async function insBild(sel, wo) {
   }, sel);
   if (bewegt) await fest(900);
 }
-const handZu = (x, y, ms, haelt) => page.evaluate(a => B.handZu(...a), [x, y, ms, haelt]);
-const handWeg = () => page.evaluate(() => B.handWeg());
+// Die Hand geht weg, während die Standzeit schon läuft; erst die nächste Handbewegung wartet, bis sie draußen ist.
+let weg = Promise.resolve();
+const handZu = async (x, y, ms, haelt) => { await weg; return page.evaluate(a => B.handZu(...a), [x, y, ms, haelt]); };
+const handWeg = async () => { await weg; weg = page.evaluate(() => B.handWeg()).catch(() => {}); };
 // Hand fährt hin (Fingerspitze etwas unter die Mitte), drückt, echter Klick
 async function tippe(sel, { vorher = 260, nachher = 700, dx = 0, dy = 0, fx = 0.5, fy = 0.6, doppelt = false, rollen = true, wo } = {}) {
   await warteAuf(sel, { wo });
@@ -178,6 +182,8 @@ const { SZENEN, VORHER, VORSPANN, FOLGE } = await import('./drehbuch.mjs');
 if (VORHER) await VORHER(S);
 if (VORSPANN && !NUR.length) await VORSPANN(S);   // was schon dastehen soll, bevor das erste Bild aufgenommen wird
 
+await weg;
+
 // ── Aufnahme: CDP-Screencast, jedes Bild mit seinem Zeitstempel ──
 const cdp = await ctx.newCDPSession(page);
 const bilder = []; let nr = 0, laeuft = false;
@@ -188,8 +194,8 @@ cdp.on('Page.screencastFrame', async f => {
   fs.writeFileSync(path.join(ZIEL, 'bilder', name), Buffer.from(f.data, 'base64'));
   bilder.push({ datei: name, t: f.metadata.timestamp });
 });
-const start = async () => { if (dev) return; laeuft = true; await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: W, maxHeight: H, everyNthFrame: 1 }); };
-const stop = async () => { if (dev) return; await cdp.send('Page.stopScreencast'); laeuft = false; };
+const start = async () => { if (dev || takt) return; laeuft = true; await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: W, maxHeight: H, everyNthFrame: 1 }); };
+const stop = async () => { if (dev || takt) return; await cdp.send('Page.stopScreencast'); laeuft = false; };
 const jetzt = () => page.evaluate(() => performance.timeOrigin + performance.now());
 
 const basis = await jetzt();

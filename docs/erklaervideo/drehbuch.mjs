@@ -1,26 +1,22 @@
 // Drehbuch des Erklärvideos Notizblock. Jede Szene ist eine Funktion; FOLGE ist die Reihenfolge im Film.
 // Eröffnung: Titel, dann die Tafel „Was kann der Notizblock?“. Ihre sieben Punkte sind die sieben Kapitel.
-//
-// STAND 2027-01-01 (Übergabe, siehe UEBERGABE.md und DREHPLAN.md): geschrieben und im Probelauf (--dev) gelaufen sind
-// anfang (Titel, Tafel), notizen, kalender, einkauf, mikrofon. Danach noch geändert und NICHT neu gelaufen: die Uhrzeit im
-// Kalender (10:30 statt 15:30) und im Einkauf das Zeigen auf den neuen Laden. Es FEHLEN die Szenen notizblatt,
-// portemonnaie, tresor und schluss; ihr Ablauf steht im Drehplan. Im ganzen Film ist noch nichts aufgenommen.
-// Gelaufen ist alles mit der App 1.0.3. Seit demselben Abend ist 1.0.4 veröffentlicht: damit muss jede Szene neu laufen.
 export const SZENEN = {};
 
 // Die sieben Punkte der Tafel (groß, ohne Kleintext) und je Kapitel die eine Zeile der Kapitelkarte
 export const PUNKTE = [
   ['Notizen und Erinnerungen', 'schreiben oder sprechen – die App sortiert selbst'],
-  ['Kalender mit Terminen', 'Monat, Woche, Tag – und abhaken, was erledigt ist'],
+  ['Kalender mit Terminen', 'Termine eintragen – und abhaken, was erledigt ist'],
   ['Einkaufszettel je Laden', 'nach Abteilungen geordnet, mit Mengen'],
   ['Mikrofon über anderen Apps', 'sprechen, während eine andere App offen ist'],
   ['Notizblatt mit Foto und PDF', 'PDF markieren, Foto gerade ziehen, Text lesen'],
   ['Portemonnaie und Rechner', 'Bon fotografieren – der Einkaufszettel hakt sich ab'],
-  ['Tresor: Abgleich und Sicherung', 'ohne Konto – alles bleibt auf deinem Gerät'],
+  ['Tresor: Abgleich und Sicherung', 'ohne Konto – abgeglichen wird nur, wenn du es willst'],
 ];
 // Kurze Namen für die Kapitelleiste des Abspielers. Aus ihnen entstehen die festen Kennungen der Sprungadressen
 // (ueberblick, notizen, kalender, einkauf, mikrofon, notizblatt, portemonnaie, tresor): nicht umbenennen.
-export const KAPITEL = ['Überblick', 'Notizen', 'Kalender', 'Einkauf', 'Mikrofon', 'Notizblatt', 'Portemonnaie', 'Tresor'];
+export const KAPITEL = ['Überblick', 'Notizen', 'Kalender', 'Einkauf', 'Mikrofon', 'Notizblatt', 'Portemonnaie', 'Rechner', 'Tresor'];
+// Karte je Kapitel: [Zeichen, Titel, Zeile]. Der Rechner gehört auf der Tafel zu Punkt 6, hat aber seine eigene Karte und Kennung.
+const KARTE = { ...Object.fromEntries(PUNKTE.slice(0, 5).map((p, i) => [i + 1, [i + 1, ...p]])), 6: [6, 'Portemonnaie', PUNKTE[5][1]], 7: ['+', 'Rechner', 'ausrechnen, aufschreiben oder gleich buchen'], 8: [7, ...PUNKTE[6]] };
 const ANDROID = '<b>Nur in der Android-App</b><small>Leiste und fremde Apps sind nachgestellt</small>';
 
 // ── Vor der Aufnahme (nicht im Bild): der Notizblock mit einem erfundenen Bestand ──
@@ -59,13 +55,13 @@ async function heim(S, ziel = 'start') {
 }
 // Kapitelanfang: Karte herein, dahinter aufräumen, Karte weg
 async function kapitelAnfang(S, nr, { ziel = 'start', vor, zusatz } = {}) {
-  const [titel, zeile] = PUNKTE[nr - 1];
+  const [zeichen, titel, zeile] = KARTE[nr];
   await S.text(''); await S.handWeg();
-  await S.page.evaluate(([nr, t, z, zs]) => B.kapitelKarte(nr, t, z, 'wisch', 500, zs), [nr, titel, zeile, zusatz || '']);
+  await S.page.evaluate(([nr, t, z, zs]) => B.kapitelKarte(nr, t, z, 'wisch', 500, zs), [zeichen, titel, zeile, zusatz || '']);
   await S.marke('kapitel:' + nr);          // die Karte steht ganz da: hier landet der Sprung aus der Kapitelleiste
   const t0 = Date.now();
   await S.schild(''); await heim(S, ziel); if (vor) await vor();
-  await S.kapitel(String(nr), KAPITEL[nr]);
+  await S.kapitel(String(zeichen), KAPITEL[nr]);
   await S.warte(Math.max(200, 2100 - (Date.now() - t0)));   // jede Kapitelkarte steht etwa gleich lang
   await S.kartenWeg('wischHoch');
 }
@@ -117,11 +113,8 @@ SZENEN.notizen = async S => {
   await S.foto('gesprochen');
   await warte(1700);
   await tippe('.fenster [data-a=zu]', { nachher: 700 });
-  // Filtern und Ordnen
-  await text('Die Zettelwand: <b>filtern</b> nach Art …');
-  await tippe('#main [data-a=filter][data-k=Erinnerung]', { nachher: 1500 });
-  await tippe('#main [data-a=filter][data-k=alle]', { nachher: 900 });
-  await text('… und mit dem Finger <b>ordnen</b>: ziehen und ablegen');
+  // Ordnen
+  await text('Zettel mit dem Finger <b>ordnen</b>: ziehen und ablegen');
   { const von = await S.rect('#main .zettel[data-id="' + await app.evaluate(() => __nb.Z.notizen.find(n => /^Maße Regal/.test(n.t)).id) + '"]'), ziel = await S.rect('#main .wand .zettel');
     await S.zieheVon(von.x + von.w * 0.5, von.y + von.h * 0.45, ziel.x + ziel.w * 0.18 - (von.x + von.w * 0.5), ziel.y + ziel.h * 0.45 - (von.y + von.h * 0.45), { n: 34, halt: 700 }); }
   if (S.dev) console.log('    Reihenfolge:', await app.evaluate(() => [...document.querySelectorAll('#main .wand .zettel strong')].map(e => e.textContent).join(' | ')));
@@ -151,10 +144,6 @@ SZENEN.kalender = async S => {
   if (S.dev) console.log('    Meldung:', await meldung(S), '· Termine am 14.:', await app.evaluate(() => __nb.Z.notizen.filter(n => n.tag === '2027-01-14').map(n => n.t + ' ' + n.zeit).join(', ')));
   await S.handWeg(); await warte(1700);
   await S.foto('eingetragen');
-  await text('Andere Ansicht? <b>Tag, Woche, Monat, Jahr</b>');
-  await tippe('#main [data-a=kalart][data-k=Woche]', { nachher: 1700 });
-  await S.foto('woche');
-  await tippe('#main [data-a=kalart][data-k=Monat]', { nachher: 1000 });
   await text('Erledigt? <b>Abhaken</b> – der Eintrag bleibt sichtbar');
   await tippe('#main [data-a=kliste][data-k=raum]', { nachher: 900 });
   { const id = await app.evaluate(() => __nb.Z.notizen.find(n => n.t === 'Blumen gießen').id);
@@ -207,7 +196,7 @@ const leiste = S => S.page.evaluate(() => B.schwebe.zustand());
 async function einsprechen(S, satz, { zeigen = true } = {}) {
   await S.tippe('#schwebe .mikro', { wo: 'buehne', nachher: 450 });
   await S.text(`„${satz}“`, 'sprich');
-  await S.page.evaluate(() => B.handZu(B.W * 0.5, 820, 700));   // die Hand tritt zurück, die Leiste ist frei
+  await S.handZu(S.page.viewportSize().width * 0.9, 930, 700);   // die Hand tritt zurück neben das Band, die Leiste ist frei
   await S.sprich(satz);
   await S.page.waitForFunction(() => { const z = B.schwebe.zustand(); return !z.hoert && z.text && !/^Ich höre/.test(z.text); }, null, { timeout: 9000 });
   if (S.dev) console.log(`    „${satz}“ →`, JSON.stringify(await leiste(S)).slice(0, 260));
@@ -288,10 +277,6 @@ SZENEN.mikrofon = async S => {
   await S.fern(600);
   await einsprechen(S, 'ein Landbrot und Butter');
   await warte(1700);
-  await einsprechen(S, 'Konfitüre');
-  await text('Doch nicht? <b>Rückgängig</b>');
-  await tippe('#schwebe .rueck', { wo: 'buehne', nachher: 1500 });
-  if (S.dev) console.log('    nach Rückgängig:', JSON.stringify(await leiste(S)).slice(0, 200));
   await text('<b>–</b> macht die Leiste klein, <b>✕</b> schließt sie');
   await zeige('#schwebe .weg', { wo: 'buehne', halten: 900 });
   await tippe('#schwebe .minus', { wo: 'buehne', nachher: 1100 });
@@ -311,5 +296,151 @@ SZENEN.mikrofon = async S => {
   await S.schild('');
 };
 
+// ── 5 · Notizblatt mit Foto und PDF ──
+// Eine Zeile des importierten Blatts suchen: Lage der Wörter in Prozent des Bilds (Z.blaetter[…].st[…].worte) → Bühnen-Koordinaten
+const zeileAufBlatt = (S, wort) => S.page.evaluate(w => {
+  const f = B.appFenster(), d = f.document, id = d.querySelector('#papier').dataset.id, b = f.__nb.Z.blaetter.find(x => x.id === id), s = b.st.find(x => x.worte); if (!s) return null;
+  const reihen = []; for (const [t, x, y, br, h] of s.worte) { const r = reihen.find(r => Math.abs(r.y - y) < 0.25 && x - r.bis < 4 && x >= r.x - 0.1); if (r) { r.t += t; r.bis = Math.max(r.bis, x + br); } else reihen.push({ t, x, y, h, bis: x + br }); }
+  const r = reihen.find(r => r.t.replace(/\s/g, '').includes(w)); if (!r) return { reihen: reihen.map(r => r.t) };
+  const bild = d.querySelector(`#papier [data-st="${s.id}"] img`) || d.querySelector('#papier img'), q = B.rect(bild);
+  return { x: q.x + q.w * r.x / 100, y: q.y + q.h * r.y / 100, w: q.w * (r.bis - r.x) / 100, h: q.h * r.h / 100, t: r.t };
+}, wort);
+SZENEN.notizblatt = async S => {
+  const { tippe, zeige, text, warte, page } = S; const app = S.app();
+  await kapitelAnfang(S, 5);
+  await text('Das <b>Notizblatt</b>: Platz für Text, Fotos und Dateien');
+  await tippe('#werkleiste [data-werk=blatt]', { nachher: 1300 });
+  await S.handWeg(); await warte(700);
+  await text('<b>Import</b>: ein PDF kommt Seite für Seite aufs Blatt');
+  await S.waehleDatei('#main [data-a=bldatei]', 'prospekt.pdf');
+  await app.waitForFunction(() => __nb.Z.blaetter.filter(b => !b.weg).length >= 2 && document.querySelector('#papier img')?.complete, null, { timeout: 60000 });
+  await S.handWeg(); await warte(2400);
+  await S.foto('import');
+  if (S.dev) await S.liste('#sg button');
+  await text('<b>Markieren</b>: mit dem Finger über den Text ziehen, wie mit einem Textmarker');
+  await tippe('#sg [data-a=markieren]', { nachher: 1100 });
+  for (const w of ['Tomaten', 'Äpfel', 'Mandarinen', 'Kaffee']) {
+    let r = await zeileAufBlatt(S, w); if (S.dev) console.log('    Zeile', w, JSON.stringify(r).slice(0, 300));
+    if (!r || !r.w) continue;
+    if (r.y > 800 || r.y < 120) { await app.evaluate(dy => document.querySelector('#papier').scrollIntoView ? window.scrollBy({ top: dy, behavior: 'smooth' }) : 0, (r.y - 480) / 1.25); await S.fest(900); r = await zeileAufBlatt(S, w); }
+    await S.zieheVon(r.x - 4, r.y + r.h * 0.55, r.w + 10, 0, { n: 24, halt: 350 });
+    break;
+  }
+  if (S.dev) console.log('    Marken:', await app.evaluate(() => JSON.stringify(__nb.Z.blaetter.map(b => (b.mk || []).length))));
+  await S.foto('markiert');
+  await warte(700);
+  await tippe('#sg [data-a=mkfertig]', { nachher: 700 });
+  await S.handWeg(); await warte(900);
+  await text('<b>Foto</b>: schief fotografiert? Die App zieht es gerade');
+  await S.waehleDatei('#sg [data-a=blfoto]', 'rezept-foto.jpg');
+  await S.warteAuf('.fenster [data-a=fotoauf]');
+  await S.handWeg(); await warte(2400);
+  await S.foto('gerade');
+  await text('<b>Text lesen</b> – auf dem Gerät, ohne Internet');
+  await tippe('.fenster [data-a=fotolesen]', { nachher: 300 });
+  await S.warteAuf('#fototext', { ms: 60000 });
+  if (S.dev) console.log('    gelesen:', JSON.stringify(await app.evaluate(() => document.querySelector('#fototext').value)));
+  await S.insBild('#fototext'); await S.handWeg(); await warte(2600);
+  await S.foto('gelesen');
+  await text('<b>Auf das Blatt</b>: da liegt das Rezept, gerade und gut zu lesen');
+  await tippe('.fenster [data-a=fotoauf]', { nachher: 1500 });
+  if (S.dev) console.log('    Blätter:', await app.evaluate(() => JSON.stringify(__nb.Z.blaetter.filter(b => !b.weg).map(b => b.st.map(s => s.a)))));
+  await S.handWeg(); await warte(1500);
+  await text('<b>Speichern als</b> PDF, Word, Text oder Bild');
+  await tippe('#sg [data-a=blspeichern]', { nachher: 1000 });
+  if (S.dev) await S.liste('.fenster button');
+  await S.handWeg(); await warte(2400);
+  await S.foto('speichern');
+  await tippe('.fenster [data-a=zu]', { nachher: 700 });
+};
+
+// ── 6 · Portemonnaie ──
+SZENEN.portemonnaie = async S => {
+  const { tippe, zeige, text, warte, page } = S; const app = S.app();
+  await kapitelAnfang(S, 6);
+  await text('Das <b>Portemonnaie</b>: was hereinkam, was hinausging, was übrig ist');
+  await tippe('#werkleiste [data-werk=geld]', { nachher: 1100 });
+  await S.handWeg(); await warte(2100);
+  await S.foto('anfang');
+  await text('<b>Bon fotografieren</b>: die App liest Laden, Betrag und Artikel');
+  await S.waehleDatei('#main [data-a=bon]', 'bon-foto.jpg');
+  await S.warteAuf('.fenster [data-a=fotoauf]');
+  await warte(1500);
+  await S.foto('bon');
+  await tippe('.fenster [data-a=fotoauf]', { nachher: 300 });
+  await S.warteAuf('[data-form=geld]', { ms: 90000 });
+  if (S.dev) console.log('    Formular:', await app.evaluate(() => document.querySelector('.fenster').innerText.replace(/\s+/g, ' ')));
+  if (S.dev) await S.liste('.fenster input, .fenster summary, .fenster button, .fenster label');
+  await S.handWeg(); await warte(1800);
+  await S.foto('formular');
+  await text('Was auf dem <b>Einkaufszettel</b> stand, hakt die App dabei gleich ab');
+  await zeige('[data-form=geld] [data-bon]', { halten: 2300 });
+  await S.foto('abhaken');
+  await tippe('[data-form=geld] button.knopf', { nachher: 900 });
+  if (S.dev) console.log('    Meldung:', await meldung(S));
+  await S.handWeg(); await warte(1900);
+  await text('Die Übersicht zeigt, <b>wofür das Geld ging</b>');
+  await S.foto('uebersicht');
+  await warte(1900);
+  await tippe('#main [data-a=geldsicht][data-k=Buchungen]', { nachher: 700 });
+  await text('Unter <b>Buchungen</b> steht jeder Betrag einzeln');
+  await S.handWeg(); await warte(2100);
+  await S.foto('buchungen');
+};
+
+// ── Rechner (eigene Karte, gehört auf der Tafel zu Punkt 6) ──
+SZENEN.rechner = async S => {
+  const { tippe, text, warte } = S; const app = S.app();
+  await kapitelAnfang(S, 7);
+  await text('Der <b>Rechner</b>: große Tasten, das Ergebnis steht oben');
+  await tippe('#werkleiste [data-werk=rechner]', { nachher: 1000 });
+  for (const k of ['3', '×', '5', '=']) await tippe(`#main [data-a=rtaste][data-k="${k}"]`, { vorher: 90, nachher: 160 });
+  if (S.dev) console.log('    Anzeige:', await app.evaluate(() => document.querySelector('.ranz').innerText.replace(/\s+/g, ' ')));
+  await S.handWeg(); await warte(1200);
+  await text('<b>Auf Zettel</b>: die Rechnung liegt bei deinen Notizen');
+  await tippe('#main [data-a=rzettel]', { nachher: 900 });
+  if (S.dev) console.log('    Meldung:', await meldung(S));
+  await S.foto('zettel');
+  await S.handWeg(); await warte(1700);
+  await text('<b>Buchen</b>: der Betrag geht ins Portemonnaie – nur noch sagen, wofür');
+  await tippe('#main [data-a=rbuchen]', { nachher: 900 });
+  if (S.dev) console.log('    Fenster:', await app.evaluate(() => document.querySelector('.fenster')?.innerText.replace(/\s+/g, ' ')));
+  await S.tippeText('[data-form=geld] input[name=t]', 'Blumenerde', { pause: 70 });
+  await S.foto('buchen');
+  await tippe('[data-form=geld] button.knopf', { nachher: 900 });
+  if (S.dev) console.log('    Meldung:', await meldung(S));
+  await S.handWeg(); await warte(2000);
+};
+
+// ── 7 · Tresor: Abgleich und Sicherung ── (nichts antippen, was ins Netz will)
+SZENEN.tresor = async S => {
+  const { tippe, zeige, text, warte } = S; const app = S.app();
+  await kapitelAnfang(S, 8);
+  await text('Der <b>Tresor</b>: Handy, Tablet und PC gleichen sich ab – verschlüsselt, nur wenn du willst');
+  await tippe('#werkleiste [data-werk=tresor]', { nachher: 1000 });
+  await zeige('#main [data-a=abgleigen]', { halten: 2600, fx: 0.3 });
+  await S.foto('anfang');
+  await text('Auch das Portemonnaie: <b>gemeinsam mit der Privaten Akte</b> führen');
+  await zeige('#main [data-a=abglakte]', { halten: 2300, fx: 0.3 });
+  await text('<b>Sicherung speichern</b>: alles in einer Datei, zum Aufheben');
+  await tippe('#main [data-a=sichern]', { nachher: 1000 });
+  if (S.dev) console.log('    Meldung:', await meldung(S));
+  await S.foto('sicherung');
+  await S.handWeg(); await warte(2000);
+  await text('Ohne Konto. Das <b>Internet</b> ist für die App von Anfang an <b>ausgeschaltet</b>');
+  await zeige('#netzknopf', { halten: 1100 });
+  await S.handWeg();
+  await S.nah(await S.rect('#netzknopf'), { f: 1.8, rand: 120, halten: 2200 });
+  await S.fern();
+};
+
+SZENEN.schluss = async S => {
+  await S.text(''); await S.handWeg(); await S.kapitel('', '');
+  await S.page.evaluate(() => B.karte(`<div class="logo plopp" style="background-image:url(${B.LOGO})"></div><h1 class="auf">Notizblock</h1><p class="auf2">ohne Konto · ohne Werbung · alles bleibt auf deinem Gerät, bis du selbst teilst</p><p class="auf2"><b>family-projekt.de</b></p>`, 'irisMitte', null, 300));
+  await S.marke('schluss');
+  await S.foto('schluss');
+  await S.warte(5200);
+};
+
 // Reihenfolge im Film
-export const FOLGE = ['anfang', 'notizen', 'kalender', 'einkauf', 'mikrofon'];
+export const FOLGE = ['anfang', 'notizen', 'kalender', 'einkauf', 'mikrofon', 'notizblatt', 'portemonnaie', 'rechner', 'tresor', 'schluss'];
