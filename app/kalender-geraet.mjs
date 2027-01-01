@@ -83,7 +83,7 @@ async function vonHand(p, k, e) {
   return e.erinnerungen && sortiert(e.erinnerungen) !== sortiert(JSON.parse(k.r)) ? e.erinnerungen : null;
 }
 /** Müssen die Erinnerungen noch hinaus? Regel der Familienakte (lib/kalender.ts, wasFehlt): eine hier geänderte Wahl immer; stimmen nur die Minuten nicht mehr, nur dann, wenn der Mensch dort keine eigenen gestellt hat.
- *  Was dort „ganztägig“ steht, würde das Schreiben auf 9 Uhr stellen: das geschieht nie nur wegen der Minuten. */
+ *  Was dort „ganztägig“ steht, bleibt es: wegen der Erinnerungen allein wird die Zeit nie geschrieben, und nur wegen der Minuten geht gar nichts hinaus. */
 const faellig = async (p, k, n, e, K) => andereWahl(k, n, K) || (k.r !== JSON.stringify(erinnerungen(n, K)) && !(e?.ganztags && k.r !== '') && !await vonHand(p, k, e));
 /** Hat sich hier etwas geändert, das als Titel oder Zeit im Kalender steht? Ohne Merker zählt, was dort steht. */
 const zeitTeil = (s) => { const [t, tag, uhr, letzter, art, , ende = ''] = JSON.parse(s); return JSON.stringify([erste(t) || art, tag, uhr, letzter, ende]); }, zeitNeu = (k, n, e) => (k.h ? zeitTeil(k.h) !== zeitTeil(stand(n)) : standDort(eintrag(n)) !== standDort(e));
@@ -144,7 +144,7 @@ async function lauf() {
         const { text, ...w } = eintrag(n), s = kennung(n), eigen = e && kennungAus(e) === s, gleich = eigen && (k.h === h || k.b === text);
         /* Geschrieben wird nur der Teil, der sich geändert hat; Titel und Zeit gehen immer zusammen. Muss die ganze Beschreibung neu, gehen die dort von Hand gestellten Erinnerungen wieder mit. */
         const hand = k && !andereWahl(k, n, K) ? await vonHand(p, k, e) : null, zeitlich = !k || !e || zeitNeu(k, n, e), erinnern = !k?.r || andereWahl(k, n, K) || (k.r !== r && !hand && !(gleich && e.ganztags && !zeitlich));
-        const mitZeit = zeitlich || (erinnern && e.ganztags), teil = !gleich || !k.r ? null : mitZeit ? (erinnern ? 'beides' : 'zeit') : erinnern ? 'erinnerungen' : ''; if (teil === '') { k.h = h; k.w ??= wahlVon(n, K); merk = true; continue; }
+        const teil = !gleich || !k.r ? null : zeitlich ? (erinnern ? 'beides' : 'zeit') : erinnern ? 'erinnerungen' : ''; if (teil === '') { k.h = h; k.w ??= wahlVon(n, K); merk = true; continue; }
         const a = await p.schreiben({ ...(teil ? { teil } : {}), kalenderId: e?.kalenderId || K.id, eintragId: k?.e || '', ...w, beschreibung: gleich ? e.beschreibung : `${text ? text + '\n\n' : ''}Aus dem Notizblock. Kennung ${s}${eigen ? dahinter(e) : ''}`, uid: uid(n), kennungen: [s], erinnerungen: hand || JSON.parse(r), ...(e ? altbestand(e) : {}) });
         K.eintraege[n.id] = { e: String(a.eintragId), h, d: teil === 'erinnerungen' ? standDort(e) : standDort(w), w: erinnern ? wahlVon(n, K) : k.w ?? wahlVon(n, K), r: erinnern ? r : k.r, b: gleich && k.b === null ? null : text }; delete n.ankunft; vergeben.add(String(a.eintragId)); merk = true;
       } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); }

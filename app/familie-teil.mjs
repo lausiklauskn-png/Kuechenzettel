@@ -85,12 +85,15 @@ function fensterAuf(geaendert = false) {
 const fertig = () => { const f = dann; dann = null; anders = false; zu(); if (f) f(); else buehne.zeig(); };
 async function versuchen(tun) { const k = [...document.querySelectorAll('#fensterort :is(.chip,.knopf)')]; for (const x of k) x.disabled = true; try { await tun(await F()); fertig(); } catch (x) { if (x.art === 'famanders') { await (await F()).neu(false); return fensterAuf(true); } const w = $('#fensterort [data-fehler]'), t = (await import('./abgleich.mjs')).satz(x); if (w) { w.textContent = t; w.hidden = false; } else toast(t); for (const y of k) y.disabled = false; } }
 async function gesagt(wer) {
-  name = wer.pid ? '' : wer.name; if (!await giltNoch()) return; const { war, angebot: a, akte } = gezeigt; if (a) return versuchen((M) => M.ichBin(wer, { text: a.text, heft: a.akte, war })); if (gezeigt.art === 'ich') return versuchen((M) => M.ichBin(wer, { war })); if (!akte) return versuchen((M) => M.beginnen(wer.name));
+  name = wer.pid ? '' : wer.name; if (!await giltNoch()) return; const { war, angebot: a, akte } = gezeigt;
+  /* Den Namen gibt es in der Gruppe schon: wer hier neu anfinge, dessen bisherige Termine gehörten niemandem mehr. */
+  const p = !wer.pid && !wer.neu && [...gezeigt.leute, ...(gezeigt.art === 'ich' && S.fam.ich ? [S.fam.ich] : [])].find((x) => glatt(x.name) === glatt(wer.name)); if (p) return fenster('Familie', `<p><strong>${esc(p.name)} gibt es in der Gruppe schon. Bist du das?</strong></p><div class="reihe"><button type="button" class="knopf" data-a="famselbe" data-pid="${p.pid}" data-name="${esc(p.name)}">Ja, das bin ich</button><button type="button" class="knopf hell" data-a="famselbe" data-name="${esc(wer.name)}">Nein, ich heiße nur genauso</button></div><p class="warn" data-fehler role="alert" hidden></p>`); if (a) return versuchen((M) => M.ichBin(wer, { text: a.text, heft: a.akte, war })); if (gezeigt.art === 'ich') return versuchen((M) => M.ichBin(wer, { war })); if (!akte) return versuchen((M) => M.beginnen(wer.name));
   /* Das gemeinsame Portemonnaie hat vielleicht auch jemand, der keine Termine sehen soll: fragen, nichts ist vorgewählt. */
   fenster('Familie', `<p><strong>Sollen alle, die dein Portemonnaie teilen, Termine mit dem Haken „Familie“ sehen?</strong></p><p>Auch wer später dazukommt. Bei „Nein“ holst du jeden einzeln mit vier Ziffern dazu.</p><div class="reihe"><button type="button" class="knopf hell" data-a="famheft" data-k="ja">Ja</button><button type="button" class="knopf hell" data-a="famheft" data-k="nein">Nein, nur mit vier Ziffern</button></div><p class="warn" data-fehler role="alert" hidden></p>`);
 }
 TUN.famzurueck = async (e) => { const { k } = e.dataset; if (await giltNoch()) { weiter = k; fensterAuf(); } };
 TUN.famheft = async (e) => { const ja = e.dataset.k === 'ja'; if (await giltNoch()) versuchen((M) => M.beginnen(name, ja ? gezeigt.akte : '')); };
+TUN.famselbe = (e) => { const { pid, name: n } = e.dataset; gesagt(pid ? { pid, name: n } : { name: n, neu: true }); };
 TUN.famich = (e) => { const p = gezeigt?.leute.find((x) => x.pid === e.dataset.pid); if (p) gesagt(p); };
 FORMULAR.famname = (f) => { const o = f.elements.name, n = o.value.replace(/\s+/g, ' ').trim(); if (!n) { o.focus(); return toast('Trag zuerst deinen Namen ein.'); } gesagt({ name: n }); };
 TUN.famauf = () => famAuf();

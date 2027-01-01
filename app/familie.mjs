@@ -31,7 +31,7 @@ let A = null; export const anschliessen = (x) => { A = x; };
 const lesen = async () => ({ ...LEER, ...(await lies('stand', K) || {}) });
 let reihe = Promise.resolve(); const allein = (tun) => { const l = navigator.locks; return l ? l.request('notizblock-familie', tun) : (reihe = reihe.then(tun, tun)); };
 /** Lesen und Schreiben in einem Zug, auch über zwei Fenster: eine Antwort während einer laufenden Runde geht nicht verloren. `bereiche`: was im selben Schreiben mitgeht. */
-const aendern = (tun, bereiche = () => []) => allein(async () => { const s = await lesen(), neu = tun(s); if (!selbe(neu.gruppe, s.gruppe) || neu.heft !== s.heft) plan = {}; /* was für die vorige Gruppe geplant war, kommt in kein Heft mehr */ if (neu !== s) await A.festhalten({ [K]: neu }, bereiche()); return neu; });
+const aendern = (tun, bereiche = () => []) => allein(async () => { const s = await lesen(), neu = tun(s); if (!selbe(neu.gruppe, s.gruppe) || neu.heft !== s.heft) { plan = {}; getan = []; } /* was für die vorige Gruppe geplant war, kommt in kein Heft mehr */ if (neu !== s) await A.festhalten({ [K]: neu }, bereiche()); return neu; });
 const heute = () => iso(new Date()), zufall = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join(''), ohne = (l, pid) => l.filter((p) => p.pid !== pid), nein = (art) => { throw Object.assign(new Error(art), { art }); };
 /** Ruf an den Briefkasten. ⛔ Ist das Internet für die App aus, geht hier nichts hinaus. */
 async function ruf(server, pfad, o) {
@@ -91,13 +91,13 @@ export async function endgueltig(l) { const u = l.filter((n) => n.familie && tei
 
 /* ---------- Die Gruppe in den Heften ---------- */
 /* plan: { eigen|akte: [Fach des Hefts, was beim Nachsehen darin stand, was hinein soll] }. Geschrieben wird mitten in der Runde des Hefts (insHeft), und nur, wenn es noch dasselbe Heft ist und darin noch dasselbe steht. */
-let plan = {}; const inhalt = (heft) => String(heft['x:familie']?.g?.[0] ?? '');
-export function insHeft(art, a, setze) { const p = plan[art]; if (!p) return; delete plan[art]; if (a.fach === p[0] && inhalt(a.heft) === p[1]) setze(p[2]); }
+let plan = {}, getan = []; const inhalt = (heft) => String(heft['x:familie']?.g?.[0] ?? '');
+export function insHeft(art, a, setze) { const p = plan[art]; if (!p) return; delete plan[art]; if (a.fach === p[0] && inhalt(a.heft) === p[1]) { setze(p[2]); getan.push(art); } }
 async function planen() {
-  plan = {}; const s = await lesen(), g = await gruppeLesen(s.gruppe), h = await A.hefte(), fertig = []; if (!g || !s.pid) return; const da = [{ pid: s.pid, name: s.name }, ...(s.buch ? gruppeVon(s.buch) : [])];
+  plan = {}; const fertig = getan, s = await lesen(), g = await gruppeLesen(s.gruppe), h = await A.hefte(); getan = []; if (!g || !s.pid) return; const da = [{ pid: s.pid, name: s.name }, ...(s.buch ? gruppeVon(s.buch) : [])];
   for (const art of HEFTE) { if (h[art] === null || (art === 'akte' && s.heft !== h.akteFach)) continue; const dort = await gruppeLesen(h[art]), gleich = dort?.fach === g.fach; if (gleich && s.vorschlag.includes(art)) fertig.push(art);
-    /* Eine andere Gruppe bleibt stehen. Nur wer eben von ihr gewechselt ist, trägt einmal die neue ein; die anderen Geräte bieten sie dann an. Einmal, sonst überschrieben zwei Geräte einander ohne Ende. */
-    if (dort && !gleich && !(s.vorschlag.includes(art) && [...s.ersetzt, ...s.tot].includes(dort.fach))) continue;
+    /* Eine andere Gruppe bleibt stehen. Nur wer eben von ihr gewechselt ist, trägt einmal die neue ein; die anderen Geräte bieten sie dann an. Einmal, sonst überschrieben zwei Geräte einander ohne Ende. Eine beendete darf jede Runde ersetzen. */
+    if (dort && !gleich && !s.tot.includes(dort.fach) && !(s.vorschlag.includes(art) && !fertig.includes(art) && s.ersetzt.includes(dort.fach))) continue;
     /* Geschrieben wird nur, wenn jemand fehlt, der wirklich einen Zettel hat: sonst schrieben zwei Geräte abwechselnd ihre Namensliste. */
     if (!gleich || da.some((p) => !dort.leute.some((q) => q.pid === p.pid))) plan[art] = [h[`${art}Fach`], h[art], kurz({ ...g, leute: leuteDazu(gleich ? dort.leute : [], gleich ? da : [...da, ...g.leute]) }, 4000)]; }
   if (fertig.length) await aendern((x) => ({ ...x, vorschlag: x.vorschlag.filter((v) => !fertig.includes(v)) }));
