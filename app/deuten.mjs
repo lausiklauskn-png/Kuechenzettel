@@ -69,7 +69,7 @@ const WANN = `(?:(?:nächste[rnm]?|kommende[rnm]?|diese[rnm]?)\\s+)?(?:heute|üb
 const DATUM = (n) => `(?:(?:${WT}),?\\s+(?:de[mn]\\s+)?)?(?<d${n}>\\d{1,2}(?:\\.|(?=\\s*(?:bis\\s|und\\s|-|–|(?:${MON})${HINTEN})))|${ORDNUNG})(?:\\s*(?<mon${n}>${MON})${HINTEN}(?:\\s+(?<j${n}>20\\d{2})${HINTEN})?|(?<=\\d\\.)\\s?(?<mz${n}>\\d{1,2})(?![\\d:])(?:\\.\\s?(?<jl${n}>20\\d{2})(?!\\d)|\\.(?<jk${n}>\\d{2})(?![\\d.:])|(?<p${n}>\\.))?(?!\\s*uhr))?(?!\\d)`;
 const STUNDE = `(?:halb\\s+)?(?:${ZAHL})(?:[:.]\\d{2})?`, DAZU = (n) => `(?<z${n}>,?\\s+(?:um\\s+${STUNDE}${HINTEN}(?:\\s*uhr(?:\\s+(?:${ZAHL}))?${HINTEN})?|${STUNDE}\\s*uhr(?:\\s+(?:${ZAHL}))?${HINTEN})(?:\\s+(?:${TEIL})${HINTEN})?)?`;
 const TAGE = new RegExp(`${VORN}(?:(?<vor>vom|von|zwischen|am|ab)\\s+(?:de[mn]\\s+)?)?(?:${DATUM(1)}|(?<w1>${WANN}))${DAZU(1)},?\\s*(?<bis>bis(?:\\s+(?:einschließlich|zum|den|am))*|und(?:\\s+de[mn])?|-|–)\\s*(?<zweiter>(?:${DATUM(2)}|(?<w2>${WANN}))${DAZU(2)})`, 'giu');
-const DATUMSWORT = new RegExp(`(?<=(?<!\\p{L})(?:am|den|termin|mich)[:,]?\\s+)(${ORDNUNG})(?=\\s+(?:${MON})${HINTEN}(?!-))\\s+(${MON})`, 'giu');
+const DATUMSWORT = new RegExp(`(?<=(?<!\\p{L})(?:am|termin|mich|(?:${WT}),?\\s+den)[:,]?\\s+)(${ORDNUNG})(?=\\s+(?:${MON})${HINTEN}(?!-))\\s+(${MON})`, 'giu');
 /** „am fünften Februar“ wie „am 5. Februar“; einen Tag, den es nicht gibt, lässt es stehen. */
 const ziffer = (s, jetzt) => s.replace(DATUMSWORT, (w, o, m) => { const z = `${tagZahl(o)}. ${m}`, [, mo, d] = (tagAusText(`erinnere mich ${z}`, jetzt)?.tag || '').split('-').map(Number); return mo === MONATE.indexOf(m.toLowerCase()) + 1 && d === tagZahl(o) ? z : w; });
 const plusTage = (tag, n) => { const [j, m, d] = tag.split('-').map(Number); return ortsDatum(new Date(j, m - 1, d + n)); }, NURTAG = new RegExp(`^(.*?(?:heute|übermorgen|morgen|${WT})).*$`, 'iu'), wortTag = (w, ab) => tagAusText(`erinnere mich am ${w.replace(NURTAG, '$1')}`, ab).tag, RELATIV = /^(?:heute|morgen|übermorgen)/i;
@@ -81,6 +81,7 @@ function tage(s, jetzt) {
     const g = x.groups, mon = (n) => (g[`mon${n}`] ? MONATE.indexOf(g[`mon${n}`].toLowerCase()) + 1 : Number(g[`mz${n}`]) || 0), jahr = (n) => Number(g[`j${n}`] || g[`jl${n}`]) || (g[`jk${n}`] ? 2000 + Number(g[`jk${n}`]) : 0), vom = /^(?:vom|zwischen)$/i.test(g.vor || '');
     if (/^und/i.test(g.bis) && !/^zwischen$/i.test(g.vor || '')) continue;
     const a = g.d1 && { t: tagZahl(g.d1), m: mon(1), j: jahr(1) }, b = g.d2 && { t: tagZahl(g.d2), m: mon(2), j: jahr(2) };
+    if (/^[-–]/.test(g.bis) && (g.w1 ? b || RELATIV.test(g.w1) : !a.m && !g.vor && b && a.t > b.t)) continue;   /* „Freitag - 5.2. - Zahnarzt“, „Zimmer 12. - 5. Februar“: nur ein Gedankenstrich */
     if (b && !b.m || [a, b].some((d) => d && d.m > 12)) continue;
     if (a && !a.m && (!b || !/\.$/.test(g.d1) && !g.vor)) continue;
     if (!/^vom$/i.test(g.vor || '') && (g.mz1 ? !(g.p1 || a.j) : g.mz2 && /^\d+$/.test(g.d1 || ''))) continue;   /* so sehen auch Uhrzeiten und Kapitel aus */
@@ -104,12 +105,13 @@ function tage(s, jetzt) {
 /** Nennt der Satz neben der Spanne noch einen Tag? „jeden Morgen“, „am Morgen“, „für Samstag“ und „Raum 3.2“ sind keiner. */
 const ANDERER = [new RegExp(`(?<![\\p{L}\\d])(?<!(?:am|gegen|guten|jede[nrsm]?)\\s+)(?:heute|übermorgen|morgen)${HINTEN}`, 'iu'), new RegExp(`(?<!\\p{L})(?:am|nächste[rnm]?|kommende[rnm]?|diese[rnm]?|mich|termin)\\s+(?:${WT})(?:abend|morgen|nachmittag|vormittag|mittag|nacht)?${HINTEN}`, 'iu'),
   new RegExp(WEG[1].source, 'iu'), /(?<!\p{L})(?:am|den)\s+\d{1,2}\.(?!\d{2,}\s*uhr)|(?<![\d.,])\d{1,2}\.\s?\d{1,2}\.(?!\s*uhr)/iu, new RegExp(WEG[5].source, 'iu')];
-const JEDEN = new RegExp(`(?<!\\p{L})jede[nrsm]?\\s+(?:morgen|${WT})${HINTEN}`, 'giu'), PLATZ = '\uE000', HALT = '\uE001';
+const PLATZ = '\uE000';
+const ohneSpannen = (s, jetzt) => { for (let x; (x = tage(s, jetzt));) s = `${s.slice(0, x.von)} | ${s.slice(x.bis)}`; return s; };
 /** Der Rest ohne Zeitangabe: „Erinnere mich morgen um 9 Uhr, Jens anzurufen“ → „Jens anrufen“. */
-export function kern(text, zeitWeg = false) {
+export function kern(text, zeitWeg = false, tagWeg = true) {
   let [erste, ...rest] = text.trim().split('\n');
   let s = erste.replace(/^\s*(?:bitte\s+)?(?:erinnerung|erinnere?\s+mich)(?:\s+(?:bitte|daran))*\s*[:,]?\s*/iu, '').replace(TERMIN, '').replace(/^\s*[:,]\s*/, '').replace(/^\s*(?:hinzu|ein|eintragen)(?=\s|[:,])/iu, '');
-  for (const w of zeitWeg ? WEG.filter((w) => !UHR.includes(w)) : WEG) s = s.replace(w, ' ');
+  for (const w of !tagWeg ? [] : zeitWeg ? WEG.filter((w) => !UHR.includes(w)) : WEG) s = s.replace(w, ' ');
   s = s.replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s,:;.-]+|[\s,:;.-]+$/g, '').replace(/^(?:daran|an|dass|bitte)(?=[\s,])[\s,]*/iu, '').replace(/^dass\s+/iu, '').replace(/^ich\s+/iu, '')
     .replace(/(\p{L}+?)zu(rufen|holen|geben|sagen|melden|schicken|kaufen|bringen|räumen|nehmen|stellen)$/u, '$1$2');
   return [gross(s), ...rest].filter((x, i) => i || x).join('\n');
@@ -121,11 +123,11 @@ function mehrereTage({ sp, davor, danach, rest, jetzt, termin, wunsch }) {
   /* Eine gewöhnliche Notiz wird nur dann eine Erinnerung, wenn der Kern dort einen Tag sieht. */
   if (nurNotiz && !tagAusText(sp.lage ? `${davor} ${sp.lage} ${danach}` : `${davor} am ${sp.tag.split('-').reverse().map(Number).join('.')} ${danach}`, jetzt)) return null;
   const satz = `${davor} ${PLATZ} ${danach}`, u = sp.zeit ? uhrzeit(`${sp.am}${sp.zeit}`) : spanne(`${satz} ${PLATZ} ${sp.am}`, termin) || uhrzeit(`${satz} ${PLATZ} ${sp.am}`);
-  let tag = schiebt(u, sp.tag, jetzt) ? plusTage(sp.tag, 1) : sp.tag; const zeit = u ? `${zwei(u.h)}:${zwei(u.m)}` : termin ? '' : '09:00';
-  if (wunsch && !termin) { if (tag < heute && sp.ende >= heute) tag = heute; if (tag === heute && zeit <= `${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}` && sp.ende > heute) tag = plusTage(heute, 1); }   /* erinnern geht erst ab jetzt */
-  const bleibt = nurNotiz && !sp.relativ, jeden = [], ohne = (u && !sp.zeit && !u.lassen ? `${satz.slice(0, u.von)} ${satz.slice(u.bis)}` : satz).replace(JEDEN, (w) => { jeden.push(w); return HALT; });
-  const rein = (s) => gross(s.replace(/\(\s*\)/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/,(?:\s*,)+/g, ',').replace(/\s+/g, ' ').replace(new RegExp(HALT, 'g'), () => jeden.shift()).trim()), leer = termin ? 'Termin' : 'Erinnerung';
-  const kurz = kern(ohne.replace(PLATZ, bleibt ? PLATZ : ' '), true), sache = rein(kurz.replace(PLATZ, () => sp.wort)) || leer;
+  const zeit = u ? `${zwei(u.h)}:${zwei(u.m)}` : termin ? '' : '09:00', um = (tag) => (schiebt(u, tag, jetzt) ? plusTage(tag, 1) : tag), vorbei = (tag) => tag < heute || tag === heute && zeit <= `${zwei(jetzt.getHours())}:${zwei(jetzt.getMinutes())}`;
+  let erster = sp.tag; if (!termin && sp.ende >= heute) { if (erster < heute) erster = heute; if (erster === heute && vorbei(um(erster)) && sp.ende > heute) erster = plusTage(heute, 1); }   /* erinnern geht erst ab jetzt */
+  const tag = um(erster), bleibt = nurNotiz && !sp.relativ, ohne = u && !sp.zeit && !u.lassen ? `${satz.slice(0, u.von)} ${satz.slice(u.bis)}` : satz;
+  const rein = (s) => gross(s.replace(/\(\s*\)/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/,(?:\s*,)+/g, ',').replace(/\s+/g, ' ').trim()), leer = termin ? 'Termin' : 'Erinnerung';
+  const kurz = kern(ohne.replace(PLATZ, bleibt ? PLATZ : ' '), true, false), sache = rein(kurz.replace(PLATZ, () => sp.wort)) || leer;
   return { art: leer, t: [[sache, !bleibt && sp.spanne, !sp.zeit && u?.spanne].filter(Boolean).join(', '), ...rest].join('\n'), tag, zeit, ...(bleibt ? {} : { sache: [sache, ...rest].join('\n') }) };
 }
 /** { art, t, tag, zeit, fehlt } oder null (eine gewöhnliche Notiz). `fehlt`: ohne Tag gesagt, der Mensch muss ihn nennen. */
@@ -136,7 +138,7 @@ export function deute(gesagt, jetzt = new Date()) {
   if (sp) {
     const davor = ziff(zeile.slice(0, sp.von)), danach = ziff(zeile.slice(sp.bis));
     /* Ist noch ein anderer Tag genannt („erinnere mich morgen an den Urlaub vom 5. bis 8. Februar“), gehört die Spanne zum Text und bleibt an ihrem Platz. */
-    const wo = termin || !wunsch || /(?:^|mich|erinnerung)[\s:,]*(?:bitte\s+)?$/iu.test(davor) ? davor : `${davor} | ${danach}`;
+    const wo = termin || wunsch && /(?:^|mich|erinnerung)[\s:,]*(?:bitte\s+)?$/iu.test(davor) ? davor : `${davor} | ${ohneSpannen(danach, jetzt)}`;
     if (sp.tag && !ANDERER.some((w) => w.test(wo))) return mehrereTage({ sp, davor, danach, rest, jetzt, termin, wunsch });
     zeile = `${davor}${PLATZ}${danach}`;
   } else zeile = ziff(zeile);
