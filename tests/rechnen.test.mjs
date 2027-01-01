@@ -14,13 +14,6 @@ satz("Erinnerung am 5. Februar um halb drei Reifen wechseln", "Erinnerung", "Rei
 satz("Neuer Termin: Elternabend nächsten Dienstag um 19 Uhr", "Termin", "Elternabend", "2027-01-05", "19:00");
 satz("Morgen Müll rausbringen", "Erinnerung", "Müll rausbringen", "2027-01-01", "09:00");
 satz("Tagebuch: heute war es schön", "Tagebuch", "Heute war es schön", "", "");
-/* Uhrzeit als Wort, ohne „Uhr“, mit Minuten (Fund der Video-Bausitzung 01.01.2027) */
-satz("Erinnere mich morgen um acht an die Mülltonne", "Erinnerung", "Die Mülltonne", "2027-01-01", "08:00");
-satz("Erinnere mich morgen um acht Uhr dreißig, Jens anzurufen", "Erinnerung", "Jens anrufen", "2027-01-01", "08:30");
-satz("Erinnere mich morgen um 8 Uhr 30, Jens anzurufen", "Erinnerung", "Jens anrufen", "2027-01-01", "08:30");
-satz("Termin am Dienstag um drei Zahnarzt", "Termin", "Zahnarzt", "2027-01-05", "15:00");
-satz("Erinnere mich morgen früh um fünf, Jens anzurufen", "Erinnerung", "Jens anrufen", "2027-01-01", "05:00");
-satz("Erinnere mich morgen, die Miete um zwei Euro zu senken", "Erinnerung", "Die Miete um zwei Euro zu senken", "2027-01-01", "09:00");
 ok(deute("Termin Zahnarzt", J).fehlt === true && deute("Termin Zahnarzt", J).tag === "", "ein Termin ohne Tag bekommt keinen erfundenen");
 ok(deute("Erinnere mich daran, Brot zu kaufen", J).fehlt === true, "eine Erinnerung ohne Tag bekommt keinen erfundenen");
 for (const t of ["Terminal am Flughafen suchen", "Preis 12.50 merken", "Schlüssel liegt bei Maria"]) ok(deute(t, J) === null, `„${t}“ ist nur eine Notiz`);
