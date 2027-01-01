@@ -1,6 +1,6 @@
 {
   "name": "notizblock",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "type": "module",
   "description": "Notizblock: Notizen, Kalender, Einkaufszettel.",
@@ -13,7 +13,7 @@
     "bilder": "node tools/bilder.mjs"
   },
   "devDependencies": {
-    "playwright-core": "*"
+    "playwright-core": "^1.66.1"
   },
   "//": "npm test laeuft ueberall mit reinem Node (Termux-tauglich). test:browser braucht playwright-core + das im Environment vorhandene Chromium."
 }

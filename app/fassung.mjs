@@ -1,2 +1,2 @@
 /* Fassung der App; package.json trägt dieselbe (geprüft). */
-export const FASSUNG = '1.0.4';
+export const FASSUNG = '1.0.5';
