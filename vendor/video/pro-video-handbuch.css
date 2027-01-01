@@ -12,7 +12,7 @@
 .fpv-rund[hidden] { display: none; }
 .fpv-rund:hover { background: #f0f1f4; }
 .fpv-rund svg { width: 1rem; height: 1rem; }
-.fpv-rumpf { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.fpv-rumpf { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size; }
 .fpv-satz, .fpv-laedt { margin: 0; padding: .5rem .75rem .25rem; color: var(--_g); font-size: .8125rem; line-height: 1.35; }
 .fpv-wahl { display: flex; flex-direction: column; padding: .25rem .375rem .375rem; }
 .fpv-zeile { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2rem; padding: .25rem .5rem; margin: 0; border: 0; border-radius: 8px; background: transparent; color: var(--_t); font: inherit; font-size: .875rem; text-align: start; cursor: pointer; }
@@ -20,10 +20,11 @@
 .fpv-titel { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .fpv-titel::before { content: ""; display: inline-block; width: 0; height: 0; margin-inline-end: .5rem; border-block: .3rem solid transparent; border-inline-start: .45rem solid var(--_h); }
 .fpv-klein { flex: none; color: var(--_g); font-size: .75rem; white-space: nowrap; }
-.fpv-rahmen { display: block; width: 100%; height: min(20rem, 60vh); height: min(20rem, 60dvh); border: 0; background: #0a1016; }
+/* Bild 16:9 und darunter die eine Bedienzeile der Videoseite (2.5rem): kein leerer Streifen (Klaus 01.01.2027: Knöpfe „in der Höhe zu fett“) */
+.fpv-rahmen { --_hoechst: 60vh; display: block; width: 100%; height: min(20rem, var(--_hoechst)); height: min(calc(56.25cqw + 2.5rem), var(--_hoechst)); border: 0; background: #0a1016; }
 .fpv-zieht .fpv-rahmen { pointer-events: none; }
 .fpv-fenster.fpv-gross { width: min(64rem, calc(100vw - 1.5rem)); }
-.fpv-gross .fpv-rahmen { height: calc(100vh - 7.5rem); height: calc(100dvh - 7.5rem); }
+.fpv-gross .fpv-rahmen { --_hoechst: calc(100vh - 7.5rem); }
 .fpv-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .5rem; padding: .25rem .5rem; }
 .fpv-hinweis { color: var(--_g); font-size: .8125rem; }
 .fpv-link { display: inline-flex; align-items: center; min-height: 1.5rem; color: var(--_h); font-size: .8125rem; }
@@ -36,5 +37,6 @@
 .fpv-abschnitt .fpv-satz, .fpv-abschnitt .fpv-laedt { padding: 0 0 .5rem; }
 .fpv-abschnitt .fpv-wahl { padding: 0; }
 :is(.fpv-kamera, .fpv-rund, .fpv-zeile, .fpv-k, .fpv-link):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 1px; }
-@media (max-width: 600px) { .fpv-fenster { left: .375rem; right: .375rem; bottom: calc(.375rem + var(--sicher-unten, 0px)); width: auto; } .fpv-rahmen { height: min(17rem, 55vh); height: min(17rem, 55dvh); } .fpv-fenster.fpv-gross { width: auto; } .fpv-gross .fpv-rahmen { height: calc(100vh - 7.5rem); height: calc(100dvh - 7.5rem); } }
-@media (max-height: 420px) { .fpv-fenster { width: min(20rem, calc(100vw - .75rem)); right: auto; } .fpv-rahmen { height: 62vh; height: 62dvh; } }
+@media (max-width: 600px) { .fpv-fenster { left: .375rem; right: .375rem; bottom: calc(.375rem + var(--sicher-unten, 0px)); width: auto; } .fpv-fenster.fpv-gross { width: auto; } }
+@media (max-height: 420px) { .fpv-fenster { width: min(20rem, calc(100vw - .75rem)); right: auto; } .fpv-rahmen { --_hoechst: 62vh; } }
+@supports (height: 1dvh) { .fpv-rahmen { --_hoechst: 60dvh; } @media (max-height: 420px) { .fpv-rahmen { --_hoechst: 62dvh; } } .fpv-gross .fpv-rahmen { --_hoechst: calc(100dvh - 7.5rem); } }
