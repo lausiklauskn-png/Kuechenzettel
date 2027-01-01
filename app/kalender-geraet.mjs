@@ -38,8 +38,10 @@ export function eintrag(n) {
   const [titel, ...rest] = n.t.split('\n'), ganz = !!n.geraet && !n.zeit, uhr = n.zeit || TAG_UHR, beginn = ganz ? utc(n.tag) : zeit(n.tag, uhr), mitEnde = n.endeZeit ? zeit(bis(n), n.endeZeit) : 0;
   return { titel: (titel.trim() || n.art).slice(0, 300), beginn, ende: ganz ? utc(bis(n)) + 864e5 : mitEnde > beginn ? mitEnde : zeit(bis(n), uhr) + DAUER * 6e4, ganztags: ganz, zeitzone: ganz ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone, text: rest.join('\n') };
 }
+/* Was eine andere App eingetragen hat, gehört ihr: Familienakte, Private Akte, Private Brain und alles mit einer Kennung. „Aus der Familienakte“ schrieben bis Januar 2027 alle drei. Derselbe Satz steht in tools/kalender-plugin.mjs. */
+const ANDERE = /Aus (?:der Familienakte|Meiner Familienakte|der Privaten Akte|Private Brain)|\bKennung [0-9a-f]{16}\b/;
 /** Ein Eintrag ohne Kennung, wie 1.0.0 ihn für diesen Zettel geschrieben hat: Titel und Beginn stimmen (ohne Uhrzeit war er damals ganztägig). */
-const passt = (e, n) => { if (!n.t || !n.tag || kennungAus(e) || /Aus der Familienakte/.test(e.beschreibung || '')) return false; const x = eintrag(n); return String(e.titel || '').trim() === x.titel && (e.beginn === x.beginn || (!n.zeit && !!e.ganztags && e.beginn === utc(n.tag))); };
+const passt = (e, n) => { if (!n.t || !n.tag || ANDERE.test(e.beschreibung || '')) return false; const x = eintrag(n); return String(e.titel || '').trim() === x.titel && (e.beginn === x.beginn || (!n.zeit && !!e.ganztags && e.beginn === utc(n.tag))); };
 /** Steht unter der gemerkten Nummer wirklich der Eintrag dieses Zettels? Android vergibt Nummern neu, dann steht dort ein fremder Termin: der wird weder geändert noch gelöscht.
  *  Die Kennung entscheidet, sonst die uid. Ohne beides muss dastehen, was der Notizblock zuletzt geschrieben hat, oder, aus 1.0.0, Titel und Beginn des Zettels. */
 const dieser = (e, n, k) => { const s = kennungAus(e); return s ? s === kennung(n) : e.uid === uid(n) || (k?.d !== undefined ? k.d === standDort(e) : passt(e, n)); };
