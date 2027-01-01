@@ -5,7 +5,7 @@ import { Z, S, TUN, FORMULAR, buehne, merke } from './lage.mjs';
 import { titel, ablegen, wegwerfen, spaeter } from './notizen.mjs';
 import { hoeren, hoerAuf } from './sprechen.mjs';
 import { MITNEHMEN } from './internet.mjs';
-import { famUnter, famHaken, famFeld, famGetippt } from './familie-teil.mjs';
+import { famUnter, famHaken, famFach, famFeld, famGetippt } from './familie-teil.mjs';
 import { FARBEN, farbeVon, KURZ, SCHNELL, VORGABE, MAX_TAGE, HOECHSTENS, wahlName, ordnen } from './erinnern.mjs';
 
 const kurz = (t) => alsTag(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), bis = (n) => (n.bisTag > n.tag ? n.bisTag : n.tag), heute = () => iso(new Date());
@@ -48,8 +48,8 @@ export function formular() {
   <p class="klein">${esc(ziel)}</p><div class="reihe"><button class="knopf">${n ? 'Speichern' : 'Eintragen'}</button><button type="button" class="knopf hell" data-a="kfzu">Abbrechen</button>${n ? `<button type="button" class="wort rechts" data-a="zettel" data-id="${n.id}">Text und Fotos</button>` : ''}</div></form>`;
 }
 const zeigen = (feld) => { buehne.zeig(); const f = $('.kform'); f?.scrollIntoView({ block: 'nearest' }); if (feld) $('#kftitel')?.focus({ preventScroll: true }); };
-TUN.kneu = (e) => { const art = e.dataset.art || 'Termin'; S.kvoll = false; S.kform = { art, titel: '', tag: S.ktag, zeit: '', endeZeit: '', bisTag: '', farbe: '', familie: false, er: art === 'Erinnerung' ? ['0m'] : ['15m'] }; zeigen(true); };
-TUN.kaendern = (e) => { const n = finde(e.dataset.id), K = Z.wahl.geraetekal; S.kvoll = false; S.kform = { id: n.id, art: n.art === 'Erinnerung' ? 'Erinnerung' : 'Termin', titel: n.t.split('\n')[0], tag: n.tag, zeit: n.zeit, endeZeit: n.endeZeit || '', bisTag: n.bisTag || '', farbe: n.farbe || '', familie: !!n.familie?.frei, er: n.er || (n.art === 'Erinnerung' ? ['0m'] : K?.erinnern || VORGABE) }; zeigen(true); };
+TUN.kneu = (e) => { const art = e.dataset.art || 'Termin'; S.kvoll = false; S.kform = { art, titel: '', tag: S.ktag, zeit: '', endeZeit: '', bisTag: '', farbe: '', familie: '', er: art === 'Erinnerung' ? ['0m'] : ['15m'] }; zeigen(true); };
+TUN.kaendern = (e) => { const n = finde(e.dataset.id), K = Z.wahl.geraetekal; S.kvoll = false; S.kform = { id: n.id, art: n.art === 'Erinnerung' ? 'Erinnerung' : 'Termin', titel: n.t.split('\n')[0], tag: n.tag, zeit: n.zeit, endeZeit: n.endeZeit || '', bisTag: n.bisTag || '', farbe: n.farbe || '', familie: famFach(n), er: n.er || (n.art === 'Erinnerung' ? ['0m'] : K?.erinnern || VORGABE) }; zeigen(true); };
 TUN.kfzu = () => { hoerAuf(); S.kform = null; buehne.zeig(); };
 /* Was getippt ist, steht in S.kform: so überlebt es das Neuzeichnen. */
 document.addEventListener('input', (e) => { const f = e.target.closest?.('.kform'); if (!f || !S.kform || !e.target.name) return; const F = S.kform, war = F[e.target.name]; F[e.target.name] = e.target.value;
@@ -61,7 +61,7 @@ TUN.kfmik = (e) => hoeren($('#kftitel'), e);
 FORMULAR.kform = () => {
   hoerAuf(); const F = S.kform, t = $('#kftitel').value.trim(); if (!t) { $('#kftitel').focus(); return toast('Bitte eintragen, woran erinnert werden soll.'); } if (!F.tag) return toast('Welcher Tag?');
   const alt = F.id && finde(F.id), bisTag = F.bisTag > F.tag ? F.bisTag : '', d = { art: F.art, t: [t, ...(alt ? alt.t.split('\n').slice(1) : [])].join('\n'), tag: F.tag, zeit: F.zeit, bisTag, endeZeit: F.zeit && (bisTag || F.endeZeit > F.zeit) ? F.endeZeit : '', farbe: F.farbe, ...famFeld(F, alt), ...(alt?.geraet ? {} : { er: F.er }) };
-  const war = !!alt?.familie?.frei; S.kform = null; const n = ablegen(alt ? { id: alt.id, ...d } : d, { fest: true }); famGetippt(n, war); S.ktag = n.tag; S.kd = alsTag(n.tag); S.kliste = 'tag'; buehne.zeig(); toast(`${alt ? 'Geändert' : 'Eingetragen'}: ${titel(n)} – ${wann(n)}`);
+  const war = famFach(alt); S.kform = null; const n = ablegen(alt ? { id: alt.id, ...d } : d, { fest: true }); famGetippt(n, war); S.ktag = n.tag; S.kd = alsTag(n.tag); S.kliste = 'tag'; buehne.zeig(); toast(`${alt ? 'Geändert' : 'Eingetragen'}: ${titel(n)} – ${wann(n)}`);
 };
 /* Beim Umschalten des Internets lädt die App neu; ein offenes Formular kommt mit. */
 MITNEHMEN.kform = () => S.kform; export const formularZurueck = (F) => { if (F) S.kform = F; };

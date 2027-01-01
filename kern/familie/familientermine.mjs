@@ -20,7 +20,7 @@ export const FORMAT = "familientermine-1";
                                                                    
 /** Steht AM TERMIN und reist mit ihm auf die eigenen Geräte: auf welcher Fassung der Gruppe beruht, was hier steht. Daran erkennt ein Gerät mit altem Stand, dass es nichts Neues weiß (Fund Notizblock-Bausitzung). */
                                                                    
-                                                                                                                       
+                                                                                                                                                                                                                                                                                                                                                                                                                  
                                                                                                                                                                                                                                                         
 
 const TITEL = 200, SATZ = 200, VIELE = 1000, TAGE_ALT = 30;
@@ -93,6 +93,7 @@ const geschrieben = (buch      , termine                   , antworten          
                                                                                                  
                                                                                                                                                                                 
                                           
+                                                                 
   
 /**
  * Die eigenen Termine dieses Geräts auf den Zettel. `eigene`: alle, die es hier gibt, mit und ohne Haken. Zurück kommen die Marken, die jetzt an die Termine gehören (im selben Schreiben wie die Änderung),
@@ -103,7 +104,8 @@ export function eigeneSetzen(buch      , eigene                              , l
   const ich = buch.ich.pid, { termine: g, antworten: aw } = gilt(buch), termine = { ...buch.ich.termine }, marken = new Map               (), haengt           = [], alt = grenze(lage.heute), zu = new Map                ();
   for (const { uid, a } of aw.values()) zu.set(uid, Math.max(zu.get(uid) || 0, a.zu));
   for (const [uid, e] of eigene) {
-    const i = inhaltVon(e.inhalt), steht = g.get(uid), m = e.marke || null, tipp = !!lage.getippt?.has(uid); if (!KENNUNG.test(uid) || (steht && steht.von !== ich) || (m && m.von !== ich && !tipp)) continue;   // der Termin eines anderen, auch wenn beide dieselbe Akte führen
+    const steht = g.get(uid); if (!e.fach || !lage.fach || e.fach !== lage.fach) { /* gilt einer anderen Gruppe: hier nie hinaus; stand er hier, zeigte ihn jemand ausdrücklich der anderen, und hier verschwindet er */ if (e.fach && lage.fach && lage.frisch && steht && steht.von === ich && !steht.weg) termine[uid] = { ...steht, n: Math.max(steht.n, zu.get(uid) || 0) + 1, weg: 1 }; continue; }
+    const i = inhaltVon(e.inhalt), m = e.marke || null, tipp = !!lage.getippt?.has(uid); if (!KENNUNG.test(uid) || (steht && steht.von !== ich) || (m && m.von !== ich && !tipp)) continue;   // der Termin eines anderen, auch wenn beide dieselbe Akte führen
     if (!i) { if (steht && !steht.weg) termine[uid] = { ...steht, n: steht.n + 1, weg: 1 }; continue; }
     /* Nummer über allem, was je zu diesem Termin gesagt wurde: sonst gälte eine uralte Antwort für eine neue Fassung */
     const f = abdruck(i), eigenN = m?.von === ich ? m.n : 0, naechste = Math.max(steht?.n || 0, eigenN, zu.get(uid) || 0) + 1, marke = (x        ) => { const neu        = { von: ich, n: x.n, f: abdruck(x), ...(x.weg ? { weg: 1          } : {}) }; if (!gleich(neu, m)) marken.set(uid, neu); };
