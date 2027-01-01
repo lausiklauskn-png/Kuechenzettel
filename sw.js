@@ -4,7 +4,7 @@
  * „Eine neue Fassung ist da“. Der Name behält sein altes Präfix, damit auch der Vorrat der ersten Fassungen aufgeräumt wird.
  * Relais-Verkehr (WebSocket) und fremde Adressen gehen hier vorbei.
  */
-const CACHE_VERSION = "kuechenzettel-v34";
+const CACHE_VERSION = "kuechenzettel-v35";
 const SHELL = [
   "./",
   "./index.html",

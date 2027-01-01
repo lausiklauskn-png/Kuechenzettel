@@ -1,6 +1,6 @@
 package de.familyprojekt.notizblock;
 
-// Erzeugt aus der Familienakte 2.28.160 mit tools/kalender-plugin.mjs. Nicht von Hand ändern.
+// Erzeugt aus der Familienakte 2.28.165 mit tools/kalender-plugin.mjs. Nicht von Hand ändern.
 
 import android.Manifest;
 import android.content.ContentResolver;
@@ -106,6 +106,9 @@ public class FamilienakteKalenderPlugin extends Plugin {
                 id = Long.parseLong(alt);
                 cr.update(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), werte, null, null);
                 if (eigener) cr.delete(CalendarContract.Reminders.CONTENT_URI, CalendarContract.Reminders.EVENT_ID + " = ?", new String[] { String.valueOf(id) });
+            } else if (!eigener) {
+                // 2.28.165: ein geholter Termin, den es dort nicht mehr gibt, wird nie als neuer angelegt
+                call.reject("FA_KALENDER_WEG"); return;
             } else {
                 Uri neu = cr.insert(CalendarContract.Events.CONTENT_URI, werte);
                 if (neu == null) { call.reject("FA_KALENDER_SCHREIBEN"); return; }
