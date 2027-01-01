@@ -81,6 +81,9 @@ SZENEN.anfang = async S => {
   await S.foto('tafel');
 };
 
+// Die Liste unter dem Kalender ganz ins Bild holen: dort steht, was am gewählten Tag anliegt
+const listeZeigen = async S => { await S.app().evaluate(() => window.scrollBy({ top: 130, behavior: 'smooth' })); await S.fest(600); };
+
 // ── 1 · Notizen und Erinnerungen ──
 SZENEN.notizen = async S => {
   const { tippe, zeige, text, warte } = S; const app = S.app();
@@ -130,7 +133,8 @@ SZENEN.kalender = async S => {
   await S.handWeg(); await warte(1500);
   if (S.dev) await S.liste('#main .kbalken, #main .kneu, #main [data-a=kalart]');
   await text('Einen Tag antippen – unten steht, <b>was dort anliegt</b>');
-  await tippe('#main [data-a=ktag][data-tag="2027-01-06"]', { nachher: 1500 });
+  await tippe('#main [data-a=ktag][data-tag="2027-01-06"]', { nachher: 400 });
+  await listeZeigen(S); await S.handWeg(); await warte(1700);
   await S.foto('tag');
   await text('<b>+ Termin</b>: Tag wählen, Titel und Uhrzeit eintragen');
   await tippe('#main [data-a=ktag][data-tag="2027-01-14"]', { nachher: 600 });
@@ -291,8 +295,8 @@ SZENEN.mikrofon = async S => {
   await S.fern();
   await text('Und der Termin steht <b>im Kalender</b>');
   await tippe('#werkleiste [data-werk=kalender]', { nachher: 900 });
-  await tippe('#main [data-a=ktag][data-tag="2027-01-08"]', { nachher: 1200 });
-  await S.handWeg(); await warte(2300);
+  await tippe('#main [data-a=ktag][data-tag="2027-01-08"]', { nachher: 400 });
+  await listeZeigen(S); await S.handWeg(); await warte(2300);
   await S.schild('');
 };
 
