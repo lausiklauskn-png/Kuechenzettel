@@ -118,10 +118,11 @@ async function lauf() {
       let k = K.eintraege[n.id], e = k && dort.get(k.e); if (e && !dieser(e, n, k)) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } const h = stand(n), r = JSON.stringify(erinnerungen(n, K));
       if (!k && (e = finden(n))) { vergeben.add(e.eintragId); k = K.eintraege[n.id] = { e: e.eintragId, h, d: standDort(e), w: wahlVon(n, K), r: kennungAus(e) ? r : '' }; delete n.ankunft; merk = true; if (standDort(eintrag(n)) !== k.d) k.h = ''; }
       if (k?.fehlt) continue; if (!k && Date.now() - (n.ankunft || 0) < GEDULD.ankunft) continue;
-      /* Außerhalb des gelesenen Zeitraums: vor dem Schreiben unter der Nummer nachsehen, was dort inzwischen steht. */
-      if (k && !e && p.nachsehen && (k.h !== h || faellig(k, n, null, K))) {
+      /* Außerhalb des gelesenen Zeitraums: vor dem Schreiben unter der Nummer nachsehen, was dort inzwischen steht. Gibt es den Eintrag nicht mehr, wird er nur neu angelegt, wenn der Zettel hier geändert ist. */
+      if (k && !e && p.nachsehen && !k.e.includes('#') && (k.h !== h || faellig(k, n, null, K))) {
         let t; try { t = (await p.nachsehen({ nummern: [k.e] })).termine?.[0]; } catch (f) { fehler.push(`„${erste(n.t)}“ ${grund(f)}.`); continue; }
-        if (t) { e = { ...t, eintragId: k.e, kalenderId: String(t.kalenderId), ende: t.ende ?? JSON.parse(k.d || '[]')[2] ?? t.beginn }; if (!dieser(e, n, k)) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } }
+        if (t) e = { ...t, eintragId: k.e, kalenderId: String(t.kalenderId), ende: t.ende ?? JSON.parse(k.d || '[]')[2] ?? t.beginn };
+        if (!e || !dieser(e, n, k)) { if (k.h === h) continue; if (e) { delete K.eintraege[n.id]; k = e = undefined; merk = true; } }
       }
       if (e) {
         if (k.d === undefined) { k.d = standDort(e); k.r ||= ''; merk = true; } const d = standDort(e), hierNeu = k.h !== h, dortNeu = k.d !== d;
